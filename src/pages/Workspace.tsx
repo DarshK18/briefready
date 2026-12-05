@@ -35,6 +35,7 @@ export default function Workspace() {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [projectId, setProjectId] = useState<string>('');
+  const [manualProject, setManualProject] = useState(false);
   const [projectSnapshots, setProjectSnapshots] = useState<Analysis[]>([]);
   const [reviewLogs, setReviewLogs] = useState<ReviewLogEntry[]>([]);
 
@@ -164,6 +165,7 @@ export default function Workspace() {
       });
       setProjects((prev) => [res.project, ...prev]);
       setProjectId(res.project.id);
+      setManualProject(true);
       setChannel(res.project.channel);
       setProjectSnapshots([]);
       setReviewLogs([]);
@@ -245,6 +247,7 @@ export default function Workspace() {
       await api.projects.remove(pid);
       setProjects((prev) => prev.filter((p) => p.id !== pid));
       setProjectId('');
+      setManualProject(false);
       setProjectSnapshots([]);
       setReviewLogs([]);
       if (analysis?.project_id === pid) {
@@ -286,7 +289,7 @@ export default function Workspace() {
     abortRef.current = controller;
     timerRef.current = window.setInterval(() => setElapsed((v) => v + 1), 1000);
     try {
-      const projMeta = projectId ? { project_id: projectId } : undefined;
+      const projMeta = manualProject && projectId ? { project_id: projectId } : undefined;
       const res =
         importMode === 'chat' && parsed.ok
           ? await api.analyze('', channel, true, controller.signal, selectedMessages, text, projMeta)
@@ -450,6 +453,7 @@ export default function Workspace() {
                   value={projectId}
                   onChange={(e) => {
                     const pid = e.target.value;
+                    setManualProject(Boolean(pid));
                     setProjectId(pid);
                     setProjectMode('none');
                     if (pid) {
