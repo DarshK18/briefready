@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .rules import BUDGET_RE, DATE_RE
+from .rules import BUDGET_RE, DATE_RE, is_project_budget_quote
 
 WA_IOS_RE = re.compile(
     r"^\[(\d{1,2}/\d{1,2}/\d{2,4}),\s*(\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm)?)\]\s*([^:]{1,80}):\s?(.*)$",
@@ -160,11 +160,8 @@ def detect_conflicts(
         if not quote:
             continue
         sender = (item.get("source") or {}).get("sender") or "Message"
-        is_fee_item = bool(
-            re.search(r"\b(?:fee|fees|application\s+fee|charge|charges|credit\s+limit|discount)\b", quote, re.I)
-            and not re.search(r"\b(?:budget|fixed\s+price|project\s+cost)\b", quote, re.I)
-        )
-        if not is_fee_item:
+        allow_untagged = bool(messages and len(messages) > 1)
+        if is_project_budget_quote(quote, str(item.get("dimension") or ""), allow_untagged=allow_untagged):
             for b in BUDGET_RE.findall(quote):
                 norm_b = re.sub(r"\s+", " ", b.strip().lower())
                 budget_mentions.append({"value": b.strip(), "norm": norm_b, "item_id": item["id"], "quote": quote, "sender": sender})
