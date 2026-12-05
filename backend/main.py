@@ -131,6 +131,13 @@ class ProjectCreateBody(BaseModel):
     date_received: str = ""
 
 
+class ProjectUpdateBody(BaseModel):
+    name: str | None = None
+    client_name: str | None = None
+    channel: str | None = None
+    date_received: str | None = None
+
+
 class AnalyzeBody(BaseModel):
     text: str | None = ""
     channel: str = "WhatsApp"
@@ -528,6 +535,57 @@ def create_project(body: ProjectCreateBody, request: Request) -> dict[str, Any]:
         )
     write_audit(user["id"], user["email"], "project.created", name)
     return {"project": project}
+
+
+@app.patch("/api/projects/{project_id}")
+def update_project(project_id: str, body: ProjectUpdateBody, request: Request) -> dict[str, Any]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    with db_tx() as conn:
+        proj = conn.execute(
+            "SELECT * FROM projects WHERE id = ? AND user_id = ?",
+            (project_id, user["id"]),
+        ).fetchone()
+        if not proj:
+            raise HTTPException(status_code=404, detail="Project not found.")
+
+        updates: dict[str, Any] = {}
+        if body.name is not None:
+            clean_name = body.name.strip()[:120]
+            if len(clean_name) < 2:
+                raise HTTPException(status_code=400, detail="Project name must be at least 2 characters.")
+            updates["name"] = clean_name
+        if body.client_name is not None:
+            updates["client_name"] = body.client_name.strip()[:120]
+        if body.channel is not None:
+            if body.channel not in CHANNELS:
+                raise HTTPException(status_code=400, detail="Channel must be WhatsApp, Slack or Email.")
+            updates["channel"] = body.channel
+        if body.date_received is not None:
+            updates["date_received"] = body.date_received.strip()[:40]
+
+        if not updates:
+            raise HTTPException(status_code=400, detail="No changes provided.")
+
+        updates["updated_at"] = utc_now_iso()
+        cols = ", ".join(f"{k} = ?" for k in updates)
+        conn.execute(
+            f"UPDATE projects SET {cols} WHERE id = ? AND user_id = ?",
+            (*updates.values(), project_id, user["id"]),
+        )
+        updated = conn.execute(
+            """
+            SELECT p.*,
+                   (SELECT COUNT(*) FROM snapshots s WHERE s.project_id = p.id) AS snapshot_count,
+                   (SELECT s.id FROM snapshots s WHERE s.project_id = p.id ORDER BY s.version DESC LIMIT 1) AS latest_snapshot_id,
+                   (SELECT s.ready FROM snapshots s WHERE s.project_id = p.id ORDER BY s.version DESC LIMIT 1) AS latest_ready
+            FROM projects p
+            WHERE p.id = ? AND p.user_id = ?
+            """,
+            (project_id, user["id"]),
+        ).fetchone()
+    write_audit(user["id"], user["email"], "project.updated", updates.get("name") or project_id)
+    return {"project": dict(updated)}
 
 
 @app.get("/api/projects/{project_id}")

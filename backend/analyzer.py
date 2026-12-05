@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from difflib import SequenceMatcher
 from typing import Any
 
 from fastapi import HTTPException
@@ -32,6 +34,100 @@ from .guardrails import (
 )
 from .quotes import build_segments, compute_readiness, verify_quote
 from .rules import detect_missing_baseline_gaps, extract_rule_findings
+
+
+_TITLE_STOPWORDS = {
+    "hi", "hello", "hey", "namaste", "team", "we", "need", "want", "looking", "for", "make", "build",
+    "create", "a", "an", "the", "our", "of", "and", "to", "in", "on", "with", "that", "this", "is",
+    "are", "please", "pls", "kindly", "requirement", "note", "from", "date", "sales", "operations",
+}
+
+
+def _meaningful_tokens(text: str) -> set[str]:
+    return {
+        w
+        for w in re.findall(r"[a-z0-9]{3,}", text.lower())
+        if w not in _TITLE_STOPWORDS
+    }
+
+
+def _derive_fallback_title(text: str) -> str:
+    for line in str(text or "").splitlines():
+        clean = line.strip()
+        if not clean:
+            continue
+        if re.match(r"^(?:from|date|to|subject|sent)\s*:", clean, re.I):
+            continue
+        clean = re.sub(r"^(?:requirement\s+note\s*[-:]\s*)", "", clean, flags=re.I)
+        words = [
+            re.sub(r"^[^a-zA-Z0-9]+|[^a-zA-Z0-9]+$", "", w)
+            for w in clean.split()
+        ]
+        filtered = [w for w in words if w and w.lower() not in {"hi", "hello", "hey", "namaste", "we", "need", "want", "a", "an", "the", "please"}]
+        if filtered:
+            return normalize_title(" ".join(filtered[:6]))
+    return "Client request"
+
+
+def _find_matching_project_for_modification(
+    conn: Any,
+    user_id: str,
+    analyzed_text: str,
+) -> dict[str, Any] | None:
+    """Attach modified edits of a recent prompt cleanly to its existing project as a new version."""
+    rows = conn.execute(
+        """
+        SELECT p.*, s.original_text AS latest_text
+        FROM projects p
+        JOIN snapshots s ON s.id = (
+            SELECT id FROM snapshots s2
+            WHERE s2.project_id = p.id
+            ORDER BY s2.version DESC
+            LIMIT 1
+        )
+        WHERE p.user_id = ?
+        ORDER BY p.updated_at DESC
+        LIMIT 25
+        """,
+        (user_id,),
+    ).fetchall()
+    if not rows:
+        return None
+
+    target_norm = " ".join(analyzed_text.lower().split())
+    target_tokens = _meaningful_tokens(analyzed_text)
+    best_row: dict[str, Any] | None = None
+    best_score = 0.0
+
+    for row in rows:
+        prev_text = str(row["latest_text"] or "")
+        prev_norm = " ".join(prev_text.lower().split())
+        if not prev_norm:
+            continue
+        if prev_norm == target_norm:
+            return {k: row[k] for k in row.keys() if k != "latest_text"}
+
+        prev_tokens = _meaningful_tokens(prev_text)
+        jaccard = (
+            len(target_tokens & prev_tokens) / max(len(target_tokens | prev_tokens), 1)
+            if (target_tokens or prev_tokens)
+            else 0.0
+        )
+        overlap_min = (
+            len(target_tokens & prev_tokens) / max(min(len(target_tokens), len(prev_tokens)), 1)
+            if (target_tokens and prev_tokens)
+            else 0.0
+        )
+        seq_ratio = SequenceMatcher(None, target_norm[:4000], prev_norm[:4000]).ratio()
+        score = max(seq_ratio, jaccard)
+        is_modification = seq_ratio >= 0.55 or jaccard >= 0.50 or (
+            len(target_tokens & prev_tokens) >= 4 and overlap_min >= 0.65
+        )
+        if is_modification and score > best_score:
+            best_score = score
+            best_row = {k: row[k] for k in row.keys() if k != "latest_text"}
+
+    return best_row
 
 
 def sha256_hex(value: str) -> str:
@@ -654,9 +750,9 @@ async def run_analysis(
     counts, ready = _recompute_counts_and_ready(items, cfg["weights"])
 
     title_source = (
-        f"{profile['project_type']} {profile['domain']}".strip()
+        f"{profile['domain']} {profile['project_type']}".strip()
         if profile and (profile.get("project_type") or profile.get("domain"))
-        else (project_name or (project_row or {}).get("name") or "Client request")
+        else (project_name or (project_row or {}).get("name") or _derive_fallback_title(analyzed_text))
     )
     title = normalize_title(title_source)
 
@@ -664,6 +760,8 @@ async def run_analysis(
     snapshot_id = new_id()
 
     with db_tx() as conn:
+        if not project_row:
+            project_row = _find_matching_project_for_modification(conn, user["id"], analyzed_text)
         if not project_row:
             proj_id = new_id()
             p_name = (project_name or "").strip()[:120] or title
