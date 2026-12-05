@@ -256,3 +256,18 @@ def test_auto_project_naming_and_modified_prompt_versioning(isolated_env):
         a3 = r3.json()["analysis"]
         assert a3["project_id"] != a1["project_id"]
         assert a3["version"] == 1
+
+        # 4. Hospital Patient Portal vs B2B Dealer Portal must create distinct auto-named projects
+        r4 = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Lotus Multispeciality Hospital Pune 220-bed patient web portal Android iOS appointments with 45 doctors PayU OTP.",
+                "channel": "Email",
+                "consent": True,
+            },
+        )
+        assert r4.status_code == 200
+        a4 = r4.json()["analysis"]
+        assert a4["project_id"] not in (a1["project_id"], a3["project_id"])
+        assert a4["version"] == 1
