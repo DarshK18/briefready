@@ -186,10 +186,10 @@ function BriefTab({
   return (
     <div className="brief">
       <div className="brief-head">
-        <input
+        <AutoTextarea
           className="brief-title mono"
           value={draft.title}
-          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+          onChange={(value) => setDraft({ ...draft, title: value })}
         />
         <span className="brief-meta mono">
           channel: {draft.channel} · readiness: {typeof analysis.ready === 'number' ? `${analysis.ready}%` : '—'}
@@ -209,10 +209,10 @@ function BriefTab({
             <div className={`brief-row ${field.resolved ? '' : 'brief-row-open'}`} key={field.id}>
               <div className="brief-row-head">
                 <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'to be confirmed'}</span>
-                <input
+                <AutoTextarea
                   className="brief-label"
                   value={field.label}
-                  onChange={(e) => update(si, fi, { label: e.target.value })}
+                  onChange={(value) => update(si, fi, { label: value })}
                 />
                 <button type="button" className="btn btn-small" onClick={() => removeField(si, fi)}>
                   remove
