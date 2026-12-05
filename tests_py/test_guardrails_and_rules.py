@@ -26,7 +26,7 @@ from backend.guardrails import (
     validate_input_text,
 )
 from backend.quotes import verify_quote
-from backend.rules import extract_rule_findings
+from backend.rules import detect_missing_baseline_gaps, extract_rule_findings
 
 
 def test_empty_and_one_word_inputs_rejected():
@@ -217,3 +217,26 @@ def test_eval_set_has_30_valid_requests():
         assert isinstance(r["text"], str) and len(r["text"].strip()) >= 3
         exp = r["expected"]
         assert set(exp.keys()) == {"confirmed_quotes", "unclear_quotes", "missing_topics"}
+
+
+def test_missing_baseline_gaps_flags_omitted_core_decisions_and_skips_settled_ones():
+    vague_msg = "Hi, we need a modern website for our bakery quickly."
+    gaps = detect_missing_baseline_gaps(vague_msg, [], SEED_DIMENSIONS)
+    decisions = " ".join(f"{g['statement']} {g['unsettled_decision']}" for g in gaps).lower()
+    assert all(g["status"] == "MISSING" and g["quote"] is None for g in gaps)
+    assert "deadline" in decisions or "launch date" in decisions
+    assert "pages" in decisions
+    assert "images" in decisions
+    assert "payment" in decisions
+    assert "budget" in decisions
+    assert "hosting" in decisions
+    assert "definition of done" in decisions
+
+    settled_msg = (
+        "Need 5 pages website: Home, Menu, About, Contact, Gallery. "
+        "Target launch 30 June 2026. Budget is $4,000. "
+        "I will provide all photos and write the text content. "
+        "Payments by UPI and card. Host on AWS Mumbai. 2 revisions with UAT sign-off."
+    )
+    settled_gaps = detect_missing_baseline_gaps(settled_msg, [], SEED_DIMENSIONS)
+    assert settled_gaps == []

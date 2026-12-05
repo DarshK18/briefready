@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { HistoryItem, Preset, User, Analysis } from '../lib/types';
-import { completenessLabel } from '../lib/format';
+import { applyTheme, getStoredTheme, type ThemeMode } from '../lib/theme';
 
 export function TopBar({
   user,
@@ -20,20 +21,23 @@ export function TopBar({
   onSignOut: () => void;
 }) {
   const counts = analysis?.counts;
-  const ready = analysis ? analysis.ready : null;
+  const ready = analysis && typeof analysis.ready === 'number' ? analysis.ready : null;
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    setTheme(next);
+  };
 
   return (
     <div className="topbar">
       <span className="brand">
-        BriefReady<span className="brand-sub"> // Dev Triage Workbench</span>
+        BriefReady<span className="brand-sub"> · Scope &amp; Brief Reviewer</span>
       </span>
 
       <span className={`readiness ${ready === null ? 'muted' : ''}`}>
         {typeof ready === 'number' ? `${ready}% Ready to Quote` : 'Ready to Quote: —'}
-      </span>
-
-      <span className="readiness completeness">
-        Completeness: {completenessLabel(ready ?? '-')}
       </span>
 
       <span className="pills">
@@ -78,6 +82,16 @@ export function TopBar({
           ))}
         </select>
       </label>
+
+      <button
+        type="button"
+        className="theme-btn"
+        onClick={toggleTheme}
+        title="Switch light / dark theme"
+        aria-label="Toggle color theme"
+      >
+        {theme === 'dark' ? 'Light' : 'Dark'}
+      </button>
 
       <details className="menu">
         <summary className="menu-summary">{user.name}</summary>

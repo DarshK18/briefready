@@ -260,13 +260,13 @@ function TriageCard({
   return (
     <article
       id={`card-${item.id}`}
-      className={`card ${active ? 'card-active' : ''}`}
+      className={`card card-status-${item.status} ${active ? 'card-active' : ''}`}
       onClick={onSelect ? () => onSelect(item.id) : undefined}
     >
       <div className="card-head">
         <span className={`badge badge-${item.status}`}>{item.status}</span>
         <span className="card-dim mono">{item.dimension}</span>
-        {item.srs_section ? <span className="card-srs mono">{item.srs_section}</span> : null}
+        {item.kind ? <span className="card-srs">{formatKindLabel(item.kind)}</span> : null}
         {item.source ? (
           <span className="card-srs mono">
             {item.source.sender} · {item.source.time}
@@ -275,64 +275,56 @@ function TriageCard({
         {item.overridden_by_human ? <span className="card-srs mono">reviewed</span> : null}
       </div>
 
-      {item.status === 'UNCLEAR' && onAddToGlossary ? (
-        <button
-          type="button"
-          className="btn btn-small card-glossary"
-          onClick={(e) => {
-            e.stopPropagation();
-            onAddToGlossary(item.vague_term || item.statement, item.dev_note || '', 'vague');
-          }}
-        >
-          add to my glossary
-        </button>
-      ) : null}
-
-      {item.kind || (item.actor && item.actor !== 'not stated') || item.reading ? (
-        <p className="card-meaning mono">
-          {item.kind ? `${formatKindLabel(item.kind)}. ` : ''}
-          {item.actor ? `Actor: ${item.actor}. ` : ''}
-          {item.reading ? `Understood as: ${item.reading}` : ''}
-        </p>
-      ) : null}
-
       {item.status === 'MISSING' ? (
         <>
           <p className="card-statement">{item.unsettled_decision || item.statement}</p>
-          <p className="card-note">{item.dev_note || item.statement}</p>
+          {item.dev_note && item.dev_note !== item.statement ? (
+            <p className="card-note">{item.dev_note}</p>
+          ) : null}
         </>
       ) : (
         <>
+          <p className="card-statement">{item.statement}</p>
           {item.quote && item.quote_verified ? (
             <blockquote className="quote">
               &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;
             </blockquote>
-          ) : (
-            <p className="card-statement">{item.statement}</p>
-          )}
-          <p className="card-topic mono">{item.statement}</p>
+          ) : null}
           {item.dev_note ? <p className="card-note">{item.dev_note}</p> : null}
         </>
       )}
 
-      {onReviewItem ? (
-        <div style={{ display: 'flex', gap: 6, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className="btn btn-small"
-            disabled={busy}
-            onClick={() => {
-              setNextStatus(item.status);
-              setNextStatement(item.statement);
-              setNextNote(item.dev_note || '');
-              setEditing((v) => !v);
-            }}
-          >
-            {editing ? 'cancel' : 'edit / override'}
-          </button>
-          <button type="button" className="btn btn-small" disabled={busy} onClick={reject}>
-            reject
-          </button>
+      {onReviewItem || (item.status === 'UNCLEAR' && onAddToGlossary) ? (
+        <div className="card-footer-actions" onClick={(e) => e.stopPropagation()}>
+          {onReviewItem ? (
+            <>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={busy}
+                onClick={() => {
+                  setNextStatus(item.status);
+                  setNextStatement(item.statement);
+                  setNextNote(item.dev_note || '');
+                  setEditing((v) => !v);
+                }}
+              >
+                {editing ? 'Cancel' : 'Edit / override'}
+              </button>
+              <button type="button" className="btn btn-small" disabled={busy} onClick={reject}>
+                Reject
+              </button>
+            </>
+          ) : null}
+          {item.status === 'UNCLEAR' && onAddToGlossary ? (
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => onAddToGlossary(item.vague_term || item.statement, item.dev_note || '', 'vague')}
+            >
+              Save term
+            </button>
+          ) : null}
         </div>
       ) : null}
 
