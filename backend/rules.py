@@ -84,6 +84,16 @@ COUNT_RE = re.compile(
 
 URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 
+HEADER_DATE_LINE_RE = re.compile(r"^\s*(?:date|sent|dated|time|timestamp)\s*:", re.I)
+
+
+def _line_at(text: str, pos: int) -> str:
+    ls = text.rfind("\n", 0, pos) + 1
+    le = text.find("\n", pos)
+    if le == -1:
+        le = len(text)
+    return text[ls:le]
+
 
 def _sentence_bounds(text: str, pos: int) -> tuple[int, int]:
     start = pos
@@ -176,8 +186,10 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
             kind="constraint",
         )
 
-    # 3. Concrete dates/durations
+    # 3. Concrete dates/durations (skip message header metadata lines like "Date: 5 December 2026")
     for match in DATE_RE.finditer(text):
+        if HEADER_DATE_LINE_RE.match(_line_at(text, match.start())):
+            continue
         val = match.group(0).strip()
         has_year = bool(re.search(r"\b\d{4}\b|\b\d+\s+(?:days?|weeks?|months?)\b", val, re.I))
         add_item(
@@ -224,8 +236,15 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
 
 def _has_settled_deadline(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
     for match in DATE_RE.finditer(raw_text):
+        line_txt = _line_at(raw_text, match.start())
+        if HEADER_DATE_LINE_RE.match(line_txt):
+            continue
         val = match.group(0)
         if re.search(r"\b\d{4}\b|\b\d+\s+(?:days?|weeks?|months?)\b", val, re.I):
+            if re.search(r"\b(?:support|warranty|credit|trial)\b", line_txt, re.I) and not re.search(
+                r"\b(?:go[- ]live|launch|deadline|deliver|complete)\b", line_txt, re.I
+            ):
+                continue
             return True
     if re.search(r"\b(?:q[1-4]\s*20\d{2}|20\d{2}-\d{2}-\d{2})\b", lower_text):
         return True
