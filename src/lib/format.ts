@@ -110,16 +110,13 @@ export function profileLine(profile?: Analysis['profile']): string {
 
 export function briefToMarkdown(
   draft: DraftState,
-  ready: number | '-',
-  profile?: Analysis['profile']
+  ready: number | '-'
 ): string {
   const lines: string[] = [];
   lines.push(`# ${draft.title || 'Client request'}`);
   lines.push('');
   lines.push(`**Channel:** ${draft.channel}`);
   lines.push(`**Readiness:** ${typeof ready === 'number' ? `${ready}% ready to quote` : 'not assessed'}`);
-  const reading = profileLine(profile);
-  if (reading) lines.push(`**${reading}**`);
   lines.push('');
 
   for (const section of draft.sections) {
@@ -150,15 +147,12 @@ export function briefToMarkdown(
 
 export function briefToText(
   draft: DraftState,
-  ready: number | '-',
-  profile?: Analysis['profile']
+  ready: number | '-'
 ): string {
   const lines: string[] = [];
   lines.push((draft.title || 'Client request').toUpperCase());
   lines.push(`Channel: ${draft.channel}`);
   lines.push(`Readiness: ${typeof ready === 'number' ? `${ready}% ready to quote` : 'not assessed'}`);
-  const reading = profileLine(profile);
-  if (reading) lines.push(reading);
   lines.push('');
 
   for (const section of draft.sections) {

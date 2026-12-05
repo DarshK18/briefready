@@ -115,14 +115,14 @@ function BriefTab({
 }) {
   const copyMarkdown = async () => {
     onCopyAction();
-    const markdown = briefToMarkdown(draft, analysis.ready, analysis.profile);
+    const markdown = briefToMarkdown(draft, analysis.ready);
     if (await copyText(markdown)) onToast('Copied Markdown');
     else onCopyFail(markdown);
   };
 
   const copyPlainText = async () => {
     onCopyAction();
-    const plain = briefToText(draft, analysis.ready, analysis.profile);
+    const plain = briefToText(draft, analysis.ready);
     if (await copyText(plain)) onToast('Copied plain text');
     else onCopyFail(plain);
   };
@@ -208,7 +208,7 @@ function BriefTab({
           {section.fields.map((field, fi) => (
             <div className={`brief-row ${field.resolved ? '' : 'brief-row-open'}`} key={field.id}>
               <div className="brief-row-head">
-                <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'open'}</span>
+                <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'to be confirmed'}</span>
                 <input
                   className="brief-label"
                   value={field.label}
@@ -382,6 +382,9 @@ function QuestionsTab({
       })}
 
       <div className="outreach-actions">
+        <button type="button" className="btn btn-accent" onClick={copy}>
+          Copy Questions for Client
+        </button>
         <button
           type="button"
           className="btn btn-small"
@@ -396,11 +399,15 @@ function QuestionsTab({
         </button>
       </div>
 
-      <OutreachPanel key={analysis.id} analysis={analysis} rows={questions} />
-
-      <button type="button" className="btn btn-accent" onClick={copy}>
-        Copy Questions for Client
-      </button>
+      <details className="compact-drawer" style={{ marginTop: 10 }}>
+        <summary className="compact-summary">
+          <span>Send directly via Email / WhatsApp / Slack</span>
+          <span className="compact-hint">outreach</span>
+        </summary>
+        <div className="compact-body">
+          <OutreachPanel key={analysis.id} analysis={analysis} rows={questions} />
+        </div>
+      </details>
     </div>
   );
 }

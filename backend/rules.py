@@ -64,8 +64,8 @@ VAGUE_PATTERNS: list[tuple[str, re.Pattern[str], str, str]] = [
 ]
 
 BUDGET_RE = re.compile(
-    r"(?:₹\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?|"
-    r"\b(?:rs\.?|inr|usd|\$)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?\b|"
+    r"(?:(?:₹|\$|€|£)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?|"
+    r"\b(?:rs\.?|inr|usd|eur|gbp)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?\b|"
     r"\b\d[\d,]*(?:\.\d+)?\s*(?:lakh|lac|crore|rupees|inr|usd|dollars)\b)",
     re.I,
 )
@@ -220,3 +220,286 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         )
 
     return {"items": items, "vague_terms": vague_terms_found}
+
+
+def _has_settled_deadline(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
+    for match in DATE_RE.finditer(raw_text):
+        val = match.group(0)
+        if re.search(r"\b\d{4}\b|\b\d+\s+(?:days?|weeks?|months?)\b", val, re.I):
+            return True
+    if re.search(r"\b(?:q[1-4]\s*20\d{2}|20\d{2}-\d{2}-\d{2})\b", lower_text):
+        return True
+    return bool(
+        re.search(r"\b(?:deadline|launch|go[- ]live|due)\b", confirmed_blob)
+        and re.search(r"\b(?:\d{4}|\d+\s+(?:days?|weeks?|months?))\b", confirmed_blob)
+    )
+
+
+def _has_settled_budget(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
+    if BUDGET_RE.search(raw_text) or BUDGET_RE.search(confirmed_blob):
+        return True
+    return bool(re.search(r"(?:€|£|\$)\s*\d[\d,]*|\b\d[\d,]*\s*(?:eur|euros?|gbp|pounds?|k\s+(?:usd|inr|budget))\b", lower_text))
+
+
+def _has_settled_pages(lower_text: str, confirmed_blob: str) -> bool:
+    if re.search(
+        r"\b(?:\d+\s+(?:pages?|screens?|views?|tabs?|sections?)|pages?\s*:|screens?\s*:|single[- ]page|one[- ]page|landing\s+page)\b",
+        lower_text,
+    ):
+        return True
+    return bool(re.search(r"\b(?:\d+\s+(?:pages?|screens?)|page\s+list|sitemap)\b", confirmed_blob))
+
+
+def _make_missing_item(
+    item_id: str,
+    dimension: str,
+    statement: str,
+    unsettled: str,
+    dev_note: str,
+    srs_section: str,
+    priority: str,
+    question_text: str,
+) -> dict[str, Any]:
+    return {
+        "id": item_id,
+        "dimension": dimension,
+        "status": "MISSING",
+        "statement": statement,
+        "quote": None,
+        "quote_verified": False,
+        "range": None,
+        "vague_term": None,
+        "dev_note": dev_note,
+        "unsettled_decision": unsettled,
+        "srs_section": srs_section,
+        "kind": "context",
+        "actor": "not stated",
+        "reading": f"Important scoping decision omitted from the request ({unsettled}).",
+        "resolves": None,
+        "question": {"priority": priority, "text": question_text},
+    }
+
+
+def detect_missing_baseline_gaps(
+    text: str,
+    existing_items: list[dict[str, Any]],
+    dims: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Deterministically audit omitted core brief decisions (date, pages, images/content, payment, budget, hosting, DoD).
+
+    Only emits MISSING entries (never fabricates CONFIRMED facts) for enabled dimensions when neither the
+    client's message nor existing MISSING items settle the decision.
+    """
+    enabled_dims = {d["name"] for d in dims if d.get("enabled", True)}
+    lower = text.lower()
+    confirmed_blob = " ".join(
+        f"{i.get('statement') or ''} {i.get('quote') or ''}"
+        for i in existing_items
+        if i.get("status") == "CONFIRMED"
+    ).lower()
+    missing_blob = " ".join(
+        f"{i.get('statement') or ''} {i.get('unsettled_decision') or ''}"
+        for i in existing_items
+        if i.get("status") == "MISSING"
+    ).lower()
+
+    gaps: list[dict[str, Any]] = []
+    next_idx = len(existing_items) + 1
+
+    def maybe_add(
+        tag: str,
+        dimension: str,
+        missing_check_re: str,
+        statement: str,
+        unsettled: str,
+        dev_note: str,
+        srs_section: str,
+        priority: str,
+        question_text: str,
+    ) -> None:
+        nonlocal next_idx
+        if dimension not in enabled_dims:
+            return
+        if re.search(missing_check_re, missing_blob, re.I):
+            return
+        gaps.append(
+            _make_missing_item(
+                item_id=f"gap_{tag}_{next_idx}",
+                dimension=dimension,
+                statement=statement,
+                unsettled=unsettled,
+                dev_note=dev_note,
+                srs_section=srs_section,
+                priority=priority,
+                question_text=question_text,
+            )
+        )
+        next_idx += 1
+
+    # 1. Exact calendar launch date / deadline
+    if not _has_settled_deadline(lower, confirmed_blob, text):
+        maybe_add(
+            tag="deadline",
+            dimension="Budget & Timeline",
+            missing_check_re=r"\b(?:deadline|launch\s+date|delivery\s+date|go[- ]live|calendar\s+date|due\s+date|timeframe)\b",
+            statement="Deadline / target calendar launch date is not settled",
+            unsettled="Deadline / target launch date",
+            dev_note="No concrete calendar launch date with year is stated; urgency words do not set delivery milestones.",
+            srs_section="Other",
+            priority="P1",
+            question_text="What exact target launch date (with year) and interim milestone dates are you aiming for?",
+        )
+
+    # 2. Numeric budget / pricing ceiling
+    if not _has_settled_budget(lower, confirmed_blob, text):
+        maybe_add(
+            tag="budget",
+            dimension="Budget & Timeline",
+            missing_check_re=r"\b(?:budget|cost\s+range|price\s+ceiling|pricing\s+limit|spend)\b",
+            statement="Project budget range or ceiling is not stated",
+            unsettled="Budget range / commercial ceiling",
+            dev_note="Without a concrete budget range, architecture and phased scope cannot be scoped accurately.",
+            srs_section="Other",
+            priority="P1",
+            question_text="What budget range or upper cap have you allocated for this project?",
+        )
+
+    # 3. Page / screen count & deliverables structure
+    is_ui_project = bool(
+        re.search(
+            r"\b(?:website|site|web\s*app|portal|store|shop|ecommerce|landing|portfolio|redesign|app|saas|dashboard)\b",
+            lower,
+        )
+        or len(text.split()) <= 30
+    )
+    if is_ui_project and not _has_settled_pages(lower, confirmed_blob):
+        maybe_add(
+            tag="pages",
+            dimension="Deliverables & Pages",
+            missing_check_re=r"\b(?:pages?|screens?|sitemap|deliverables\s+list)\b",
+            statement="Exact number of pages/screens and deliverables breakdown is not stated",
+            unsettled="Pages / screen count & deliverables list",
+            dev_note="Page or screen count directly drives design, frontend effort, and timeline.",
+            srs_section="Scope",
+            priority="P1",
+            question_text="How many pages or screens do you need, and can you list the key sections?",
+        )
+
+    # 4. Images, media & copy/content ownership
+    has_images = bool(
+        re.search(r"\b(?:images?|photos?|pictures?|pics?|photographs?|logo|branding|visual\s+assets?|media\s+assets?)\b", lower)
+    )
+    has_copy = bool(
+        re.search(
+            r"\b(?:copywriting|website\s+copy|menu\s+content)\b|"
+            r"\b(?:content|copy|text|descriptions?)\b.{0,30}\b(?:come\s+from|write|provide|supply|ready|ourselves|myself)\b|"
+            r"\b(?:write|provide|supply)\b.{0,30}\b(?:content|copy|text|descriptions?)\b",
+            lower,
+        )
+    )
+    if not has_images and not has_copy:
+        if not re.search(r"\b(?:images?|photos?|content|copy)\b", missing_blob):
+            maybe_add(
+                tag="assets",
+                dimension="Content & Assets Ownership",
+                missing_check_re=r"\b(?:images?|photos?|content|copywriting)\b",
+                statement="Ownership of images, photos, copywriting, and brand content is not settled",
+                unsettled="Images, photography & content ownership",
+                dev_note="Clarifying who provides photos, logos, and written page copy prevents launch blockers.",
+                srs_section="Overall Description",
+                priority="P2",
+                question_text="Will you supply the photos/images, logo, and written page copy, or do you need us to create them?",
+            )
+    elif not has_images:
+        maybe_add(
+            tag="images",
+            dimension="Content & Assets Ownership",
+            missing_check_re=r"\b(?:images?|photos?|pictures?|visual\s+assets?|photography)\b",
+            statement="Ownership of images, photography, and visual assets is not stated",
+            unsettled="Images & visual assets ownership",
+            dev_note="Written copy ownership was noted, but photo/image/logo responsibility is unset.",
+            srs_section="Overall Description",
+            priority="P2",
+            question_text="Who will provide the photos, product images, and branding assets (client or team)?",
+        )
+    elif not has_copy:
+        maybe_add(
+            tag="content",
+            dimension="Content & Assets Ownership",
+            missing_check_re=r"\b(?:content|copy|copywriting|text|descriptions?)\b",
+            statement="Ownership of written copy and page content is not stated",
+            unsettled="Content & copywriting ownership",
+            dev_note="Visual assets ownership was noted, but text/copywriting responsibility is unset.",
+            srs_section="Overall Description",
+            priority="P2",
+            question_text="Who will write and supply the final text copy and descriptions for each page?",
+        )
+
+    # 5. Payment methods, gateway & payment flow (unless purely internal tool)
+    is_internal_noncommercial = bool(
+        re.search(r"\binternal\s+(?:inventory|tracker|tool|dashboard)\b", lower)
+        and not re.search(r"\b(?:pay|payment|order|sell|checkout|fee|invoice|billing)\b", lower)
+    )
+    has_payment = bool(
+        re.search(
+            r"\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|gpay|cash\s+on\s+delivery|cod|credit\s+card|debit\s+card|net\s*banking|card\s+and\s+upi|pay\s+by\s+\w+|payment\s+(?:gateway|methods?)|no\s+online\s+payments?)\b",
+            lower,
+        )
+        or re.search(r"\b(?:upi|razorpay|stripe|paypal|payment\s+method)\b", confirmed_blob)
+    )
+    if not is_internal_noncommercial and not has_payment:
+        maybe_add(
+            tag="payment",
+            dimension="Core Features & Functionality",
+            missing_check_re=r"\b(?:payments?|checkout|gateway|billing|pricing\s+plan)\b",
+            statement="Payment functionality, accepted methods/gateway, and billing terms are not stated",
+            unsettled="Payment methods, gateway & billing flow",
+            dev_note="Online checkout gateways, taxes/invoices, or commercial payment terms significantly impact scope.",
+            srs_section="Functional",
+            priority="P1",
+            question_text="Will customers pay online (and via which gateway/methods like UPI, cards, Razorpay, Stripe), or is this non-transactional?",
+        )
+
+    # 6. Hosting & domain ownership
+    has_hosting = bool(
+        re.search(
+            r"\b(?:aws|gcp|google\s+cloud|azure|vercel|netlify|railway|heroku|digitalocean|cloudflare|shopify|wix|wordpress|webflow|host(?:ed|ing)?|on[- ]prem|domain\s+(?:name|owned|ready|registered))\b",
+            lower,
+        )
+        or re.search(r"\b(?:host|hosting|aws|cloud|server|domain)\b", confirmed_blob)
+    )
+    if not has_hosting:
+        maybe_add(
+            tag="hosting",
+            dimension="Technical Constraints & Hosting",
+            missing_check_re=r"\b(?:host|hosting|domain|deployment|infrastructure|server)\b",
+            statement="Hosting environment and domain ownership are not stated",
+            unsettled="Hosting & domain ownership",
+            dev_note="Deployment provider, server setup, and domain management affect launch planning and recurring costs.",
+            srs_section="Non-functional",
+            priority="P2",
+            question_text="Do you already own a domain and hosting provider, or should we set those up for you?",
+        )
+
+    # 7. Testing, revisions & definition of done
+    has_dod = bool(
+        re.search(
+            r"\b(?:uat|acceptance\s+criteria|definition\s+of\s+done|revision\s+rounds?|\d+\s+revisions?|sign[- ]off|test\s+plan)\b",
+            lower,
+        )
+    )
+    if not has_dod:
+        maybe_add(
+            tag="dod",
+            dimension="Definition of Done",
+            missing_check_re=r"\b(?:definition\s+of\s+done|acceptance|revisions?|testing|sign[- ]off|qa)\b",
+            statement="Testing criteria, revision limits, and definition of done are not stated",
+            unsettled="Testing, revisions & definition of done",
+            dev_note="Setting revision caps, browser/device QA expectations, and sign-off criteria avoids scope creep.",
+            srs_section="Other",
+            priority="P2",
+            question_text="How many revision rounds, device/browser checks, and acceptance criteria mark launch completion?",
+        )
+
+    return gaps
+
