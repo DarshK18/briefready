@@ -274,3 +274,31 @@ def test_budget_range_has_no_false_conflict():
 
     # Same range formatted differently also extracts as one match
     assert BUDGET_RE.findall("Budget $5k to $8k for MVP") == ["$5k to $8k"]
+
+
+def test_in_app_transaction_amounts_do_not_conflict_with_project_budget():
+    food_items = [
+        {
+            "id": "p1",
+            "dimension": "Core Features & Functionality",
+            "quote": "3. Payments: UPI, cards and wallets. Cash on delivery only for orders under INR 1,000.",
+        },
+        {
+            "id": "p2",
+            "dimension": "Core Features & Functionality",
+            "quote": "6. Loyalty: 1 point for every INR 10 spent; points can be redeemed on later orders.",
+        },
+        {
+            "id": "b1",
+            "dimension": "Budget & Timeline",
+            "quote": "12. Budget: INR 14 lakh plus GST.",
+        },
+    ]
+    assert detect_conflicts(None, food_items) == []
+
+    # Rule layer must also avoid flagging COD order cap / loyalty spend rule as project budget
+    rules_out = extract_rule_findings(
+        "Cash on delivery only for orders under INR 1,000. 1 point for every INR 10 spent. Budget: INR 14 lakh plus GST."
+    )
+    budgets = [i for i in rules_out["items"] if i["dimension"] == "Budget & Timeline"]
+    assert len(budgets) == 1 and "14 lakh" in (budgets[0]["quote"] or "")

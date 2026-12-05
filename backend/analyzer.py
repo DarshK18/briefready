@@ -537,7 +537,7 @@ async def run_analysis(
     glossary_sig = sha256_hex(json.dumps(glossary, sort_keys=True))
 
     request_sha256 = sha256_hex(analyzed_text)
-    cache_hash = sha256_hex(f"r4\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
+    cache_hash = sha256_hex(f"r5\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
 
     # Verify or resolve project ownership
     project_row: dict[str, Any] | None = None
@@ -603,7 +603,8 @@ async def run_analysis(
         ai_status = "not_analysed_yet"
         ai_error = "No Gemini API key configured. Showing deterministic rules + MiniLM results (AI not analysed yet)."
     else:
-        per_call_timeout = float(min(int(cfg["gemini"]["timeout_seconds"]), 25))
+        per_call_timeout = float(min(int(cfg["gemini"]["timeout_seconds"]), 45))
+        stated: list[dict[str, Any]] = []
         try:
             call1 = await generate_json_with_retry(
                 api_key=api_key,
@@ -624,46 +625,51 @@ async def run_analysis(
             stated = normalize_items(call1.get("items"), dims, analyzed_text, redaction.replacements)
             profile = normalize_profile(call1.get("profile"))
 
-            call2 = await generate_json_with_retry(
-                api_key=api_key,
-                model=cfg["gemini"]["model"],
-                system_instruction=cfg.get("discovery_instructions") or cfg["analyst_instructions"],
-                contents=[
-                    {
-                        "role": "user",
-                        "parts": [
-                            {
-                                "text": call_two_content(
-                                    model_input_text,
-                                    profile,
-                                    [
-                                        {
-                                            "id": i["id"],
-                                            "dimension": i["dimension"],
-                                            "status": i["status"],
-                                            "statement": i["statement"],
-                                            "quote": i.get("quote") or "",
-                                        }
-                                        for i in stated
-                                    ],
-                                    glossary,
-                                    rules_hint_block,
-                                )
-                            }
-                        ],
-                    }
-                ],
-                response_schema=build_call_two_schema(dims),
-                temperature=float(cfg["gemini"]["temperature"]),
-                timeout_seconds=per_call_timeout,
-            )
-            record_usage(user["id"], "call")
-            gemini_calls += 1
-            passes = 2
-
-            discovered = normalize_items(call2.get("items"), dims, analyzed_text, redaction.replacements)
-            cn = call2.get("completeness_note")
-            completeness_note = cn.strip()[:300] if isinstance(cn, str) else ""
+            discovered: list[dict[str, Any]] = []
+            try:
+                call2 = await generate_json_with_retry(
+                    api_key=api_key,
+                    model=cfg["gemini"]["model"],
+                    system_instruction=cfg.get("discovery_instructions") or cfg["analyst_instructions"],
+                    contents=[
+                        {
+                            "role": "user",
+                            "parts": [
+                                {
+                                    "text": call_two_content(
+                                        model_input_text,
+                                        profile,
+                                        [
+                                            {
+                                                "id": i["id"],
+                                                "dimension": i["dimension"],
+                                                "status": i["status"],
+                                                "statement": i["statement"],
+                                                "quote": i.get("quote") or "",
+                                            }
+                                            for i in stated
+                                        ],
+                                        glossary,
+                                        rules_hint_block,
+                                    )
+                                }
+                            ],
+                        }
+                    ],
+                    response_schema=build_call_two_schema(dims),
+                    temperature=float(cfg["gemini"]["temperature"]),
+                    timeout_seconds=per_call_timeout,
+                )
+                record_usage(user["id"], "call")
+                gemini_calls += 1
+                passes = 2
+                discovered = normalize_items(call2.get("items"), dims, analyzed_text, redaction.replacements)
+                cn = call2.get("completeness_note")
+                completeness_note = cn.strip()[:300] if isinstance(cn, str) else ""
+            except GeminiError as call2_exc:
+                # Preserve Call 1 stated requirements and apply deterministic gap guard even if Call 2 fails
+                ai_error = f"Pass 2 discovery skipped ({call2_exc}); deterministic gap audit applied."
+                completeness_note = "Pass 1 requirements extracted; gap audit completed deterministically."
 
             quote_key = lambda q: " ".join(q.split()).strip().lower()
             seen_quotes = {quote_key(i["quote"]) for i in stated if i.get("quote")}
@@ -696,6 +702,12 @@ async def run_analysis(
             kept = apply_resolutions(merged)
             kept = _merge_rules_vague_items(kept, rules_data, analyzed_text)
             kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
+            for idx_item in kept:
+                if idx_item["status"] == "UNCLEAR" and not idx_item.get("question"):
+                    idx_item["question"] = {
+                        "priority": "P1",
+                        "text": f"Could you clarify '{idx_item.get('vague_term') or idx_item['statement']}'?",
+                    }
             questions = normalize_item_questions(kept)
             items = [{k: v for k, v in it.items() if k not in ("question", "resolves")} for it in kept]
         except GeminiError as exc:
