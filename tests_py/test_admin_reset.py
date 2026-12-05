@@ -64,3 +64,15 @@ def test_reset_refuses_to_guess_when_multiple_admins_exist(isolated_env):
 
     with pytest.raises(ValueError, match="multiple admin accounts"):
         reset_admin_from_env()
+
+
+def test_ensure_admin_seed_syncs_pending_env_credentials(isolated_env, monkeypatch):
+    from backend.security import authenticate_user, ensure_admin_seed
+
+    ensure_admin_seed()
+    monkeypatch.setenv("ADMIN_EMAIL", "owner@briefready.dev")
+    monkeypatch.setenv("ADMIN_PASSWORD", "OwnerPass#2026")
+    ensure_admin_seed()
+
+    user, _tok, _csrf = authenticate_user("owner@briefready.dev", "OwnerPass#2026", "127.0.0.1", require_admin=True)
+    assert user["email"] == "owner@briefready.dev" and user["role"] == "admin"

@@ -38,11 +38,15 @@ export default function Workspace() {
   const [projectSnapshots, setProjectSnapshots] = useState<Analysis[]>([]);
   const [reviewLogs, setReviewLogs] = useState<ReviewLogEntry[]>([]);
 
-  const [creatingProject, setCreatingProject] = useState(false);
+  const [projectMode, setProjectMode] = useState<'none' | 'create' | 'rename' | 'modify'>('none');
   const [newProjName, setNewProjName] = useState('');
   const [newProjClient, setNewProjClient] = useState('');
   const [newProjChannel, setNewProjChannel] = useState('WhatsApp');
   const [newProjDate, setNewProjDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [editProjName, setEditProjName] = useState('');
+  const [editProjClient, setEditProjClient] = useState('');
+  const [editProjChannel, setEditProjChannel] = useState('WhatsApp');
+  const [editProjDate, setEditProjDate] = useState('');
 
   const [setupKey, setSetupKey] = useState('');
   const [setupModel, setSetupModel] = useState('gemini-3.5-flash-lite');
@@ -50,7 +54,6 @@ export default function Workspace() {
 
   const [channel, setChannel] = useState<string>(user?.default_channel || 'WhatsApp');
   const [text, setText] = useState('');
-  const [consent, setConsent] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -164,12 +167,56 @@ export default function Workspace() {
       setChannel(res.project.channel);
       setProjectSnapshots([]);
       setReviewLogs([]);
-      setCreatingProject(false);
+      setProjectMode('none');
       setNewProjName('');
       setNewProjClient('');
       toast.show(`Project created: ${res.project.name}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create project.');
+    }
+  };
+
+  const openProjectEditor = (mode: 'rename' | 'modify') => {
+    const pid = projectId || analysis?.project_id;
+    if (!pid) return;
+    const active = projects.find((p) => p.id === pid);
+    setEditProjName(active?.name || analysis?.project_name || '');
+    setEditProjClient(active?.client_name || analysis?.client_name || '');
+    setEditProjChannel(active?.channel || analysis?.channel || 'WhatsApp');
+    setEditProjDate(active?.date_received || analysis?.date_received || new Date().toISOString().slice(0, 10));
+    setProjectMode((curr) => (curr === mode ? 'none' : mode));
+  };
+
+  const saveProjectChanges = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const pid = projectId || analysis?.project_id;
+    if (!pid) return;
+    setError(null);
+    try {
+      const payload =
+        projectMode === 'rename'
+          ? { name: editProjName }
+          : {
+              name: editProjName,
+              client_name: editProjClient,
+              channel: editProjChannel,
+              date_received: editProjDate,
+            };
+      const res = await api.projects.update(pid, payload);
+      setProjects((prev) => prev.map((p) => (p.id === pid ? res.project : p)));
+      if (analysis?.project_id === pid) {
+        setAnalysis({
+          ...analysis,
+          project_name: res.project.name,
+          client_name: res.project.client_name,
+          channel: res.project.channel,
+          date_received: res.project.date_received,
+        });
+      }
+      setProjectMode('none');
+      toast.show(projectMode === 'rename' ? `Renamed to ${res.project.name}` : `Updated ${res.project.name}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update project.');
     }
   };
 
@@ -229,7 +276,8 @@ export default function Workspace() {
   };
 
   const analyze = async () => {
-    if (!text.trim() || !consent || analyzing) return;
+    if (analyzing) return;
+    if (importMode === 'chat' ? !parsed.ok || selectedMessages.length === 0 : !text.trim()) return;
     setError(null);
     setNotice(null);
     setAnalyzing(true);
@@ -241,8 +289,8 @@ export default function Workspace() {
       const projMeta = projectId ? { project_id: projectId } : undefined;
       const res =
         importMode === 'chat' && parsed.ok
-          ? await api.analyze('', channel, consent, controller.signal, selectedMessages, text, projMeta)
-          : await api.analyze(text, channel, consent, controller.signal, undefined, undefined, projMeta);
+          ? await api.analyze('', channel, true, controller.signal, selectedMessages, text, projMeta)
+          : await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
       applyAnalysis(res.analysis);
       if (res.analysis.ai_status === 'not_analysed_yet') {
         setNotice(
@@ -357,23 +405,17 @@ export default function Workspace() {
   if (!user) return null;
 
   const canAnalyze =
-    consent &&
     !analyzing &&
     (importMode === 'chat' ? parsed.ok && selectedMessages.length > 0 : !!text.trim());
+
+  const activeProjectId = projectId || analysis?.project_id || '';
 
   return (
     <div className="workspace">
       <TopBar
         user={user}
         analysis={analysis}
-        presets={meta?.presets || []}
         history={history}
-        onPreset={(preset) => {
-          setImportMode('text');
-          setText(preset.text);
-          setChannel(preset.channel);
-          setNotice(`Preset loaded: ${preset.name}.`);
-        }}
         onHistory={loadFromHistory}
         onSignOut={handleSignOut}
       />
@@ -399,132 +441,209 @@ export default function Workspace() {
       >
         <div className="pane pane-a">
           <Panel title="A · Request & Original Wording">
-            <details className="compact-drawer" open={creatingProject}>
-              <summary className="compact-summary">
-                <span>
-                  Project:{' '}
-                  <strong>
-                    {projects.find((p) => p.id === (projectId || analysis?.project_id))?.name ||
-                      analysis?.project_name ||
-                      'Auto-assign project'}
-                  </strong>
-                  {projectSnapshots.length > 1 ? ` · ${projectSnapshots.length} snapshots` : ''}
-                </span>
-                <span className="compact-hint">manage</span>
-              </summary>
-              <div className="compact-body">
-                <div className="outreach-controls" style={{ marginBottom: 8 }}>
-                  <select
-                    className="input"
-                    style={{ flex: 1, minWidth: 140 }}
-                    value={projectId}
-                    onChange={(e) => {
-                      const pid = e.target.value;
-                      setProjectId(pid);
-                      if (pid) {
-                        const found = projects.find((p) => p.id === pid);
-                        if (found?.latest_snapshot_id) void loadFromHistory(found.latest_snapshot_id);
-                        else loadProjectMeta(pid);
-                      } else {
-                        setProjectSnapshots([]);
-                        setReviewLogs([]);
-                      }
-                    }}
-                  >
-                    <option value="">New / Auto project…</option>
-                    {projects.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                        {p.client_name ? ` (${p.client_name})` : ''} · {p.snapshot_count} snap(s)
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    className="btn btn-small"
-                    onClick={() => setCreatingProject((v) => !v)}
-                  >
-                    {creatingProject ? 'cancel' : '+ project'}
+            <div className="project-bar">
+              <div className="outreach-controls" style={{ marginBottom: 6 }}>
+                <select
+                  className="input"
+                  style={{ flex: 1, minWidth: 140 }}
+                  aria-label="Active project"
+                  value={projectId}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    setProjectId(pid);
+                    setProjectMode('none');
+                    if (pid) {
+                      const found = projects.find((p) => p.id === pid);
+                      if (found?.latest_snapshot_id) void loadFromHistory(found.latest_snapshot_id);
+                      else loadProjectMeta(pid);
+                    } else {
+                      setProjectSnapshots([]);
+                      setReviewLogs([]);
+                    }
+                  }}
+                >
+                  <option value="">Auto-name / Match prompt…</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.client_name ? ` (${p.client_name})` : ''} · {p.snapshot_count} ver(s)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="outreach-actions" style={{ marginBottom: 8 }}>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  onClick={() => setProjectMode((m) => (m === 'create' ? 'none' : 'create'))}
+                >
+                  {projectMode === 'create' ? 'Cancel' : '+ Create Project'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  disabled={!activeProjectId}
+                  onClick={() => openProjectEditor('rename')}
+                >
+                  {projectMode === 'rename' ? 'Cancel' : 'Rename'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  disabled={!activeProjectId}
+                  onClick={() => openProjectEditor('modify')}
+                >
+                  {projectMode === 'modify' ? 'Cancel' : 'Modify'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  disabled={!activeProjectId}
+                  onClick={deleteActiveProject}
+                >
+                  Delete
+                </button>
+                {activeProjectId ? (
+                  <button type="button" className="btn btn-small" onClick={exportActiveProject}>
+                    Export JSON
                   </button>
-                  {projectId || analysis?.project_id ? (
-                    <>
-                      <button type="button" className="btn btn-small" onClick={exportActiveProject}>
-                        export json
-                      </button>
-                      <button type="button" className="btn btn-small" onClick={deleteActiveProject}>
-                        delete
-                      </button>
-                    </>
-                  ) : null}
-                </div>
-
-                {creatingProject ? (
-                  <form
-                    onSubmit={createProject}
-                    className="stack"
-                    style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10, borderRadius: 6 }}
-                  >
-                    <input
-                      className="input"
-                      placeholder="Project name *"
-                      value={newProjName}
-                      onChange={(e) => setNewProjName(e.target.value)}
-                      required
-                      minLength={2}
-                    />
-                    <input
-                      className="input"
-                      placeholder="Client name"
-                      value={newProjClient}
-                      onChange={(e) => setNewProjClient(e.target.value)}
-                    />
-                    <div className="outreach-controls">
-                      <select
-                        className="input input-narrow"
-                        value={newProjChannel}
-                        onChange={(e) => setNewProjChannel(e.target.value)}
-                      >
-                        {CHANNELS.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        className="input"
-                        type="date"
-                        value={newProjDate}
-                        onChange={(e) => setNewProjDate(e.target.value)}
-                      />
-                      <button type="submit" className="btn btn-small btn-accent">
-                        create
-                      </button>
-                    </div>
-                  </form>
                 ) : null}
+              </div>
 
-                {projectSnapshots.length > 1 ? (
+              {projectMode === 'create' ? (
+                <form
+                  onSubmit={createProject}
+                  className="stack"
+                  style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10 }}
+                >
+                  <input
+                    className="input"
+                    placeholder="Project name *"
+                    value={newProjName}
+                    onChange={(e) => setNewProjName(e.target.value)}
+                    required
+                    minLength={2}
+                  />
+                  <input
+                    className="input"
+                    placeholder="Client name"
+                    value={newProjClient}
+                    onChange={(e) => setNewProjClient(e.target.value)}
+                  />
                   <div className="outreach-controls">
-                    <span className="mono muted" style={{ fontSize: 11 }}>
-                      Snapshot history:
-                    </span>
                     <select
                       className="input input-narrow"
-                      value={analysis?.id || ''}
-                      onChange={(e) => {
-                        if (e.target.value) void loadFromHistory(e.target.value);
-                      }}
+                      value={newProjChannel}
+                      onChange={(e) => setNewProjChannel(e.target.value)}
                     >
-                      {projectSnapshots.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          v{s.version} · {s.created_at.slice(0, 16).replace('T', ' ')} ({s.ready}%)
+                      {CHANNELS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
                         </option>
                       ))}
                     </select>
+                    <input
+                      className="input"
+                      type="date"
+                      value={newProjDate}
+                      onChange={(e) => setNewProjDate(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-small btn-accent">
+                      Create
+                    </button>
                   </div>
-                ) : null}
-              </div>
-            </details>
+                </form>
+              ) : null}
+
+              {projectMode === 'rename' ? (
+                <form
+                  onSubmit={saveProjectChanges}
+                  className="outreach-controls"
+                  style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10 }}
+                >
+                  <input
+                    className="input"
+                    style={{ flex: 1 }}
+                    placeholder="New project name *"
+                    value={editProjName}
+                    onChange={(e) => setEditProjName(e.target.value)}
+                    required
+                    minLength={2}
+                  />
+                  <button type="submit" className="btn btn-small btn-accent">
+                    Save name
+                  </button>
+                </form>
+              ) : null}
+
+              {projectMode === 'modify' ? (
+                <form
+                  onSubmit={saveProjectChanges}
+                  className="stack"
+                  style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10 }}
+                >
+                  <input
+                    className="input"
+                    placeholder="Project name *"
+                    value={editProjName}
+                    onChange={(e) => setEditProjName(e.target.value)}
+                    required
+                    minLength={2}
+                  />
+                  <input
+                    className="input"
+                    placeholder="Client name"
+                    value={editProjClient}
+                    onChange={(e) => setEditProjClient(e.target.value)}
+                  />
+                  <div className="outreach-controls">
+                    <select
+                      className="input input-narrow"
+                      value={editProjChannel}
+                      onChange={(e) => setEditProjChannel(e.target.value)}
+                    >
+                      {CHANNELS.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className="input"
+                      type="date"
+                      value={editProjDate}
+                      onChange={(e) => setEditProjDate(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-small btn-accent">
+                      Save changes
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+
+              {projectSnapshots.length >= 1 ? (
+                <div className="outreach-controls" style={{ marginBottom: 8 }}>
+                  <span className="mono muted" style={{ fontSize: 11 }}>
+                    Versions ({projectSnapshots.length}):
+                  </span>
+                  <select
+                    className="input input-narrow"
+                    aria-label="Project version history"
+                    value={analysis?.id || ''}
+                    onChange={(e) => {
+                      if (e.target.value) void loadFromHistory(e.target.value);
+                    }}
+                  >
+                    {projectSnapshots.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        v{s.version} · {s.created_at.slice(0, 16).replace('T', ' ')} ({s.ready}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
 
             <div className="channel-row">
               {CHANNELS.map((c) => (
@@ -565,7 +684,6 @@ export default function Workspace() {
             <div className="intake-meta mono">
               {text.length}/{meta?.max_chars || 20000} chars · quota {meta?.quota_used ?? 0}/
               {meta?.daily_quota ?? 30} today
-              {analysis?.sha256_hash ? ` · sha256 ${analysis.sha256_hash.slice(0, 10)}…` : ''}
             </div>
 
             {importMode === 'chat' ? (
@@ -598,18 +716,6 @@ export default function Workspace() {
                 </p>
               )
             ) : null}
-
-            <label className="consent">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-              />
-              <span>
-                PII (emails/phones/IDs) is redacted before sending to Google Gemini. I have permission to
-                process this request.
-              </span>
-            </label>
 
             <div className="intake-actions">
               <button type="button" className="btn btn-accent" disabled={!canAnalyze} onClick={analyze}>

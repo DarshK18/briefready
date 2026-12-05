@@ -143,6 +143,14 @@ export const api = {
     list: () => request<{ projects: ProjectSummary[] }>('/api/projects'),
     create: (payload: { name: string; client_name: string; channel: string; date_received: string }) =>
       post<{ project: ProjectSummary }>('/api/projects', payload),
+    update: (
+      projectId: string,
+      payload: { name?: string; client_name?: string; channel?: string; date_received?: string }
+    ) =>
+      request<{ project: ProjectSummary }>(`/api/projects/${encodeURIComponent(projectId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }),
     detail: (projectId: string) =>
       request<{ project: ProjectSummary; snapshots: Analysis[]; review_logs: ReviewLogEntry[] }>(
         `/api/projects/${encodeURIComponent(projectId)}`

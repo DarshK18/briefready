@@ -9,7 +9,7 @@ export function getStoredTheme(): ThemeMode {
   } catch {
     // Ignore storage access errors in private contexts.
   }
-  return 'light';
+  return 'dark';
 }
 
 export function applyTheme(theme: ThemeMode): void {
