@@ -108,20 +108,23 @@ def _find_matching_project_for_modification(
             return {k: row[k] for k in row.keys() if k != "latest_text"}
 
         prev_tokens = _meaningful_tokens(prev_text)
+        common_tokens = target_tokens & prev_tokens
         jaccard = (
-            len(target_tokens & prev_tokens) / max(len(target_tokens | prev_tokens), 1)
+            len(common_tokens) / max(len(target_tokens | prev_tokens), 1)
             if (target_tokens or prev_tokens)
             else 0.0
         )
         overlap_min = (
-            len(target_tokens & prev_tokens) / max(min(len(target_tokens), len(prev_tokens)), 1)
+            len(common_tokens) / max(min(len(target_tokens), len(prev_tokens)), 1)
             if (target_tokens and prev_tokens)
             else 0.0
         )
         seq_ratio = SequenceMatcher(None, target_norm[:4000], prev_norm[:4000]).ratio()
         score = max(seq_ratio, jaccard)
-        is_modification = seq_ratio >= 0.55 or jaccard >= 0.50 or (
-            len(target_tokens & prev_tokens) >= 4 and overlap_min >= 0.65
+        is_modification = (
+            seq_ratio >= 0.58
+            or jaccard >= 0.52
+            or (len(common_tokens) >= 5 and overlap_min >= 0.72 and seq_ratio >= 0.40)
         )
         if is_modification and score > best_score:
             best_score = score
@@ -534,7 +537,7 @@ async def run_analysis(
     glossary_sig = sha256_hex(json.dumps(glossary, sort_keys=True))
 
     request_sha256 = sha256_hex(analyzed_text)
-    cache_hash = sha256_hex(f"r3\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
+    cache_hash = sha256_hex(f"r4\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
 
     # Verify or resolve project ownership
     project_row: dict[str, Any] | None = None
