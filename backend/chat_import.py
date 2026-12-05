@@ -176,7 +176,9 @@ def detect_conflicts(
                 date_mentions.append({"value": d.strip(), "norm": norm_d, "item_id": item["id"], "quote": quote, "sender": sender})
 
     unique_budgets = {b["norm"] for b in budget_mentions}
-    if len(unique_budgets) > 1:
+    budget_item_ids = {b["item_id"] for b in budget_mentions}
+    budget_senders = {b["sender"] for b in budget_mentions}
+    if len(unique_budgets) > 1 and (len(budget_item_ids) > 1 or len(budget_senders) > 1):
         conflicts.append(
             {
                 "id": f"conflict_{len(conflicts) + 1}",
