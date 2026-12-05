@@ -1,22 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { HistoryItem, Preset, User, Analysis } from '../lib/types';
+import type { HistoryItem, User, Analysis } from '../lib/types';
 import { applyTheme, getStoredTheme, type ThemeMode } from '../lib/theme';
 
 export function TopBar({
   user,
   analysis,
-  presets,
   history,
-  onPreset,
   onHistory,
   onSignOut,
 }: {
   user: User;
   analysis: Analysis | null;
-  presets: Preset[];
   history: HistoryItem[];
-  onPreset: (preset: Preset) => void;
   onHistory: (id: string) => void;
   onSignOut: () => void;
 }) {
@@ -45,25 +41,6 @@ export function TopBar({
         <span className="pill pill-unclear">Unclear: {counts ? counts.unclear : 0}</span>
         <span className="pill pill-missing">Missing: {counts ? counts.missing : 0}</span>
       </span>
-
-      <label className="topbar-select">
-        <span className="sr-only">Preset</span>
-        <select
-          value=""
-          onChange={(e) => {
-            const preset = presets.find((p) => p.id === e.target.value);
-            if (preset) onPreset(preset);
-            e.target.value = '';
-          }}
-        >
-          <option value="">Presets…</option>
-          {presets.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
 
       <label className="topbar-select">
         <span className="sr-only">History</span>

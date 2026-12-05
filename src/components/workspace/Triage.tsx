@@ -284,7 +284,12 @@ function TriageCard({
         </>
       ) : (
         <>
-          <p className="card-statement">{item.statement}</p>
+          {!item.quote ||
+          !item.quote_verified ||
+          item.statement.trim().toLowerCase().replace(/[.:;]+$/, '') !==
+            item.quote.trim().toLowerCase().replace(/[.:;]+$/, '') ? (
+            <p className="card-statement">{item.statement}</p>
+          ) : null}
           {item.quote && item.quote_verified ? (
             <blockquote className="quote">
               &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;

@@ -87,7 +87,7 @@ def test_full_e2e_mocked_gemini_whatsapp_review_outreach_export_delete(isolated_
         csrf = sess["csrf"]
         assert client.post("/api/setup/gemini", headers={"x-csrf-token": csrf}, json={"api_key": "fake-key", "model": "gemini-flash-latest"}).status_code == 200
 
-        # Create explicit project
+        # Create explicit project and test rename/modify via PATCH
         proj_res = client.post(
             "/api/projects",
             headers={"x-csrf-token": csrf},
@@ -95,6 +95,15 @@ def test_full_e2e_mocked_gemini_whatsapp_review_outreach_export_delete(isolated_
         )
         assert proj_res.status_code == 201
         project_id = proj_res.json()["project"]["id"]
+
+        patch_res = client.patch(
+            f"/api/projects/{project_id}",
+            headers={"x-csrf-token": csrf},
+            json={"name": "Service Tracking App", "client_name": "Ravi Kumar"},
+        )
+        assert patch_res.status_code == 200
+        assert patch_res.json()["project"]["name"] == "Service Tracking App"
+        assert patch_res.json()["project"]["client_name"] == "Ravi Kumar"
 
         with patch("backend.analyzer.generate_json_with_retry", new=AsyncMock(side_effect=fake_gemini)):
             # WhatsApp chat import sends text="" and messages=[...] — must verify quotes against combined!
@@ -196,3 +205,54 @@ def test_csrf_and_login_rate_limit(isolated_env):
             assert r.status_code == 401
         r6 = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong"})
         assert r6.status_code == 429
+
+
+def test_auto_project_naming_and_modified_prompt_versioning(isolated_env):
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+
+        # 1. Analyze prompt without explicit project_id/project_name -> auto-named project v1
+        r1 = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Western Agro Machinery B2B Dealer Portal for 250 dealers with Razorpay and credit limit.",
+                "channel": "Email",
+                "consent": True,
+            },
+        )
+        assert r1.status_code == 200
+        a1 = r1.json()["analysis"]
+        assert a1["version"] == 1
+        assert a1["project_name"] and a1["project_name"] != "Client request"
+
+        # 2. Submit modified version of same prompt WITHOUT passing project_id -> attaches as v2 on SAME project
+        r2 = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Western Agro Machinery B2B Dealer Portal for 300 dealers with Razorpay, credit limit, and Go-live 30 April 2027.",
+                "channel": "Email",
+                "consent": True,
+            },
+        )
+        assert r2.status_code == 200
+        a2 = r2.json()["analysis"]
+        assert a2["project_id"] == a1["project_id"]
+        assert a2["version"] == 2
+
+        # 3. Submit completely different prompt without project_id -> creates separate project v1
+        r3 = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Dental clinic website in Pune with appointment booking and clinic photos.",
+                "channel": "WhatsApp",
+                "consent": True,
+            },
+        )
+        assert r3.status_code == 200
+        a3 = r3.json()["analysis"]
+        assert a3["project_id"] != a1["project_id"]
+        assert a3["version"] == 1
