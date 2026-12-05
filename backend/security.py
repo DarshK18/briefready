@@ -108,23 +108,42 @@ def ensure_admin_seed() -> None:
     pw = ENV.admin_password
     if not email or not pw:
         return
+    synced_id: str | None = None
+    audit_action = "user.admin_seeded"
     with db_tx() as conn:
-        row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM accounts WHERE role = 'admin'"
-        ).fetchone()
-        if row and row["cnt"] > 0:
-            return
-        admin_id = new_id()
-        conn.execute(
-            """
-            INSERT INTO accounts (
-                id, email, name, password_hash, role, status,
-                must_change_password, is_guest, default_channel, created_at
-            ) VALUES (?, ?, 'Administrator', ?, 'admin', 'active', 1, 0, 'WhatsApp', ?)
-            """,
-            (admin_id, email, hash_password(pw), utc_now_iso()),
-        )
-    write_audit(admin_id, email, "user.admin_seeded", email)
+        admins = conn.execute(
+            "SELECT id, email, password_hash, must_change_password FROM accounts WHERE role = 'admin' ORDER BY created_at, id"
+        ).fetchall()
+        if not admins:
+            admin_id = new_id()
+            conn.execute(
+                """
+                INSERT INTO accounts (
+                    id, email, name, password_hash, role, status,
+                    must_change_password, is_guest, default_channel, created_at
+                ) VALUES (?, ?, 'Administrator', ?, 'admin', 'active', 1, 0, 'WhatsApp', ?)
+                """,
+                (admin_id, email, hash_password(pw), utc_now_iso()),
+            )
+            synced_id = admin_id
+        elif len(admins) == 1 and int(admins[0]["must_change_password"] or 0) == 1:
+            existing = admins[0]
+            needs_sync = existing["email"] != email or not verify_password(pw, existing["password_hash"])
+            if needs_sync:
+                conflict = conn.execute(
+                    "SELECT id FROM accounts WHERE email = ? AND id != ?",
+                    (email, existing["id"]),
+                ).fetchone()
+                if not conflict:
+                    conn.execute(
+                        "UPDATE accounts SET email = ?, password_hash = ? WHERE id = ?",
+                        (email, hash_password(pw), existing["id"]),
+                    )
+                    conn.execute("DELETE FROM sessions WHERE user_id = ?", (existing["id"],))
+                    synced_id = existing["id"]
+                    audit_action = "user.admin_env_synced"
+    if synced_id:
+        write_audit(synced_id, email, audit_action, email)
 
 
 def create_session(user_id: str, ip: str | None) -> tuple[str, str]:
