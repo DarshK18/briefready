@@ -263,3 +263,14 @@ def test_multi_date_requirement_note_has_no_false_date_conflict():
     ]
     res = detect_conflicts(None, competing)
     assert len(res) == 1 and "dates" in res[0]["topic"].lower()
+
+
+def test_budget_range_has_no_false_conflict():
+    from backend.rules import BUDGET_RE
+
+    quote = "13. Budget: INR 18 to 22 lakh, to be finalised after the proposal."
+    assert BUDGET_RE.findall(quote) == ["INR 18 to 22 lakh"]
+    assert detect_conflicts(None, [{"id": "b1", "quote": quote}]) == []
+
+    # Same range formatted differently also extracts as one match
+    assert BUDGET_RE.findall("Budget $5k to $8k for MVP") == ["$5k to $8k"]

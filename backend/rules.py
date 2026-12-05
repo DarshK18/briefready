@@ -63,10 +63,16 @@ VAGUE_PATTERNS: list[tuple[str, re.Pattern[str], str, str]] = [
     ),
 ]
 
+_RANGE_UPPER = (
+    r"(?:\s*(?:to|-|–|or|up\s+to)\s*"
+    r"(?:(?:₹|\$|€|£|(?:rs\.?|inr|usd|eur|gbp)\s*))?"
+    r"\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?)?"
+)
+
 BUDGET_RE = re.compile(
-    r"(?:(?:₹|\$|€|£)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?|"
-    r"\b(?:rs\.?|inr|usd|eur|gbp)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?\b|"
-    r"\b\d[\d,]*(?:\.\d+)?\s*(?:lakh|lac|crore|rupees|inr|usd|dollars)\b)",
+    rf"(?:(?:₹|\$|€|£)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?{_RANGE_UPPER}(?:\s*(?:lakh|lac|crore|rupees|inr|usd|dollars|eur|euros?|gbp|pounds?))?|"
+    rf"\b(?:rs\.?|inr|usd|eur|gbp)\s*\d[\d,]*(?:\.\d+)?(?:\s*(?:k|lakh|lac|crore|cr))?{_RANGE_UPPER}(?:\s*(?:k|lakh|lac|crore|cr|rupees|inr|usd|dollars))?\b|"
+    rf"\b\d[\d,]*(?:\.\d+)?{_RANGE_UPPER}\s*(?:lakh|lac|crore|rupees|inr|usd|dollars)\b)",
     re.I,
 )
 
