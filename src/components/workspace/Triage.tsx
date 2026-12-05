@@ -20,6 +20,7 @@ export function Triage({
   onPersonFilter,
   onAddToGlossary,
   onReviewItem,
+  searchQuery = '',
 }: {
   analysis: Analysis;
   filter: Filter;
@@ -39,6 +40,7 @@ export function Triage({
       reason?: string;
     }
   ) => Promise<void>;
+  searchQuery?: string;
 }) {
   const [timelineMode, setTimelineMode] = useState(false);
 
@@ -63,6 +65,25 @@ export function Triage({
     people.length && personFilter && personFilter !== 'All'
       ? visible.filter((i) => i.source?.sender === personFilter)
       : visible;
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredItems = q
+    ? byPerson.filter((i) => {
+        const hay = [
+          i.statement,
+          i.quote,
+          i.unsettled_decision,
+          i.dev_note,
+          i.dimension,
+          i.vague_term,
+          i.source?.sender,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(q);
+      })
+    : byPerson;
 
   const dims = analysis.dimensions.length
     ? analysis.dimensions
@@ -159,7 +180,8 @@ export function Triage({
         </div>
       ) : (
         dims.map((name) => {
-          const group = orderGroup(byPerson.filter((i) => i.dimension === name));
+          const group = orderGroup(filteredItems.filter((i) => i.dimension === name));
+          if (q && !group.length) return null;
           return (
             <div className="dimension" key={name}>
               <h4 className="dimension-name mono">{name}</h4>
@@ -181,6 +203,9 @@ export function Triage({
           );
         })
       )}
+      {q && filteredItems.length === 0 ? (
+        <p className="empty-note mono">No review items match &ldquo;{searchQuery.trim()}&rdquo;.</p>
+      ) : null}
     </div>
   );
 }
