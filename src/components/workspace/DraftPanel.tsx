@@ -23,6 +23,7 @@ export function DraftPanel({
   onToast,
   onCopyFail,
   onCopyAction,
+  searchQuery = '',
 }: {
   analysis: Analysis;
   draft: DraftState;
@@ -32,6 +33,7 @@ export function DraftPanel({
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
   onCopyAction: () => void;
+  searchQuery?: string;
 }) {
   const [tab, setTab] = useState<'brief' | 'questions'>('brief');
   const [saving, setSaving] = useState(false);
@@ -77,6 +79,7 @@ export function DraftPanel({
           onToast={onToast}
           onCopyFail={onCopyFail}
           onCopyAction={onCopyAction}
+          searchQuery={searchQuery}
         />
       ) : (
         <QuestionsTab
@@ -88,6 +91,7 @@ export function DraftPanel({
           onToast={onToast}
           onCopyFail={onCopyFail}
           onCopyAction={onCopyAction}
+          searchQuery={searchQuery}
         />
       )}
     </div>
@@ -103,6 +107,7 @@ function BriefTab({
   onToast,
   onCopyFail,
   onCopyAction,
+  searchQuery = '',
 }: {
   analysis: Analysis;
   draft: DraftState;
@@ -112,6 +117,7 @@ function BriefTab({
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
   onCopyAction: () => void;
+  searchQuery?: string;
 }) {
   const copyMarkdown = async () => {
     onCopyAction();
@@ -196,44 +202,59 @@ function BriefTab({
         </span>
       </div>
 
-      {draft.sections.map((section, si) => (
-        <div className="brief-section" key={section.name}>
-          <div className="brief-section-head">
-            <h4 className="brief-section-name mono">{section.name}</h4>
-            <span className="brief-count mono">
-              {section.fields.filter((f) => f.resolved).length} confirmed ·{' '}
-              {section.fields.filter((f) => !f.resolved).length} to be confirmed
-            </span>
-          </div>
-          {section.fields.map((field, fi) => (
-            <div className={`brief-row ${field.resolved ? '' : 'brief-row-open'}`} key={field.id}>
-              <div className="brief-row-head">
-                <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'to be confirmed'}</span>
-                <AutoTextarea
-                  className="brief-label"
-                  value={field.label}
-                  onChange={(value) => update(si, fi, { label: value })}
-                />
-                <button type="button" className="btn btn-small" onClick={() => removeField(si, fi)}>
-                  remove
-                </button>
-              </div>
-              <AutoTextarea
-                className={`brief-value ${field.resolved ? '' : 'brief-unresolved'}`}
-                value={field.value}
-                onChange={(value) => update(si, fi, { value })}
-              />
+      {draft.sections.map((section, si) => {
+        const q = searchQuery.trim().toLowerCase();
+        const indexedFields = section.fields
+          .map((field, fi) => ({ field, fi }))
+          .filter(({ field }) =>
+            !q ||
+            section.name.toLowerCase().includes(q) ||
+            field.label.toLowerCase().includes(q) ||
+            field.value.toLowerCase().includes(q)
+          );
+        if (q && !indexedFields.length) return null;
+        return (
+          <div className="brief-section" key={section.name}>
+            <div className="brief-section-head">
+              <h4 className="brief-section-name mono">{section.name}</h4>
+              <span className="brief-count mono">
+                {section.fields.filter((f) => f.resolved).length} confirmed ·{' '}
+                {section.fields.filter((f) => !f.resolved).length} to be confirmed
+              </span>
             </div>
-          ))}
-          <button type="button" className="btn btn-small" onClick={() => addField(si)}>
-            + add field
-          </button>
-        </div>
-      ))}
+            {indexedFields.map(({ field, fi }) => (
+              <div className={`brief-row ${field.resolved ? '' : 'brief-row-open'}`} key={field.id}>
+                <div className="brief-row-head">
+                  <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'to be confirmed'}</span>
+                  <AutoTextarea
+                    className="brief-label"
+                    value={field.label}
+                    onChange={(value) => update(si, fi, { label: value })}
+                  />
+                  <button type="button" className="btn btn-small" onClick={() => removeField(si, fi)}>
+                    remove
+                  </button>
+                </div>
+                <AutoTextarea
+                  className={`brief-value ${field.resolved ? '' : 'brief-unresolved'}`}
+                  value={field.value}
+                  onChange={(value) => update(si, fi, { value })}
+                />
+              </div>
+            ))}
+            <button type="button" className="btn btn-small" onClick={() => addField(si)}>
+              + add field
+            </button>
+          </div>
+        );
+      })}
 
       <div className="brief-section">
         <h4 className="brief-section-name mono">Deliverables checklist</h4>
-        {draft.checklist.map((row, index) => (
+        {draft.checklist
+          .map((row, index) => ({ row, index }))
+          .filter(({ row }) => !searchQuery.trim() || row.text.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+          .map(({ row, index }) => (
           <div className="check-row" key={row.id}>
             <input
               type="checkbox"
@@ -294,6 +315,7 @@ function QuestionsTab({
   onToast,
   onCopyFail,
   onCopyAction,
+  searchQuery = '',
 }: {
   analysis: Analysis;
   questions: QuestionRow[];
@@ -303,6 +325,7 @@ function QuestionsTab({
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
   onCopyAction: () => void;
+  searchQuery?: string;
 }) {
   const [format, setFormat] = useState<'concise' | 'structured'>('concise');
 
@@ -328,7 +351,10 @@ function QuestionsTab({
       </div>
 
       {(['P1', 'P2', 'P3'] as const).map((priority) => {
-        const all = questions.filter((row) => row.priority === priority);
+        const q = searchQuery.trim().toLowerCase();
+        const all = questions
+          .filter((row) => row.priority === priority)
+          .filter((row) => !q || row.text.toLowerCase().includes(q) || priority.toLowerCase().includes(q));
         const hidden = Math.max(0, all.length - QUESTION_CAPS[priority]);
         const rows = all.slice(0, QUESTION_CAPS[priority]);
         return (

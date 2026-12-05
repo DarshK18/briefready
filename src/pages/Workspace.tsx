@@ -72,6 +72,8 @@ export default function Workspace() {
   const [copyFallback, setCopyFallback] = useState<string | null>(null);
   const [colA, setColA] = useState(380);
   const [colB, setColB] = useState(540);
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const abortRef = useRef<AbortController | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -412,6 +414,21 @@ export default function Workspace() {
     (importMode === 'chat' ? parsed.ok && selectedMessages.length > 0 : !!text.trim());
 
   const activeProjectId = projectId || analysis?.project_id || '';
+  const sq = searchQuery.trim().toLowerCase();
+  const matchedProjects = sq
+    ? projects.filter((p) =>
+        [p.name, p.client_name, p.channel].filter(Boolean).join(' ').toLowerCase().includes(sq)
+      )
+    : [];
+  const matchedItemCount = sq && analysis
+    ? analysis.items.filter((i) =>
+        [i.statement, i.quote, i.unsettled_decision, i.dev_note, i.dimension, i.vague_term]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+          .includes(sq)
+      ).length
+    : 0;
 
   return (
     <div className="workspace">
@@ -423,6 +440,71 @@ export default function Workspace() {
         onSignOut={handleSignOut}
       />
       {toast.node}
+
+      <form
+        className="search-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setSearchQuery(searchInput.trim());
+        }}
+      >
+        <input
+          className="input search-input"
+          type="search"
+          aria-label="Search requirements, quotes, questions, or projects"
+          placeholder="Search requirements, quotes, questions, or projects…"
+          value={searchInput}
+          onChange={(e) => {
+            const val = e.target.value;
+            setSearchInput(val);
+            if (!val.trim()) setSearchQuery('');
+          }}
+        />
+        <button type="submit" className="btn btn-small btn-accent">
+          Search
+        </button>
+        {searchQuery ? (
+          <>
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() => {
+                setSearchInput('');
+                setSearchQuery('');
+              }}
+            >
+              Clear
+            </button>
+            <span className="mono muted search-meta">
+              {matchedProjects.length} project{matchedProjects.length === 1 ? '' : 's'}
+              {analysis ? ` · ${matchedItemCount} review item${matchedItemCount === 1 ? '' : 's'}` : ''}
+            </span>
+          </>
+        ) : null}
+      </form>
+
+      {searchQuery && matchedProjects.length ? (
+        <div className="search-projects">
+          <span className="mono muted" style={{ fontSize: 11 }}>
+            Matching projects:
+          </span>
+          {matchedProjects.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              className="btn btn-small search-chip"
+              onClick={() => {
+                setManualProject(true);
+                setProjectId(p.id);
+                if (p.latest_snapshot_id) void loadFromHistory(p.latest_snapshot_id);
+                else loadProjectMeta(p.id);
+              }}
+            >
+              {p.name} ({p.snapshot_count} ver)
+            </button>
+          ))}
+        </div>
+      ) : null}
 
       <div className="mobile-tabs">
         {(['A', 'B', 'C'] as const).map((key) => (
@@ -787,7 +869,12 @@ export default function Workspace() {
             <h4 className="subhead mono">Original message · annotated</h4>
             {analysis ? (
               <>
-                <AnnotatedMessage analysis={analysis} activeId={activeId} onSelect={selectFromMessage} />
+                <AnnotatedMessage
+                  analysis={analysis}
+                  activeId={activeId}
+                  onSelect={selectFromMessage}
+                  searchQuery={searchQuery}
+                />
                 <Legend />
               </>
             ) : (
@@ -865,6 +952,7 @@ export default function Workspace() {
                   onPersonFilter={setPersonFilter}
                   onAddToGlossary={(term, meaning, status) => void addToGlossary(term, meaning, status)}
                   onReviewItem={handleReviewItem}
+                  searchQuery={searchQuery}
                 />
                 {reviewLogs.length ? (
                   <details style={{ marginTop: 12 }}>
@@ -908,6 +996,7 @@ export default function Workspace() {
                 onToast={toast.show}
                 onCopyFail={setCopyFallback}
                 onCopyAction={handleCopyAction}
+                searchQuery={searchQuery}
               />
             ) : (
               <p className="empty-note mono">Analyze a message to build the brief and questions.</p>

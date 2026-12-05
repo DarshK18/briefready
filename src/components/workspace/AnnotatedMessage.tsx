@@ -1,13 +1,38 @@
 import type { Analysis } from '../../lib/types';
 
+function renderHighlightedText(text: string, query: string) {
+  const q = query.trim();
+  if (!q) return text;
+  const lower = text.toLowerCase();
+  const needle = q.toLowerCase();
+  const parts: React.ReactNode[] = [];
+  let cursor = 0;
+  let idx = lower.indexOf(needle, cursor);
+  let key = 0;
+  while (idx !== -1) {
+    if (idx > cursor) parts.push(text.slice(cursor, idx));
+    parts.push(
+      <mark key={`sq_${key++}`} className="hl-search">
+        {text.slice(idx, idx + needle.length)}
+      </mark>
+    );
+    cursor = idx + needle.length;
+    idx = lower.indexOf(needle, cursor);
+  }
+  if (cursor < text.length) parts.push(text.slice(cursor));
+  return parts.length ? parts : text;
+}
+
 export function AnnotatedMessage({
   analysis,
   activeId,
   onSelect,
+  searchQuery = '',
 }: {
   analysis: Analysis;
   activeId: string | null;
   onSelect?: (id: string) => void;
+  searchQuery?: string;
 }) {
   return (
     <div className="annotated">
@@ -20,10 +45,10 @@ export function AnnotatedMessage({
             title={segment.item.source ? `${segment.item.source.sender} · ${segment.item.source.time}` : undefined}
             onClick={onSelect ? () => onSelect(segment.item!.id) : undefined}
           >
-            {segment.text}
+            {renderHighlightedText(segment.text, searchQuery)}
           </mark>
         ) : (
-          <span key={index}>{segment.text}</span>
+          <span key={index}>{renderHighlightedText(segment.text, searchQuery)}</span>
         )
       )}
     </div>
