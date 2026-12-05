@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
-// A textarea that grows with its content, so long quotes stay fully readable
-// without scrolling inside the field.
+// A textarea that grows cleanly with its content and container width,
+// so wrapped requirements, quotes, and questions never get clipped.
 export function AutoTextarea({
   value,
   onChange,
@@ -18,8 +18,22 @@ export function AutoTextarea({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
+
+    const resize = () => {
+      el.style.height = 'auto';
+      el.style.height = `${Math.max(el.scrollHeight + 2, 24)}px`;
+    };
+
+    resize();
+    const raf = window.requestAnimationFrame(resize);
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
+    if (observer) observer.observe(el);
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      observer?.disconnect();
+    };
   }, [value]);
 
   return (

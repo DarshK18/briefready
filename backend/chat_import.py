@@ -126,6 +126,24 @@ def source_for_range(index: list[dict[str, Any]], rng: dict[str, int] | None) ->
     return {"sender": best["sender"], "time": best["time"]}
 
 
+def _date_conflict_role(quote: str) -> str | None:
+    """Distinguish message headers, asset handovers, and support terms from launch deadlines."""
+    stripped = quote.strip()
+    if re.match(r"^(?:date|sent|dated|from|time|timestamp)\s*:", stripped, re.I):
+        return None
+    if re.search(r"\b(?:post[- ]launch|support|warranty|maintenance|credit|trial)\b", stripped, re.I) and not re.search(
+        r"\b(?:go[- ]live|launch\s+date|deadline)\b", stripped, re.I
+    ):
+        return None
+    if re.search(
+        r"\b(?:catalog(?:ue)?|sheet|content|images?|photos?|pictures?|copy|shared?\s+by|provide|handover|sample|draft|prototype)\b",
+        stripped,
+        re.I,
+    ) and not re.search(r"\b(?:go[- ]live|launch\s+(?:date|on|by)|deadline)\b", stripped, re.I):
+        return "handover"
+    return "deadline"
+
+
 def detect_conflicts(
     messages: list[dict[str, Any]] | None,
     items: list[dict[str, Any]],
@@ -133,7 +151,7 @@ def detect_conflicts(
     """Flag conflicting figures/dates or contradictory requirements across messages or senders."""
     conflicts: list[dict[str, Any]] = []
 
-    # 1. Cross-sender / cross-item budget conflict
+    # 1. Cross-sender / cross-item budget & deadline conflicts (ignoring distinct milestone roles)
     budget_mentions: list[dict[str, Any]] = []
     date_mentions: list[dict[str, Any]] = []
 
@@ -142,12 +160,20 @@ def detect_conflicts(
         if not quote:
             continue
         sender = (item.get("source") or {}).get("sender") or "Message"
-        for b in BUDGET_RE.findall(quote):
-            norm_b = re.sub(r"\s+", " ", b.strip().lower())
-            budget_mentions.append({"value": b.strip(), "norm": norm_b, "item_id": item["id"], "quote": quote, "sender": sender})
-        for d in DATE_RE.findall(quote):
-            norm_d = re.sub(r"\s+", " ", d.strip().lower())
-            date_mentions.append({"value": d.strip(), "norm": norm_d, "item_id": item["id"], "quote": quote, "sender": sender})
+        is_fee_item = bool(
+            re.search(r"\b(?:fee|fees|application\s+fee|charge|charges|credit\s+limit|discount)\b", quote, re.I)
+            and not re.search(r"\b(?:budget|fixed\s+price|project\s+cost)\b", quote, re.I)
+        )
+        if not is_fee_item:
+            for b in BUDGET_RE.findall(quote):
+                norm_b = re.sub(r"\s+", " ", b.strip().lower())
+                budget_mentions.append({"value": b.strip(), "norm": norm_b, "item_id": item["id"], "quote": quote, "sender": sender})
+
+        role = _date_conflict_role(quote)
+        if role == "deadline":
+            for d in DATE_RE.findall(quote):
+                norm_d = re.sub(r"\s+", " ", d.strip().lower())
+                date_mentions.append({"value": d.strip(), "norm": norm_d, "item_id": item["id"], "quote": quote, "sender": sender})
 
     unique_budgets = {b["norm"] for b in budget_mentions}
     if len(unique_budgets) > 1:
@@ -173,7 +199,7 @@ def detect_conflicts(
                 "senders": sorted({d["sender"] for d in date_mentions}),
                 "item_ids": [d["item_id"] for d in date_mentions],
                 "quotes": [d["quote"] for d in date_mentions],
-                "reason": "Multiple dates or timelines are stated; confirm which deadline applies.",
+                "reason": "Multiple competing go-live deadlines are stated; confirm which deadline applies.",
             }
         )
 

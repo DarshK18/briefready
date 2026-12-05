@@ -4,70 +4,70 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --page: #f1f5f9;
+  --page: #fefefe;
   --panel: #ffffff;
-  --surface: #f8fafc;
-  --surface-hover: #e2e8f0;
-  --ink: #0f172a;
-  --muted: #64748b;
-  --hair: #cbd5e1;
-  --border-strong: #94a3b8;
-  --accent: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(79, 70, 229, 0.12);
-  --confirmed: #059669;
-  --confirmed-soft: rgba(5, 150, 105, 0.12);
-  --unclear: #d97706;
-  --unclear-soft: rgba(217, 119, 6, 0.18);
-  --unclear-ink: #92400e;
-  --missing: #dc2626;
-  --missing-soft: rgba(220, 38, 38, 0.12);
-  --note-ink: #92400e;
-  --warn-bg: #fffbeb;
-  --warn-border: #fcd34d;
-  --warn-ink: #92400e;
-  --bar: #0f172a;
-  --bar-ink: #f8fafc;
-  --bar-chip-bg: #1e293b;
-  --bar-chip-border: #334155;
+  --surface: #fafafa;
+  --surface-hover: #f2f2f2;
+  --ink: #1e1e1e;
+  --muted: #858585;
+  --hair: #c4c4c4;
+  --border-strong: #1e1e1e;
+  --accent: #f386a1;
+  --accent-hover: #f6a3ba;
+  --accent-ink: #1e1e1e;
+  --accent-soft: rgba(243, 134, 161, 0.2);
+  --confirmed: #03aa5c;
+  --confirmed-soft: transparent;
+  --unclear: #f386a1;
+  --unclear-soft: rgba(243, 134, 161, 0.35);
+  --unclear-ink: #1e1e1e;
+  --missing: #b42318;
+  --missing-soft: rgba(180, 35, 24, 0.12);
+  --note-ink: #6b4a00;
+  --warn-bg: #fff6e5;
+  --warn-border: #e4c479;
+  --warn-ink: #7a4f00;
+  --bar: #1e1e1e;
+  --bar-ink: #dedede;
+  --bar-chip-bg: #2b2b2b;
+  --bar-chip-border: #4a4a4a;
   --active-ink: #ffffff;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow: none;
   --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --page: #0b1120;
-  --panel: #111827;
-  --surface: #1e293b;
-  --surface-hover: #293548;
-  --ink: #f1f5f9;
-  --muted: #94a3b8;
-  --hair: #334155;
-  --border-strong: #475569;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(99, 102, 241, 0.22);
-  --confirmed: #10b981;
-  --confirmed-soft: rgba(16, 185, 129, 0.18);
-  --unclear: #f59e0b;
-  --unclear-soft: rgba(245, 158, 11, 0.24);
-  --unclear-ink: #fde68a;
-  --missing: #ef4444;
-  --missing-soft: rgba(239, 68, 68, 0.18);
-  --note-ink: #fcd34d;
-  --warn-bg: rgba(245, 158, 11, 0.14);
-  --warn-border: rgba(245, 158, 11, 0.45);
-  --warn-ink: #fde68a;
-  --bar: #020617;
-  --bar-ink: #f8fafc;
-  --bar-chip-bg: #1e293b;
-  --bar-chip-border: #334155;
+  --page: #121212;
+  --panel: #1a1a1a;
+  --surface: #232323;
+  --surface-hover: #2d2d2d;
+  --ink: #ececec;
+  --muted: #9a9a9a;
+  --hair: #383838;
+  --border-strong: #525252;
+  --accent: #f386a1;
+  --accent-hover: #f6a3ba;
+  --accent-ink: #1e1e1e;
+  --accent-soft: rgba(243, 134, 161, 0.22);
+  --confirmed: #03aa5c;
+  --confirmed-soft: rgba(3, 170, 92, 0.14);
+  --unclear: #f386a1;
+  --unclear-soft: rgba(243, 134, 161, 0.32);
+  --unclear-ink: #1e1e1e;
+  --missing: #e05246;
+  --missing-soft: rgba(224, 82, 70, 0.18);
+  --note-ink: #eab308;
+  --warn-bg: #2a2112;
+  --warn-border: #6b4e16;
+  --warn-ink: #f7d58b;
+  --bar: #0d0d0d;
+  --bar-ink: #ececec;
+  --bar-chip-bg: #1e1e1e;
+  --bar-chip-border: #3d3d3d;
   --active-ink: #ffffff;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  --shadow: none;
 }
 
 *,
@@ -160,10 +160,7 @@ blockquote {
 
 .panel {
   background: var(--panel);
-  border: 1px solid var(--hair);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: var(--shadow);
+  border: 1px solid var(--border-strong);
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -190,9 +187,12 @@ blockquote {
 
 .panel-body {
   padding: 12px;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   flex: 1 1 auto;
   min-height: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .panel-copy {
@@ -205,17 +205,14 @@ blockquote {
 
 .btn {
   border: 1px solid var(--border-strong);
-  border-radius: 6px;
   background: var(--panel);
   color: var(--ink);
   padding: 6px 12px;
   font-size: 13px;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn:hover:not(:disabled) {
   background: var(--surface-hover);
-  border-color: var(--ink);
 }
 
 .btn:disabled {
@@ -227,14 +224,13 @@ blockquote {
 
 .btn-accent {
   background: var(--accent);
-  border-color: var(--accent);
+  border-color: var(--border-strong);
   color: var(--accent-ink);
   font-weight: 600;
 }
 
 .btn-accent:hover:not(:disabled) {
   background: var(--accent-hover);
-  border-color: var(--accent-hover);
 }
 
 .btn-danger {
@@ -360,10 +356,8 @@ textarea:focus {
 .badge {
   font-family: var(--mono);
   font-size: 10px;
-  font-weight: 600;
   letter-spacing: 0.06em;
-  border-radius: 4px;
-  padding: 2px 7px;
+  padding: 2px 6px;
   white-space: nowrap;
 }
 
@@ -373,8 +367,8 @@ textarea:focus {
 }
 
 .badge-UNCLEAR {
-  background: var(--unclear);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .badge-MISSING {
@@ -383,8 +377,8 @@ textarea:focus {
 }
 
 .badge-admin {
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--ink);
+  color: var(--panel);
   margin-left: 8px;
 }
 
@@ -705,36 +699,34 @@ body.panel-resizing {
 .channel-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 10px;
 }
 
 .channel {
   border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--surface);
+  background: var(--panel);
   color: var(--ink);
   padding: 5px 10px;
   font-family: var(--mono);
   font-size: 12px;
+  margin-right: -1px;
 }
 
 .channel-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  background: var(--ink);
+  color: var(--panel);
+  border-color: var(--ink);
 }
 
 .message-input {
   width: 100%;
   border: 1px solid var(--hair);
-  border-radius: 8px;
-  padding: 10px;
+  padding: 8px;
   font-family: var(--mono);
   font-size: 12.5px;
   min-height: 155px;
   resize: vertical;
-  background: var(--surface);
+  background: var(--panel);
   color: var(--ink);
 }
 
@@ -832,24 +824,23 @@ body.panel-resizing {
 .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
   margin-bottom: 12px;
 }
 
 .filter {
   border: 1px solid var(--hair);
-  border-radius: 6px;
-  background: var(--surface);
+  background: var(--panel);
   color: var(--ink);
   padding: 4px 10px;
   font-size: 12px;
   font-family: var(--mono);
+  margin-right: -1px;
 }
 
 .filter-active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
+  background: var(--ink);
+  color: var(--panel);
+  border-color: var(--ink);
 }
 
 .dimension {
@@ -1659,6 +1650,14 @@ body.panel-resizing {
 
 /* ------------------------------------------ readable output (draft panel) */
 
+.draft,
+.brief,
+.questions {
+  min-width: 0;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+
 .auto-area {
   display: block;
   width: 100%;
@@ -1666,6 +1665,7 @@ body.panel-resizing {
   resize: none;
   overflow: hidden;
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   word-break: break-word;
   line-height: 1.65;
   background: transparent;
@@ -1706,7 +1706,7 @@ body.panel-resizing {
 
 .brief-row-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -1714,26 +1714,27 @@ body.panel-resizing {
   font-size: 9.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  border-radius: 4px;
   padding: 2px 6px;
   white-space: nowrap;
+  flex: 0 0 auto;
   background: var(--confirmed);
   color: #fff;
 }
 
 .brief-row-open .brief-kind {
-  background: var(--missing-soft);
-  color: var(--missing);
+  background: var(--hair);
+  color: var(--ink);
 }
 
 .brief-label {
-  flex: 1;
+  flex: 1 1 0%;
   min-width: 0;
   border: none;
   background: transparent;
   padding: 0;
   font-size: 12.5px;
   font-weight: 600;
+  color: var(--ink);
 }
 
 .brief-value {
@@ -2025,7 +2026,6 @@ body.panel-resizing {
   font-family: var(--mono);
   font-size: 11px;
   padding: 2px 8px;
-  border-radius: 999px;
   background: var(--surface);
   border: 1px solid var(--hair);
   color: var(--muted);
@@ -2035,7 +2035,7 @@ body.panel-resizing {
 .meta-chip-accent {
   background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
 }
 
@@ -2075,8 +2075,7 @@ body.panel-resizing {
 }
 
 .brief-title {
-  border-radius: 6px;
-  background: var(--surface);
+  background: var(--panel);
   color: var(--ink);
 }
 
