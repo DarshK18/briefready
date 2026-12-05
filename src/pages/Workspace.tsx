@@ -387,7 +387,7 @@ export default function Workspace() {
             className={`mobile-tab ${pane === key ? 'mobile-tab-active' : ''}`}
             onClick={() => setPane(key)}
           >
-            {key === 'A' ? 'A · Intake' : key === 'B' ? 'B · Triage' : 'C · Output'}
+            {key === 'A' ? 'A · Request' : key === 'B' ? 'B · Review' : 'C · Brief'}
           </button>
         ))}
       </div>
@@ -398,117 +398,133 @@ export default function Workspace() {
         style={{ '--col-a': `${colA}px`, '--col-b': `${colB}px` } as React.CSSProperties}
       >
         <div className="pane pane-a">
-          <Panel title="A · Intake">
-            <div className="outreach-controls" style={{ marginBottom: 8 }}>
-              <select
-                className="input"
-                style={{ flex: 1, minWidth: 140 }}
-                value={projectId}
-                onChange={(e) => {
-                  const pid = e.target.value;
-                  setProjectId(pid);
-                  if (pid) {
-                    const found = projects.find((p) => p.id === pid);
-                    if (found?.latest_snapshot_id) void loadFromHistory(found.latest_snapshot_id);
-                    else loadProjectMeta(pid);
-                  } else {
-                    setProjectSnapshots([]);
-                    setReviewLogs([]);
-                  }
-                }}
-              >
-                <option value="">New / Auto project…</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                    {p.client_name ? ` (${p.client_name})` : ''} · {p.snapshot_count} snap(s)
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                className="btn btn-small"
-                onClick={() => setCreatingProject((v) => !v)}
-              >
-                {creatingProject ? 'cancel' : '+ project'}
-              </button>
-              {projectId || analysis?.project_id ? (
-                <>
-                  <button type="button" className="btn btn-small" onClick={exportActiveProject}>
-                    export json
-                  </button>
-                  <button type="button" className="btn btn-small" onClick={deleteActiveProject}>
-                    delete
-                  </button>
-                </>
-              ) : null}
-            </div>
-
-            {creatingProject ? (
-              <form
-                onSubmit={createProject}
-                className="stack"
-                style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10 }}
-              >
-                <input
-                  className="input"
-                  placeholder="Project name *"
-                  value={newProjName}
-                  onChange={(e) => setNewProjName(e.target.value)}
-                  required
-                  minLength={2}
-                />
-                <input
-                  className="input"
-                  placeholder="Client name"
-                  value={newProjClient}
-                  onChange={(e) => setNewProjClient(e.target.value)}
-                />
-                <div className="outreach-controls">
+          <Panel title="A · Request & Original Wording">
+            <details className="compact-drawer" open={creatingProject}>
+              <summary className="compact-summary">
+                <span>
+                  Project:{' '}
+                  <strong>
+                    {projects.find((p) => p.id === (projectId || analysis?.project_id))?.name ||
+                      analysis?.project_name ||
+                      'Auto-assign project'}
+                  </strong>
+                  {projectSnapshots.length > 1 ? ` · ${projectSnapshots.length} snapshots` : ''}
+                </span>
+                <span className="compact-hint">manage</span>
+              </summary>
+              <div className="compact-body">
+                <div className="outreach-controls" style={{ marginBottom: 8 }}>
                   <select
-                    className="input input-narrow"
-                    value={newProjChannel}
-                    onChange={(e) => setNewProjChannel(e.target.value)}
+                    className="input"
+                    style={{ flex: 1, minWidth: 140 }}
+                    value={projectId}
+                    onChange={(e) => {
+                      const pid = e.target.value;
+                      setProjectId(pid);
+                      if (pid) {
+                        const found = projects.find((p) => p.id === pid);
+                        if (found?.latest_snapshot_id) void loadFromHistory(found.latest_snapshot_id);
+                        else loadProjectMeta(pid);
+                      } else {
+                        setProjectSnapshots([]);
+                        setReviewLogs([]);
+                      }
+                    }}
                   >
-                    {CHANNELS.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
+                    <option value="">New / Auto project…</option>
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                        {p.client_name ? ` (${p.client_name})` : ''} · {p.snapshot_count} snap(s)
                       </option>
                     ))}
                   </select>
-                  <input
-                    className="input"
-                    type="date"
-                    value={newProjDate}
-                    onChange={(e) => setNewProjDate(e.target.value)}
-                  />
-                  <button type="submit" className="btn btn-small btn-accent">
-                    create
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => setCreatingProject((v) => !v)}
+                  >
+                    {creatingProject ? 'cancel' : '+ project'}
                   </button>
+                  {projectId || analysis?.project_id ? (
+                    <>
+                      <button type="button" className="btn btn-small" onClick={exportActiveProject}>
+                        export json
+                      </button>
+                      <button type="button" className="btn btn-small" onClick={deleteActiveProject}>
+                        delete
+                      </button>
+                    </>
+                  ) : null}
                 </div>
-              </form>
-            ) : null}
 
-            {projectSnapshots.length > 1 ? (
-              <div className="outreach-controls" style={{ marginBottom: 8 }}>
-                <span className="mono muted" style={{ fontSize: 11 }}>
-                  Snapshot history:
-                </span>
-                <select
-                  className="input input-narrow"
-                  value={analysis?.id || ''}
-                  onChange={(e) => {
-                    if (e.target.value) void loadFromHistory(e.target.value);
-                  }}
-                >
-                  {projectSnapshots.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      v{s.version} · {s.created_at.slice(0, 16).replace('T', ' ')} ({s.ready}%)
-                    </option>
-                  ))}
-                </select>
+                {creatingProject ? (
+                  <form
+                    onSubmit={createProject}
+                    className="stack"
+                    style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10, borderRadius: 6 }}
+                  >
+                    <input
+                      className="input"
+                      placeholder="Project name *"
+                      value={newProjName}
+                      onChange={(e) => setNewProjName(e.target.value)}
+                      required
+                      minLength={2}
+                    />
+                    <input
+                      className="input"
+                      placeholder="Client name"
+                      value={newProjClient}
+                      onChange={(e) => setNewProjClient(e.target.value)}
+                    />
+                    <div className="outreach-controls">
+                      <select
+                        className="input input-narrow"
+                        value={newProjChannel}
+                        onChange={(e) => setNewProjChannel(e.target.value)}
+                      >
+                        {CHANNELS.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        className="input"
+                        type="date"
+                        value={newProjDate}
+                        onChange={(e) => setNewProjDate(e.target.value)}
+                      />
+                      <button type="submit" className="btn btn-small btn-accent">
+                        create
+                      </button>
+                    </div>
+                  </form>
+                ) : null}
+
+                {projectSnapshots.length > 1 ? (
+                  <div className="outreach-controls">
+                    <span className="mono muted" style={{ fontSize: 11 }}>
+                      Snapshot history:
+                    </span>
+                    <select
+                      className="input input-narrow"
+                      value={analysis?.id || ''}
+                      onChange={(e) => {
+                        if (e.target.value) void loadFromHistory(e.target.value);
+                      }}
+                    >
+                      {projectSnapshots.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          v{s.version} · {s.created_at.slice(0, 16).replace('T', ' ')} ({s.ready}%)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+            </details>
 
             <div className="channel-row">
               {CHANNELS.map((c) => (
@@ -609,13 +625,6 @@ export default function Workspace() {
               ) : null}
             </div>
 
-            {analysis?.call_counts ? (
-              <p className="note-line mono">
-                Call 1: {analysis.call_counts.call1} items · Call 2: {analysis.call_counts.call2} items (
-                {analysis.call_counts.missing} missing) · MiniLM: {analysis.minilm_mode || 'active'}
-              </p>
-            ) : null}
-
             <div className="intake-status">
               {meta && !meta.api_key.configured ? (
                 <div className="warn-line">
@@ -686,47 +695,52 @@ export default function Workspace() {
         />
 
         <div className="pane pane-b">
-          <Panel title="B · Triage">
-            {analysis?.profile ? (
-              <p className="profile-line mono">
-                Analyst reading (not from the client): {analysis.profile.project_type}
-                {analysis.profile.domain ? `, ${analysis.profile.domain}` : ''}
-                {analysis.profile.size ? `, ${analysis.profile.size}` : ''}
-              </p>
-            ) : null}
-            {analysis?.profile?.reasoning ? (
-              <p className="profile-line mono">{analysis.profile.reasoning}</p>
-            ) : null}
+          <Panel title="B · Review (Confirmed · Unclear · Missing)">
             {analysis ? (
-              <p className="profile-line mono">
-                Completeness: {completenessLabel(analysis.ready)}
-                {analysis.completeness_note ? ` — ${analysis.completeness_note}` : ''}
-              </p>
+              <div className="profile-badges">
+                {analysis.profile?.project_type ? (
+                  <span className="meta-chip">{analysis.profile.project_type}</span>
+                ) : null}
+                {analysis.profile?.domain ? (
+                  <span className="meta-chip">{analysis.profile.domain}</span>
+                ) : null}
+                {analysis.profile?.size ? (
+                  <span className="meta-chip">{analysis.profile.size} scope</span>
+                ) : null}
+                <span className="meta-chip meta-chip-accent">
+                  Completeness: {completenessLabel(analysis.ready)}
+                </span>
+              </div>
             ) : null}
 
             {analysis?.unknown_terms?.length ? (
-              <div className="warn-line" style={{ marginBottom: 10 }}>
-                <strong>Unknown / Hinglish terms detected by MiniLM:</strong>
-                {analysis.unknown_terms.map((u) => (
-                  <div key={u.term} className="outreach-controls" style={{ marginTop: 4 }}>
-                    <span className="mono">{u.term}</span>
-                    <button
-                      type="button"
-                      className="btn btn-small"
-                      onClick={() => void addToGlossary(u.term, u.reason, 'vague')}
-                    >
-                      mark vague
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-small"
-                      onClick={() => void addToGlossary(u.term, 'Confirmed project term', 'clear')}
-                    >
-                      mark clear
-                    </button>
-                  </div>
-                ))}
-              </div>
+              <details className="compact-drawer" style={{ marginBottom: 10 }}>
+                <summary className="compact-summary">
+                  <span>Custom / Hinglish terms detected ({analysis.unknown_terms.length})</span>
+                  <span className="compact-hint">tag</span>
+                </summary>
+                <div className="compact-body">
+                  {analysis.unknown_terms.map((u) => (
+                    <div key={u.term} className="outreach-controls" style={{ marginTop: 4 }}>
+                      <span className="mono">{u.term}</span>
+                      <button
+                        type="button"
+                        className="btn btn-small"
+                        onClick={() => void addToGlossary(u.term, u.reason, 'vague')}
+                      >
+                        mark vague
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-small"
+                        onClick={() => void addToGlossary(u.term, 'Confirmed project term', 'clear')}
+                      >
+                        mark clear
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </details>
             ) : null}
 
             {analysis ? (
@@ -773,7 +787,7 @@ export default function Workspace() {
         />
 
         <div className="pane pane-c">
-          <Panel title="C · Output">
+          <Panel title="C · Brief & Questions">
             {analysis && draft && questions ? (
               <DraftPanel
                 analysis={analysis}

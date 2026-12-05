@@ -5,12 +5,27 @@ import { api } from '../lib/api';
 import { useAuth } from '../state/auth';
 import { Panel } from '../components/Panel';
 import { ErrorLine, Field } from '../components/ui';
+import { applyTheme, getStoredTheme, type ThemeMode } from '../lib/theme';
 
 export function AuthShell({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) {
+  const [theme, setTheme] = useState<ThemeMode>(() => getStoredTheme());
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+    setTheme(next);
+  };
+
   return (
     <div className="auth-screen">
       <div className="auth-window">
-        <Panel title="BriefReady // Dev Triage Workbench">
+        <Panel
+          title="BriefReady"
+          right={
+            <button type="button" className="theme-btn" onClick={toggleTheme} aria-label="Toggle color theme">
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+          }
+        >
           <div className="auth-body">{children}</div>
         </Panel>
         {footer ? <div className="auth-footer">{footer}</div> : null}

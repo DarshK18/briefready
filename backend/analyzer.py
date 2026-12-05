@@ -31,7 +31,7 @@ from .guardrails import (
     validate_input_text,
 )
 from .quotes import build_segments, compute_readiness, verify_quote
-from .rules import extract_rule_findings
+from .rules import detect_missing_baseline_gaps, extract_rule_findings
 
 
 def sha256_hex(value: str) -> str:
@@ -438,7 +438,7 @@ async def run_analysis(
     glossary_sig = sha256_hex(json.dumps(glossary, sort_keys=True))
 
     request_sha256 = sha256_hex(analyzed_text)
-    cache_hash = sha256_hex(f"{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
+    cache_hash = sha256_hex(f"r2\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
 
     # Verify or resolve project ownership
     project_row: dict[str, Any] | None = None
@@ -596,6 +596,7 @@ async def run_analysis(
 
             kept = apply_resolutions(merged)
             kept = _merge_rules_vague_items(kept, rules_data, analyzed_text)
+            kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
             questions = normalize_item_questions(kept)
             items = [{k: v for k, v in it.items() if k not in ("question", "resolves")} for it in kept]
         except GeminiError as exc:
