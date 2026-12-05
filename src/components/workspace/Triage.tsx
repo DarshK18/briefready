@@ -1,0 +1,380 @@
+import { useState } from 'react';
+import type { Analysis, AnalysisItem, Status } from '../../lib/types';
+import { srsRank } from '../../lib/format';
+
+export type Filter = 'All' | Status;
+
+function formatKindLabel(kind?: string): string {
+  if (!kind) return '';
+  const cleaned = kind.replace(/_/g, ' ');
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
+export function Triage({
+  analysis,
+  filter,
+  onFilter,
+  activeId,
+  onSelect,
+  personFilter,
+  onPersonFilter,
+  onAddToGlossary,
+  onReviewItem,
+}: {
+  analysis: Analysis;
+  filter: Filter;
+  onFilter: (filter: Filter) => void;
+  activeId: string | null;
+  onSelect?: (id: string) => void;
+  personFilter?: string;
+  onPersonFilter?: (person: string) => void;
+  onAddToGlossary?: (term: string, meaning: string, status?: 'vague' | 'clear') => void;
+  onReviewItem?: (
+    itemId: string,
+    payload: {
+      action: 'edit' | 'override' | 'reject';
+      status?: Status;
+      statement?: string;
+      dev_note?: string;
+      reason?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const [timelineMode, setTimelineMode] = useState(false);
+
+  const counts = analysis.counts;
+  const filters: { key: Filter; label: string; count: number }[] = [
+    { key: 'All', label: 'All', count: analysis.items.length },
+    { key: 'CONFIRMED', label: 'Confirmed', count: counts.confirmed },
+    { key: 'UNCLEAR', label: 'Unclear', count: counts.unclear },
+    { key: 'MISSING', label: 'Missing', count: counts.missing },
+  ];
+
+  const people = Array.from(
+    new Set(
+      [
+        ...(analysis.items || []).map((i) => i.source?.sender),
+        ...(analysis.messages || []).map((m) => m.sender),
+      ].filter(Boolean) as string[]
+    )
+  );
+  const visible = filter === 'All' ? analysis.items : analysis.items.filter((i) => i.status === filter);
+  const byPerson =
+    people.length && personFilter && personFilter !== 'All'
+      ? visible.filter((i) => i.source?.sender === personFilter)
+      : visible;
+
+  const dims = analysis.dimensions.length
+    ? analysis.dimensions
+    : Array.from(new Set(analysis.items.map((i) => i.dimension)));
+
+  const orderGroup = (items: AnalysisItem[]) => {
+    const stated = items.filter((i) => i.status !== 'MISSING');
+    const missing = items
+      .filter((i) => i.status === 'MISSING')
+      .sort((a, b) => srsRank(a.srs_section) - srsRank(b.srs_section));
+    return [...stated, ...missing];
+  };
+
+  const conflicts = analysis.conflicts || [];
+
+  return (
+    <div className="triage">
+      {conflicts.length ? (
+        <div className="warn-line" style={{ marginBottom: 10 }}>
+          <strong>Conflict flags ({conflicts.length}):</strong>
+          {conflicts.map((c) => (
+            <div key={c.id} className="mono" style={{ fontSize: 11.5, marginTop: 4 }}>
+              • {c.topic} ({c.senders.join(', ') || 'multiple points'}): {c.reason}
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {people.length > 0 ? (
+        <div className="filters">
+          {people.length > 1 && onPersonFilter ? (
+            <select
+              className="input input-narrow"
+              value={personFilter || 'All'}
+              onChange={(e) => onPersonFilter(e.target.value)}
+            >
+              <option value="All">All people</option>
+              {people.map((person) => (
+                <option key={person} value={person}>
+                  {person}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <button
+            type="button"
+            className={`filter ${timelineMode ? 'filter-active' : ''}`}
+            onClick={() => setTimelineMode((v) => !v)}
+          >
+            {timelineMode ? 'Group by dimension' : 'Per-person timeline'}
+          </button>
+        </div>
+      ) : null}
+
+      <div className="filters">
+        {filters.map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            className={`filter ${filter === f.key ? 'filter-active' : ''}`}
+            onClick={() => onFilter(f.key)}
+          >
+            {f.label} · {f.count}
+          </button>
+        ))}
+      </div>
+
+      {timelineMode && people.length ? (
+        <div>
+          {(personFilter && personFilter !== 'All' ? [personFilter] : people).map((person) => {
+            const personItems = visible
+              .filter((i) => i.source?.sender === person)
+              .sort((a, b) => (a.range?.start ?? 0) - (b.range?.start ?? 0));
+            return (
+              <div className="dimension" key={person}>
+                <h4 className="dimension-name mono">{person} · chronological timeline</h4>
+                {personItems.length ? (
+                  personItems.map((item) => (
+                    <TriageCard
+                      key={item.id}
+                      item={item}
+                      active={activeId === item.id}
+                      onSelect={onSelect}
+                      onAddToGlossary={onAddToGlossary}
+                      onReviewItem={onReviewItem}
+                    />
+                  ))
+                ) : (
+                  <p className="dimension-empty mono">— no quoted items for {person} in this tab —</p>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        dims.map((name) => {
+          const group = orderGroup(byPerson.filter((i) => i.dimension === name));
+          return (
+            <div className="dimension" key={name}>
+              <h4 className="dimension-name mono">{name}</h4>
+              {group.length ? (
+                group.map((item) => (
+                  <TriageCard
+                    key={item.id}
+                    item={item}
+                    active={activeId === item.id}
+                    onSelect={onSelect}
+                    onAddToGlossary={onAddToGlossary}
+                    onReviewItem={onReviewItem}
+                  />
+                ))
+              ) : (
+                <p className="dimension-empty mono">— nothing in this dimension —</p>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+function HighlightedQuote({ quote, vagueTerm }: { quote: string; vagueTerm: string | null }) {
+  if (!vagueTerm) return <>{quote}</>;
+  const at = quote.toLowerCase().indexOf(vagueTerm.toLowerCase());
+  if (at < 0) return <>{quote}</>;
+  return (
+    <>
+      {quote.slice(0, at)}
+      <span className="vague-term">{quote.slice(at, at + vagueTerm.length)}</span>
+      {quote.slice(at + vagueTerm.length)}
+    </>
+  );
+}
+
+function TriageCard({
+  item,
+  active,
+  onSelect,
+  onAddToGlossary,
+  onReviewItem,
+}: {
+  item: AnalysisItem;
+  active: boolean;
+  onSelect?: (id: string) => void;
+  onAddToGlossary?: (term: string, meaning: string, status?: 'vague' | 'clear') => void;
+  onReviewItem?: (
+    itemId: string,
+    payload: {
+      action: 'edit' | 'override' | 'reject';
+      status?: Status;
+      statement?: string;
+      dev_note?: string;
+      reason?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [nextStatus, setNextStatus] = useState<Status>(item.status);
+  const [nextStatement, setNextStatement] = useState(item.statement);
+  const [nextNote, setNextNote] = useState(item.dev_note || '');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!onReviewItem) return;
+    setBusy(true);
+    try {
+      const isStatusChange = nextStatus !== item.status;
+      await onReviewItem(item.id, {
+        action: isStatusChange ? 'override' : 'edit',
+        status: nextStatus,
+        statement: nextStatement,
+        dev_note: nextNote,
+        reason: reason || (isStatusChange ? `Overridden to ${nextStatus}` : 'Edited by reviewer'),
+      });
+      setEditing(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reject = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!onReviewItem) return;
+    setBusy(true);
+    try {
+      await onReviewItem(item.id, { action: 'reject', reason: 'Rejected during human review' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <article
+      id={`card-${item.id}`}
+      className={`card ${active ? 'card-active' : ''}`}
+      onClick={onSelect ? () => onSelect(item.id) : undefined}
+    >
+      <div className="card-head">
+        <span className={`badge badge-${item.status}`}>{item.status}</span>
+        <span className="card-dim mono">{item.dimension}</span>
+        {item.srs_section ? <span className="card-srs mono">{item.srs_section}</span> : null}
+        {item.source ? (
+          <span className="card-srs mono">
+            {item.source.sender} · {item.source.time}
+          </span>
+        ) : null}
+        {item.overridden_by_human ? <span className="card-srs mono">reviewed</span> : null}
+      </div>
+
+      {item.status === 'UNCLEAR' && onAddToGlossary ? (
+        <button
+          type="button"
+          className="btn btn-small card-glossary"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddToGlossary(item.vague_term || item.statement, item.dev_note || '', 'vague');
+          }}
+        >
+          add to my glossary
+        </button>
+      ) : null}
+
+      {item.kind || (item.actor && item.actor !== 'not stated') || item.reading ? (
+        <p className="card-meaning mono">
+          {item.kind ? `${formatKindLabel(item.kind)}. ` : ''}
+          {item.actor ? `Actor: ${item.actor}. ` : ''}
+          {item.reading ? `Understood as: ${item.reading}` : ''}
+        </p>
+      ) : null}
+
+      {item.status === 'MISSING' ? (
+        <>
+          <p className="card-statement">{item.unsettled_decision || item.statement}</p>
+          <p className="card-note">{item.dev_note || item.statement}</p>
+        </>
+      ) : (
+        <>
+          {item.quote && item.quote_verified ? (
+            <blockquote className="quote">
+              &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;
+            </blockquote>
+          ) : (
+            <p className="card-statement">{item.statement}</p>
+          )}
+          <p className="card-topic mono">{item.statement}</p>
+          {item.dev_note ? <p className="card-note">{item.dev_note}</p> : null}
+        </>
+      )}
+
+      {onReviewItem ? (
+        <div style={{ display: 'flex', gap: 6, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="btn btn-small"
+            disabled={busy}
+            onClick={() => {
+              setNextStatus(item.status);
+              setNextStatement(item.statement);
+              setNextNote(item.dev_note || '');
+              setEditing((v) => !v);
+            }}
+          >
+            {editing ? 'cancel' : 'edit / override'}
+          </button>
+          <button type="button" className="btn btn-small" disabled={busy} onClick={reject}>
+            reject
+          </button>
+        </div>
+      ) : null}
+
+      {editing ? (
+        <form
+          onSubmit={saveEdit}
+          onClick={(e) => e.stopPropagation()}
+          className="stack"
+          style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--hair)' }}
+        >
+          <select
+            className="input input-narrow"
+            value={nextStatus}
+            onChange={(e) => setNextStatus(e.target.value as Status)}
+          >
+            <option value="CONFIRMED">CONFIRMED</option>
+            <option value="UNCLEAR">UNCLEAR</option>
+            <option value="MISSING">MISSING</option>
+          </select>
+          <input
+            className="input"
+            value={nextStatement}
+            onChange={(e) => setNextStatement(e.target.value)}
+            placeholder="Statement"
+          />
+          <input
+            className="input"
+            value={nextNote}
+            onChange={(e) => setNextNote(e.target.value)}
+            placeholder="One-line reason / dev note"
+          />
+          <input
+            className="input"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Audit reason (optional)"
+          />
+          <button type="submit" className="btn btn-small btn-accent" disabled={busy}>
+            {busy ? 'Saving…' : 'Save review'}
+          </button>
+        </form>
+      ) : null}
+    </article>
+  );
+}

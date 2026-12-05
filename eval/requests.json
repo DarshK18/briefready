@@ -1,0 +1,274 @@
+{
+  "requests": [
+    {
+      "id": "eval-001",
+      "text": "Hi, I have a dental clinic and need a modern website quickly. I will provide the clinic images myself. My target audience is people with dental problems, aiming for 1 to 2 million people. My budget is 2 lakh rupees. Please make it clean and simple.",
+      "expected": {
+        "confirmed_quotes": ["My budget is 2 lakh rupees.", "I will provide the clinic images myself."],
+        "unclear_quotes": ["modern", "quickly", "clean and simple", "1 to 2 million people"],
+        "missing_topics": ["pages", "booking", "deadline", "hosting", "definition of done"]
+      }
+    },
+    {
+      "id": "eval-002",
+      "text": "Make a website.",
+      "expected": {
+        "confirmed_quotes": [],
+        "unclear_quotes": [],
+        "missing_topics": ["pages", "features", "content", "budget", "deadline", "hosting"]
+      }
+    },
+    {
+      "id": "eval-003",
+      "text": "Hi team, we need a modern website quickly for our cafe. 5 pages please: Home, Menu, About, Contact, Gallery. Launch by 20 January. Menu content will come from Priya. Budget is tight, so keep it simple. Kal tak ek draft dikha do.",
+      "expected": {
+        "confirmed_quotes": ["5 pages please: Home, Menu, About, Contact, Gallery", "Menu content will come from Priya"],
+        "unclear_quotes": ["modern", "quickly", "Launch by 20 January", "Budget is tight", "keep it simple", "Kal tak"],
+        "missing_topics": ["domain", "hosting", "payment", "revisions", "definition of done"]
+      }
+    },
+    {
+      "id": "eval-004",
+      "text": "We need a field service tracking app jaldi. Photo upload for before and after work. Payments by card and UPI. My brother will write the service descriptions.",
+      "expected": {
+        "confirmed_quotes": ["Photo upload for before and after work.", "Payments by card and UPI.", "My brother will write the service descriptions."],
+        "unclear_quotes": ["jaldi"],
+        "missing_topics": ["budget", "deadline", "storage", "authentication", "hosting"]
+      }
+    },
+    {
+      "id": "eval-005",
+      "text": "Namaste. We are a small bakery in Indore with one shop. We want a website where people from all over India can order cakes. Our budget is Rs 25,000. We want it live in 2 days. Please keep it simple and easy for my staff to manage. My brother will write the cake descriptions.",
+      "expected": {
+        "confirmed_quotes": ["We are a small bakery in Indore with one shop.", "Our budget is Rs 25,000.", "We want it live in 2 days.", "My brother will write the cake descriptions."],
+        "unclear_quotes": ["simple and easy"],
+        "missing_topics": ["payments", "delivery", "hosting", "images", "testing"]
+      }
+    },
+    {
+      "id": "eval-006",
+      "text": "Hey, we are building a SaaS MVP and need it ASAP. It should have AI features and a clean dashboard. Investors are waiting, so we must move fast.",
+      "expected": {
+        "confirmed_quotes": [],
+        "unclear_quotes": ["ASAP", "AI features", "clean dashboard", "move fast"],
+        "missing_topics": ["budget", "deadline", "authentication", "workflows", "hosting"]
+      }
+    },
+    {
+      "id": "eval-007",
+      "text": "Hello, we run an online store and want a redesign for better conversion and a fast checkout. It should feel premium. Please send a proposal.",
+      "expected": {
+        "confirmed_quotes": [],
+        "unclear_quotes": ["better conversion", "fast checkout", "premium"],
+        "missing_topics": ["platform", "pages", "budget", "deadline", "payment"]
+      }
+    },
+    {
+      "id": "eval-008",
+      "text": "We want an appointment booking portal for 3 physiotherapy clinics in Pune. Patients log in with OTP and pay by Razorpay. Budget is 1.5 lakh INR. Target launch 15 May 2026.",
+      "expected": {
+        "confirmed_quotes": ["3 physiotherapy clinics in Pune", "Patients log in with OTP", "pay by Razorpay", "Budget is 1.5 lakh INR", "Target launch 15 May 2026"],
+        "unclear_quotes": [],
+        "missing_topics": ["cancellation", "notifications", "hosting", "content", "revisions"]
+      }
+    },
+    {
+      "id": "eval-009",
+      "text": "Bhai ek portfolio site chahiye fatafat. 3 pages: Home, Work, Contact. Photos main bhejunga. Budget kam hai, sasta rakhna.",
+      "expected": {
+        "confirmed_quotes": ["3 pages: Home, Work, Contact", "Photos main bhejunga"],
+        "unclear_quotes": ["fatafat", "Budget kam hai", "sasta"],
+        "missing_topics": ["deadline", "domain", "hosting", "contact form", "revisions"]
+      }
+    },
+    {
+      "id": "eval-010",
+      "text": "We need an internal inventory tracker for 12 warehouse staff in Surat. Export daily CSV reports. Host on AWS Mumbai. Budget is $4,000 and go-live is 30 June 2026.",
+      "expected": {
+        "confirmed_quotes": ["12 warehouse staff in Surat", "Export daily CSV reports", "Host on AWS Mumbai", "Budget is $4,000", "go-live is 30 June 2026"],
+        "unclear_quotes": [],
+        "missing_topics": ["roles", "data migration", "backup", "authentication", "acceptance"]
+      }
+    },
+    {
+      "id": "eval-011",
+      "text": "Looking for a modern school admission portal. Parents upload birth certificate PDF and pay Rs 500 application fee via UPI. Need it urgently before admissions open.",
+      "expected": {
+        "confirmed_quotes": ["Parents upload birth certificate PDF", "pay Rs 500 application fee via UPI"],
+        "unclear_quotes": ["modern", "urgently"],
+        "missing_topics": ["budget", "deadline", "admin", "security", "hosting"]
+      }
+    },
+    {
+      "id": "eval-012",
+      "text": "We want a WhatsApp bot + admin web panel for our 4 salons. Customers pick a slot and stylist. Make the UI super attractive and sleek. Launch kal tak chahiye.",
+      "expected": {
+        "confirmed_quotes": ["4 salons", "Customers pick a slot and stylist"],
+        "unclear_quotes": ["attractive and sleek", "kal tak"],
+        "missing_topics": ["budget", "whatsapp api", "notifications", "payments", "hosting"]
+      }
+    },
+    {
+      "id": "eval-013",
+      "text": "Need an Android and iOS app for gym members. Barcode check-in at reception. Trainer schedules come from our Excel sheets. Budget 3 lakh rupees. Deliver in 6 weeks.",
+      "expected": {
+        "confirmed_quotes": ["Android and iOS app", "Barcode check-in at reception", "Trainer schedules come from our Excel sheets", "Budget 3 lakh rupees", "Deliver in 6 weeks"],
+        "unclear_quotes": [],
+        "missing_topics": ["app store", "payments", "authentication", "notifications", "maintenance"]
+      }
+    },
+    {
+      "id": "eval-014",
+      "text": "Please build a B2B dealer portal. Dealers log in, view wholesale price lists, and place bulk orders. Minimum order 50 units. Keep everything super fast and scalable for lakhs of users.",
+      "expected": {
+        "confirmed_quotes": ["Dealers log in", "view wholesale price lists", "place bulk orders", "Minimum order 50 units"],
+        "unclear_quotes": ["super fast", "lakhs of users"],
+        "missing_topics": ["budget", "deadline", "erp", "payments", "hosting"]
+      }
+    },
+    {
+      "id": "eval-015",
+      "text": "Hi, I am a lawyer in Nashik. Need a clean 4-page informational site with consultation booking form. Text will be sent by my assistant Neha. Budget is Rs 35,000.",
+      "expected": {
+        "confirmed_quotes": ["lawyer in Nashik", "4-page informational site", "consultation booking form", "Text will be sent by my assistant Neha", "Budget is Rs 35,000"],
+        "unclear_quotes": ["clean"],
+        "missing_topics": ["deadline", "domain", "hosting", "revisions", "legal"]
+      }
+    },
+    {
+      "id": "eval-016",
+      "text": "Create a real estate listing website with map search and WhatsApp lead button. Reference site: https://example.com. Budget around 80k INR. Want it quickly.",
+      "expected": {
+        "confirmed_quotes": ["map search", "WhatsApp lead button", "https://example.com", "Budget around 80k INR"],
+        "unclear_quotes": ["quickly"],
+        "missing_topics": ["deadline", "admin", "hosting", "listings", "images"]
+      }
+    },
+    {
+      "id": "eval-017",
+      "text": "We run a coaching institute with 500 students. Need an online test portal with MCQ timer and PDF scorecards. No mobile app needed right now. Deadline is 1 August 2026.",
+      "expected": {
+        "confirmed_quotes": ["500 students", "MCQ timer", "PDF scorecards", "No mobile app needed right now", "Deadline is 1 August 2026"],
+        "unclear_quotes": [],
+        "missing_topics": ["budget", "authentication", "question import", "hosting", "security"]
+      }
+    },
+    {
+      "id": "eval-018",
+      "text": "Urgent!! Need a restaurant QR menu and table ordering page. Customers scan QR on table and pay via UPI. Design must be modern and premium. Budget discuss kar lenge.",
+      "expected": {
+        "confirmed_quotes": ["Customers scan QR on table", "pay via UPI"],
+        "unclear_quotes": ["Urgent", "modern and premium", "Budget discuss kar lenge"],
+        "missing_topics": ["deadline", "kitchen screen", "tables", "hosting", "receipts"]
+      }
+    },
+    {
+      "id": "eval-019",
+      "text": "We want a telehealth video consultation web app for 20 doctors. Integrate Google Calendar and Zoom links. HIPAA-style privacy is important. Budget $12,000.",
+      "expected": {
+        "confirmed_quotes": ["20 doctors", "Integrate Google Calendar", "Zoom links", "Budget $12,000"],
+        "unclear_quotes": ["HIPAA-style privacy"],
+        "missing_topics": ["deadline", "payments", "prescriptions", "hosting", "compliance"]
+      }
+    },
+    {
+      "id": "eval-020",
+      "text": "Build an NGO donation site in English and Hindi. Show 80G tax receipt PDF after Razorpay payment. Volunteers page included. Copywriting will be provided by our trust team.",
+      "expected": {
+        "confirmed_quotes": ["English and Hindi", "80G tax receipt PDF", "Razorpay payment", "Volunteers page", "Copywriting will be provided by our trust team"],
+        "unclear_quotes": [],
+        "missing_topics": ["budget", "deadline", "domain", "hosting", "admin"]
+      }
+    },
+    {
+      "id": "eval-021",
+      "text": "Need an AI resume screener tool for our HR agency of 6 recruiters. Upload PDF resumes and rank against job description. Keep UI minimal. Ready by next month.",
+      "expected": {
+        "confirmed_quotes": ["6 recruiters", "Upload PDF resumes", "rank against job description"],
+        "unclear_quotes": ["minimal", "next month"],
+        "missing_topics": ["budget", "ai provider", "privacy", "authentication", "hosting"]
+      }
+    },
+    {
+      "id": "eval-022",
+      "text": "Hello, we need a multi-vendor crafts marketplace like Etsy but small scale for 50 artisans in Jaipur. Payouts via Razorpay Route. Budget 4 lakh rupees. Launch in 10 weeks.",
+      "expected": {
+        "confirmed_quotes": ["50 artisans in Jaipur", "Payouts via Razorpay Route", "Budget 4 lakh rupees", "Launch in 10 weeks"],
+        "unclear_quotes": ["like Etsy"],
+        "missing_topics": ["shipping", "kyc", "commission", "hosting", "moderation"]
+      }
+    },
+    {
+      "id": "eval-023",
+      "text": "Can you make a landing page for our fintech startup? Just hero, features, pricing, FAQ and waitlist email form. Keep it super clean. Kal subah review karna hai.",
+      "expected": {
+        "confirmed_quotes": ["hero, features, pricing, FAQ and waitlist email form"],
+        "unclear_quotes": ["super clean", "Kal subah"],
+        "missing_topics": ["budget", "deadline", "copywriting", "domain", "hosting"]
+      }
+    },
+    {
+      "id": "eval-024",
+      "text": "We have an existing WordPress store with 300 products and want to migrate to a fast custom React storefront. Keep all URLs same for SEO. Budget 1.2 lakh INR.",
+      "expected": {
+        "confirmed_quotes": ["existing WordPress store with 300 products", "custom React storefront", "Keep all URLs same for SEO", "Budget 1.2 lakh INR"],
+        "unclear_quotes": ["fast"],
+        "missing_topics": ["deadline", "checkout", "data migration", "hosting", "revisions"]
+      }
+    },
+    {
+      "id": "eval-025",
+      "text": "Logistics fleet dashboard for 35 trucks. Live GPS pin on map and driver trip expenses upload. My manager Amit will share the GPS API docs.",
+      "expected": {
+        "confirmed_quotes": ["35 trucks", "Live GPS pin on map", "driver trip expenses upload", "My manager Amit will share the GPS API docs"],
+        "unclear_quotes": [],
+        "missing_topics": ["budget", "deadline", "alerts", "authentication", "hosting"]
+      }
+    },
+    {
+      "id": "eval-026",
+      "text": "Want an event ticketing website for our annual music fest in Goa. 3 ticket tiers: Early Bird, VIP, Backstage. QR code ticket emails. Max 5,000 attendees. Budget Rs 90,000.",
+      "expected": {
+        "confirmed_quotes": ["music fest in Goa", "3 ticket tiers: Early Bird, VIP, Backstage", "QR code ticket emails", "Max 5,000 attendees", "Budget Rs 90,000"],
+        "unclear_quotes": [],
+        "missing_topics": ["deadline", "payment gateway", "check-in app", "refunds", "hosting"]
+      }
+    },
+    {
+      "id": "eval-027",
+      "text": "Need a pet grooming booking site. Owners choose dog breed, service package and date. Send SMS reminder 2 hours before appointment. Budget is tight, need it ASAP.",
+      "expected": {
+        "confirmed_quotes": ["Owners choose dog breed, service package and date", "Send SMS reminder 2 hours before appointment"],
+        "unclear_quotes": ["Budget is tight", "ASAP"],
+        "missing_topics": ["payments", "staff schedule", "sms provider", "content", "hosting"]
+      }
+    },
+    {
+      "id": "eval-028",
+      "text": "Build a SaaS invoice generator for freelancers. Support GST fields, PDF export, and Stripe + UPI links. Free plan + Rs 499/month Pro plan. Target launch 15 July 2026.",
+      "expected": {
+        "confirmed_quotes": ["GST fields", "PDF export", "Stripe + UPI links", "Free plan + Rs 499/month Pro plan", "Target launch 15 July 2026"],
+        "unclear_quotes": [],
+        "missing_topics": ["budget", "authentication", "email sending", "hosting", "legal"]
+      }
+    },
+    {
+      "id": "eval-029",
+      "text": "Our photography studio wants a client photo-proofing gallery. Clients pick favourite 40 wedding photos and leave comments. Watermark previews automatically. Deliver in 3 weeks.",
+      "expected": {
+        "confirmed_quotes": ["pick favourite 40 wedding photos", "leave comments", "Watermark previews automatically", "Deliver in 3 weeks"],
+        "unclear_quotes": [],
+        "missing_topics": ["budget", "storage", "authentication", "download limits", "hosting"]
+      }
+    },
+    {
+      "id": "eval-030",
+      "text": "Need a simple web app for our society of 120 flats in Thane. Maintenance bill PDF upload by committee, UPI payment button, and complaint ticket tracker. Budget 75,000 rupees.",
+      "expected": {
+        "confirmed_quotes": ["120 flats in Thane", "Maintenance bill PDF upload by committee", "UPI payment button", "complaint ticket tracker", "Budget 75,000 rupees"],
+        "unclear_quotes": ["simple"],
+        "missing_topics": ["deadline", "authentication", "receipts", "notifications", "hosting"]
+      }
+    }
+  ]
+}

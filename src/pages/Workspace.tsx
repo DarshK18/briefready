@@ -1,0 +1,822 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useAuth } from '../state/auth';
+import { buildDraft, buildQuestionRows, completenessLabel } from '../lib/format';
+import { parseChatExport } from '../lib/chatParser';
+import type {
+  Analysis,
+  DraftState,
+  HistoryItem,
+  Meta,
+  ProjectSummary,
+  QuestionRow,
+  ReviewLogEntry,
+  Status,
+} from '../lib/types';
+import { Panel } from '../components/Panel';
+import { TopBar } from '../components/TopBar';
+import { useToast } from '../components/Toast';
+import { AnnotatedMessage, Legend } from '../components/workspace/AnnotatedMessage';
+import { Triage, type Filter } from '../components/workspace/Triage';
+import { DraftPanel } from '../components/workspace/DraftPanel';
+import { ErrorLine, NoteLine } from '../components/ui';
+
+const CHANNELS = ['WhatsApp', 'Slack', 'Email'];
+
+const clampPanel = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
+
+export default function Workspace() {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [projectId, setProjectId] = useState<string>('');
+  const [projectSnapshots, setProjectSnapshots] = useState<Analysis[]>([]);
+  const [reviewLogs, setReviewLogs] = useState<ReviewLogEntry[]>([]);
+
+  const [creatingProject, setCreatingProject] = useState(false);
+  const [newProjName, setNewProjName] = useState('');
+  const [newProjClient, setNewProjClient] = useState('');
+  const [newProjChannel, setNewProjChannel] = useState('WhatsApp');
+  const [newProjDate, setNewProjDate] = useState(() => new Date().toISOString().slice(0, 10));
+
+  const [setupKey, setSetupKey] = useState('');
+  const [setupModel, setSetupModel] = useState('gemini-3.5-flash-lite');
+  const [savingKey, setSavingKey] = useState(false);
+
+  const [channel, setChannel] = useState<string>(user?.default_channel || 'WhatsApp');
+  const [text, setText] = useState('');
+  const [consent, setConsent] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [analysis, setAnalysis] = useState<Analysis | null>(null);
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [questions, setQuestions] = useState<QuestionRow[] | null>(null);
+  const [filter, setFilter] = useState<Filter>('All');
+  const [pane, setPane] = useState<'A' | 'B' | 'C'>('A');
+  const [importMode, setImportMode] = useState<'text' | 'chat'>('text');
+  const [unticked, setUnticked] = useState<Record<number, boolean>>({});
+  const [personFilter, setPersonFilter] = useState('All');
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ id: string; target: 'card' | 'hl' } | null>(null);
+  const [copyFallback, setCopyFallback] = useState<string | null>(null);
+  const [colA, setColA] = useState(380);
+  const [colB, setColB] = useState(540);
+
+  const abortRef = useRef<AbortController | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const copyStartRef = useRef<number | null>(null);
+  const timedRef = useRef<string | null>(null);
+
+  const refreshLists = () => {
+    api.meta()
+      .then((m) => {
+        setMeta(m);
+        if (m.api_key?.model) setSetupModel(m.api_key.model);
+      })
+      .catch(() => setMeta(null));
+    api.listAnalyses().then((r) => setHistory(r.analyses)).catch(() => setHistory([]));
+    api.projects.list().then((r) => setProjects(r.projects)).catch(() => setProjects([]));
+  };
+
+  useEffect(() => {
+    refreshLists();
+  }, []);
+
+  useEffect(() => {
+    if (!focus) return;
+    const el = document.getElementById(`${focus.target}-${focus.id}`);
+    if (el) el.scrollIntoView({ block: 'center' });
+  }, [focus, pane]);
+
+  function stopTimer() {
+    if (timerRef.current) {
+      window.clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+  }
+
+  useEffect(() => () => stopTimer(), []);
+
+  function loadProjectMeta(pid?: string) {
+    if (!pid) {
+      setProjectSnapshots([]);
+      setReviewLogs([]);
+      return;
+    }
+    api.projects
+      .detail(pid)
+      .then((res) => {
+        setProjectSnapshots(res.snapshots);
+        setReviewLogs(res.review_logs);
+      })
+      .catch(() => {});
+  }
+
+  function applyAnalysis(next: Analysis) {
+    copyStartRef.current = Date.now();
+    timedRef.current = null;
+    setAnalysis(next);
+    setDraft(buildDraft(next));
+    setQuestions(buildQuestionRows(next));
+    setText(next.original_text);
+    setChannel(next.channel);
+    setFilter('All');
+    setActiveId(null);
+    setFocus(null);
+    if (next.project_id) {
+      setProjectId(next.project_id);
+      loadProjectMeta(next.project_id);
+    }
+  }
+
+  const parsed = useMemo(
+    () => (importMode === 'chat' ? parseChatExport(text) : { ok: false, format: 'plain' as const, messages: [] }),
+    [importMode, text]
+  );
+
+  const selectedMessages = parsed.messages
+    .filter((_, index) => !unticked[index])
+    .map((m) => ({
+      sender: m.sender,
+      time: m.date ? `${m.date} ${m.time}` : m.time,
+      text: m.text,
+    }));
+
+  const createProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    try {
+      const res = await api.projects.create({
+        name: newProjName,
+        client_name: newProjClient,
+        channel: newProjChannel,
+        date_received: newProjDate,
+      });
+      setProjects((prev) => [res.project, ...prev]);
+      setProjectId(res.project.id);
+      setChannel(res.project.channel);
+      setProjectSnapshots([]);
+      setReviewLogs([]);
+      setCreatingProject(false);
+      setNewProjName('');
+      setNewProjClient('');
+      toast.show(`Project created: ${res.project.name}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create project.');
+    }
+  };
+
+  const exportActiveProject = async () => {
+    const pid = projectId || analysis?.project_id;
+    if (!pid) return;
+    try {
+      const data = await api.projects.exportJson(pid);
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `briefready-project-${pid.slice(0, 8)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.show('Exported project JSON');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Project export failed.');
+    }
+  };
+
+  const deleteActiveProject = async () => {
+    const pid = projectId || analysis?.project_id;
+    if (!pid) return;
+    try {
+      await api.projects.remove(pid);
+      setProjects((prev) => prev.filter((p) => p.id !== pid));
+      setProjectId('');
+      setProjectSnapshots([]);
+      setReviewLogs([]);
+      if (analysis?.project_id === pid) {
+        setAnalysis(null);
+        setDraft(null);
+        setQuestions(null);
+      }
+      refreshLists();
+      toast.show('Project and its vectors deleted');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not delete project.');
+    }
+  };
+
+  const saveQuickGeminiSetup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingKey(true);
+    setError(null);
+    try {
+      await api.setupGemini(setupKey, setupModel);
+      setSetupKey('');
+      refreshLists();
+      toast.show('Gemini key/model configured server-side');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not configure Gemini.');
+    } finally {
+      setSavingKey(false);
+    }
+  };
+
+  const analyze = async () => {
+    if (!text.trim() || !consent || analyzing) return;
+    setError(null);
+    setNotice(null);
+    setAnalyzing(true);
+    setElapsed(0);
+    const controller = new AbortController();
+    abortRef.current = controller;
+    timerRef.current = window.setInterval(() => setElapsed((v) => v + 1), 1000);
+    try {
+      const projMeta = projectId ? { project_id: projectId } : undefined;
+      const res =
+        importMode === 'chat' && parsed.ok
+          ? await api.analyze('', channel, consent, controller.signal, selectedMessages, text, projMeta)
+          : await api.analyze(text, channel, consent, controller.signal, undefined, undefined, projMeta);
+      applyAnalysis(res.analysis);
+      if (res.analysis.ai_status === 'not_analysed_yet') {
+        setNotice(
+          res.analysis.ai_error ||
+            'AI not analysed yet — showing deterministic rules and MiniLM matches.'
+        );
+      } else {
+        setNotice(
+          res.from_cache
+            ? 'Served from cache — same message, glossary and config version.'
+            : `Analyzed in ${res.passes} pass${res.passes === 1 ? '' : 'es'} · quota ${res.quota.used}/${res.quota.limit} today.`
+        );
+      }
+      refreshLists();
+      setPane('B');
+    } catch (e) {
+      if ((e as { name?: string })?.name === 'AbortError') {
+        setNotice('Canceled. The previous result is kept.');
+      } else {
+        setError(e instanceof Error ? e.message : 'Analysis failed.');
+      }
+    } finally {
+      setAnalyzing(false);
+      stopTimer();
+      abortRef.current = null;
+    }
+  };
+
+  const cancel = () => abortRef.current?.abort();
+
+  const addToGlossary = async (term: string, meaning: string, status: 'vague' | 'clear' = 'vague') => {
+    try {
+      await api.glossary.save(term, meaning, status);
+      toast.show(`Saved '${term}' (${status}) to glossary & Qdrant`);
+    } catch {
+      toast.show('Could not save the term');
+    }
+  };
+
+  const handleReviewItem = async (
+    itemId: string,
+    payload: {
+      action: 'edit' | 'override' | 'reject';
+      status?: Status;
+      statement?: string;
+      dev_note?: string;
+      reason?: string;
+    }
+  ) => {
+    if (!analysis) return;
+    try {
+      const res = await api.reviewItem(analysis.id, { item_id: itemId, ...payload });
+      setAnalysis(res.analysis);
+      setDraft(buildDraft(res.analysis));
+      loadProjectMeta(res.analysis.project_id);
+      toast.show(`Review logged (${payload.action})`);
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : 'Could not update review.');
+    }
+  };
+
+  const loadFromHistory = async (id: string) => {
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api.getAnalysis(id);
+      applyAnalysis(res.analysis);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not open that analysis.');
+    }
+  };
+
+  const handleSignOut = async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* ignore */
+    }
+    api.setAuth(null, null);
+    signOut();
+    navigate('/login');
+  };
+
+  const startDrag = (which: 'a' | 'b') => (event: React.MouseEvent) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startA = colA;
+    const startB = colB;
+    const onMove = (move: MouseEvent) => {
+      const delta = move.clientX - startX;
+      if (which === 'a') setColA(clampPanel(startA + delta, 260, window.innerWidth - 780));
+      else setColB(clampPanel(startB + delta, 300, window.innerWidth - 660));
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+      document.body.classList.remove('panel-resizing');
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    document.body.classList.add('panel-resizing');
+  };
+
+  const handleCopyAction = () => {
+    const id = analysis?.id;
+    if (!id || timedRef.current === id || copyStartRef.current === null) return;
+    timedRef.current = id;
+    const seconds = (Date.now() - copyStartRef.current) / 1000;
+    api.timings.record(id, Math.round(seconds * 10) / 10).catch(() => {});
+  };
+
+  if (!user) return null;
+
+  const canAnalyze =
+    consent &&
+    !analyzing &&
+    (importMode === 'chat' ? parsed.ok && selectedMessages.length > 0 : !!text.trim());
+
+  return (
+    <div className="workspace">
+      <TopBar
+        user={user}
+        analysis={analysis}
+        presets={meta?.presets || []}
+        history={history}
+        onPreset={(preset) => {
+          setImportMode('text');
+          setText(preset.text);
+          setChannel(preset.channel);
+          setNotice(`Preset loaded: ${preset.name}.`);
+        }}
+        onHistory={loadFromHistory}
+        onSignOut={handleSignOut}
+      />
+      {toast.node}
+
+      <div className="mobile-tabs">
+        {(['A', 'B', 'C'] as const).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={`mobile-tab ${pane === key ? 'mobile-tab-active' : ''}`}
+            onClick={() => setPane(key)}
+          >
+            {key === 'A' ? 'A · Intake' : key === 'B' ? 'B · Triage' : 'C · Output'}
+          </button>
+        ))}
+      </div>
+
+      <div
+        className="work-grid"
+        data-tab={pane}
+        style={{ '--col-a': `${colA}px`, '--col-b': `${colB}px` } as React.CSSProperties}
+      >
+        <div className="pane pane-a">
+          <Panel title="A · Intake">
+            <div className="outreach-controls" style={{ marginBottom: 8 }}>
+              <select
+                className="input"
+                style={{ flex: 1, minWidth: 140 }}
+                value={projectId}
+                onChange={(e) => {
+                  const pid = e.target.value;
+                  setProjectId(pid);
+                  if (pid) {
+                    const found = projects.find((p) => p.id === pid);
+                    if (found?.latest_snapshot_id) void loadFromHistory(found.latest_snapshot_id);
+                    else loadProjectMeta(pid);
+                  } else {
+                    setProjectSnapshots([]);
+                    setReviewLogs([]);
+                  }
+                }}
+              >
+                <option value="">New / Auto project…</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.client_name ? ` (${p.client_name})` : ''} · {p.snapshot_count} snap(s)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-small"
+                onClick={() => setCreatingProject((v) => !v)}
+              >
+                {creatingProject ? 'cancel' : '+ project'}
+              </button>
+              {projectId || analysis?.project_id ? (
+                <>
+                  <button type="button" className="btn btn-small" onClick={exportActiveProject}>
+                    export json
+                  </button>
+                  <button type="button" className="btn btn-small" onClick={deleteActiveProject}>
+                    delete
+                  </button>
+                </>
+              ) : null}
+            </div>
+
+            {creatingProject ? (
+              <form
+                onSubmit={createProject}
+                className="stack"
+                style={{ padding: 8, border: '1px solid var(--hair)', marginBottom: 10 }}
+              >
+                <input
+                  className="input"
+                  placeholder="Project name *"
+                  value={newProjName}
+                  onChange={(e) => setNewProjName(e.target.value)}
+                  required
+                  minLength={2}
+                />
+                <input
+                  className="input"
+                  placeholder="Client name"
+                  value={newProjClient}
+                  onChange={(e) => setNewProjClient(e.target.value)}
+                />
+                <div className="outreach-controls">
+                  <select
+                    className="input input-narrow"
+                    value={newProjChannel}
+                    onChange={(e) => setNewProjChannel(e.target.value)}
+                  >
+                    {CHANNELS.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="input"
+                    type="date"
+                    value={newProjDate}
+                    onChange={(e) => setNewProjDate(e.target.value)}
+                  />
+                  <button type="submit" className="btn btn-small btn-accent">
+                    create
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {projectSnapshots.length > 1 ? (
+              <div className="outreach-controls" style={{ marginBottom: 8 }}>
+                <span className="mono muted" style={{ fontSize: 11 }}>
+                  Snapshot history:
+                </span>
+                <select
+                  className="input input-narrow"
+                  value={analysis?.id || ''}
+                  onChange={(e) => {
+                    if (e.target.value) void loadFromHistory(e.target.value);
+                  }}
+                >
+                  {projectSnapshots.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      v{s.version} · {s.created_at.slice(0, 16).replace('T', ' ')} ({s.ready}%)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <div className="channel-row">
+              {CHANNELS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`channel ${channel === c ? 'channel-active' : ''}`}
+                  onClick={() => setChannel(c)}
+                >
+                  {c}
+                </button>
+              ))}
+              <button
+                type="button"
+                className={`channel ${importMode === 'chat' ? 'channel-active' : ''}`}
+                onClick={() => {
+                  setUnticked({});
+                  setPersonFilter('All');
+                  setImportMode((mode) => (mode === 'chat' ? 'text' : 'chat'));
+                }}
+              >
+                WhatsApp / Slack import
+              </button>
+            </div>
+
+            <textarea
+              className="message-input"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder={
+                importMode === 'chat'
+                  ? 'Paste WhatsApp export or Slack thread lines here, then untick any messages to exclude…'
+                  : "Paste the client's WhatsApp, Slack or email message here…"
+              }
+              maxLength={meta?.max_chars || 20000}
+            />
+
+            <div className="intake-meta mono">
+              {text.length}/{meta?.max_chars || 20000} chars · quota {meta?.quota_used ?? 0}/
+              {meta?.daily_quota ?? 30} today
+              {analysis?.sha256_hash ? ` · sha256 ${analysis.sha256_hash.slice(0, 10)}…` : ''}
+            </div>
+
+            {importMode === 'chat' ? (
+              parsed.ok ? (
+                <div className="wa-preview">
+                  <p className="note-line mono">
+                    Parsed {parsed.messages.length} {parsed.format} message(s). Untick any you want to leave out.
+                  </p>
+                  {parsed.messages.map((message, index) => (
+                    <label key={index} className="wa-row">
+                      <input
+                        type="checkbox"
+                        checked={!unticked[index]}
+                        onChange={(e) =>
+                          setUnticked((prev) => ({ ...prev, [index]: !e.target.checked }))
+                        }
+                      />
+                      <span className="mono wa-time">
+                        {message.date ? `${message.date} ` : ''}
+                        {message.time}
+                      </span>
+                      <span className="wa-sender">{message.sender}</span>
+                      <span className="wa-text">{message.text}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="warn-line">
+                  Could not parse as WhatsApp or Slack export — text will be analyzed as plain text.
+                </p>
+              )
+            ) : null}
+
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+              />
+              <span>
+                PII (emails/phones/IDs) is redacted before sending to Google Gemini. I have permission to
+                process this request.
+              </span>
+            </label>
+
+            <div className="intake-actions">
+              <button type="button" className="btn btn-accent" disabled={!canAnalyze} onClick={analyze}>
+                Analyze Request
+              </button>
+              {analyzing ? (
+                <>
+                  <span className="loading-line mono">Analyzing… {elapsed}s</span>
+                  <button type="button" className="btn" onClick={cancel}>
+                    Cancel
+                  </button>
+                </>
+              ) : null}
+            </div>
+
+            {analysis?.call_counts ? (
+              <p className="note-line mono">
+                Call 1: {analysis.call_counts.call1} items · Call 2: {analysis.call_counts.call2} items (
+                {analysis.call_counts.missing} missing) · MiniLM: {analysis.minilm_mode || 'active'}
+              </p>
+            ) : null}
+
+            <div className="intake-status">
+              {meta && !meta.api_key.configured ? (
+                <div className="warn-line">
+                  <div>
+                    No Gemini API key configured. Analysis runs deterministic rules + MiniLM (`not analysed yet` for AI), or enter a key below:
+                  </div>
+                  <form onSubmit={saveQuickGeminiSetup} className="outreach-controls" style={{ marginTop: 6 }}>
+                    <input
+                      className="input"
+                      type="password"
+                      placeholder="GEMINI_API_KEY"
+                      value={setupKey}
+                      onChange={(e) => setSetupKey(e.target.value)}
+                    />
+                    <input
+                      className="input input-narrow mono"
+                      placeholder="Model (e.g. gemini-flash-latest)"
+                      value={setupModel}
+                      onChange={(e) => setSetupModel(e.target.value)}
+                    />
+                    <button type="submit" className="btn btn-small" disabled={savingKey || !setupKey.trim()}>
+                      {savingKey ? 'Saving…' : 'Save key'}
+                    </button>
+                  </form>
+                </div>
+              ) : null}
+              {analysis?.ai_status === 'not_analysed_yet' ? (
+                <div className="error-row">
+                  <span className="warn-line">
+                    AI: not analysed yet ({analysis.ai_error || 'service unavailable'}). Rules results shown.
+                  </span>
+                  <button type="button" className="btn btn-small" onClick={analyze}>
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+              {error ? (
+                <div className="error-row">
+                  <ErrorLine message={error} />
+                  <button type="button" className="btn btn-small" onClick={analyze}>
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+              <NoteLine message={notice} />
+            </div>
+
+            <div className="divider" />
+
+            <h4 className="subhead mono">Original message · annotated</h4>
+            {analysis ? (
+              <>
+                <AnnotatedMessage analysis={analysis} activeId={activeId} onSelect={selectFromMessage} />
+                <Legend />
+              </>
+            ) : (
+              <p className="empty-note mono">No analysis yet.</p>
+            )}
+          </Panel>
+        </div>
+
+        <div
+          className="col-divider"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the intake panel"
+          onMouseDown={startDrag('a')}
+        />
+
+        <div className="pane pane-b">
+          <Panel title="B · Triage">
+            {analysis?.profile ? (
+              <p className="profile-line mono">
+                Analyst reading (not from the client): {analysis.profile.project_type}
+                {analysis.profile.domain ? `, ${analysis.profile.domain}` : ''}
+                {analysis.profile.size ? `, ${analysis.profile.size}` : ''}
+              </p>
+            ) : null}
+            {analysis?.profile?.reasoning ? (
+              <p className="profile-line mono">{analysis.profile.reasoning}</p>
+            ) : null}
+            {analysis ? (
+              <p className="profile-line mono">
+                Completeness: {completenessLabel(analysis.ready)}
+                {analysis.completeness_note ? ` — ${analysis.completeness_note}` : ''}
+              </p>
+            ) : null}
+
+            {analysis?.unknown_terms?.length ? (
+              <div className="warn-line" style={{ marginBottom: 10 }}>
+                <strong>Unknown / Hinglish terms detected by MiniLM:</strong>
+                {analysis.unknown_terms.map((u) => (
+                  <div key={u.term} className="outreach-controls" style={{ marginTop: 4 }}>
+                    <span className="mono">{u.term}</span>
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      onClick={() => void addToGlossary(u.term, u.reason, 'vague')}
+                    >
+                      mark vague
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-small"
+                      onClick={() => void addToGlossary(u.term, 'Confirmed project term', 'clear')}
+                    >
+                      mark clear
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+
+            {analysis ? (
+              <>
+                <Triage
+                  analysis={analysis}
+                  filter={filter}
+                  onFilter={setFilter}
+                  activeId={activeId}
+                  onSelect={selectFromCard}
+                  personFilter={personFilter}
+                  onPersonFilter={setPersonFilter}
+                  onAddToGlossary={(term, meaning, status) => void addToGlossary(term, meaning, status)}
+                  onReviewItem={handleReviewItem}
+                />
+                {reviewLogs.length ? (
+                  <details style={{ marginTop: 12 }}>
+                    <summary className="mono muted" style={{ cursor: 'pointer', fontSize: 11.5 }}>
+                      Review change log ({reviewLogs.length})
+                    </summary>
+                    <div className="stack" style={{ marginTop: 6 }}>
+                      {reviewLogs.slice(0, 15).map((r) => (
+                        <div key={r.id} className="mono" style={{ fontSize: 11 }}>
+                          {r.created_at.slice(0, 16).replace('T', ' ')} · {r.action} ({r.old_status} → {r.new_status})
+                          {r.reason ? ` — ${r.reason}` : ''}
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ) : null}
+              </>
+            ) : (
+              <p className="empty-note mono">Analyze a message to see the triage cards.</p>
+            )}
+          </Panel>
+        </div>
+
+        <div
+          className="col-divider"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize the triage panel"
+          onMouseDown={startDrag('b')}
+        />
+
+        <div className="pane pane-c">
+          <Panel title="C · Output">
+            {analysis && draft && questions ? (
+              <DraftPanel
+                analysis={analysis}
+                draft={draft}
+                setDraft={setDraft}
+                questions={questions}
+                setQuestions={setQuestions}
+                onToast={toast.show}
+                onCopyFail={setCopyFallback}
+                onCopyAction={handleCopyAction}
+              />
+            ) : (
+              <p className="empty-note mono">Analyze a message to build the brief and questions.</p>
+            )}
+          </Panel>
+        </div>
+      </div>
+
+      {copyFallback ? (
+        <div className="copy-fallback">
+          <div className="copy-fallback-window">
+            <div className="copy-fallback-head mono">
+              <span>Copy is blocked here — select and copy manually</span>
+              <button type="button" className="btn btn-small" onClick={() => setCopyFallback(null)}>
+                close
+              </button>
+            </div>
+            <textarea className="copy-fallback-text" readOnly value={copyFallback} />
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+
+  function selectFromMessage(id: string) {
+    setActiveId(id);
+    setPane('B');
+    setFocus({ id, target: 'card' });
+  }
+
+  function selectFromCard(id: string) {
+    setActiveId(id);
+    setPane('A');
+    setFocus({ id, target: 'hl' });
+  }
+}

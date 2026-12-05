@@ -1,0 +1,406 @@
+import { useState } from 'react';
+import { AutoTextarea } from '../AutoTextarea';
+import { OutreachPanel } from './OutreachPanel';
+import type { DraftState, QuestionRow, Analysis } from '../../lib/types';
+import {
+  PRIORITY_LABEL,
+  QUESTION_CAPS,
+  briefToMarkdown,
+  briefToText,
+  copyText,
+  localId,
+  questionsToText,
+  UNRESOLVED,
+} from '../../lib/format';
+import { api } from '../../lib/api';
+
+export function DraftPanel({
+  analysis,
+  draft,
+  setDraft,
+  questions,
+  setQuestions,
+  onToast,
+  onCopyFail,
+  onCopyAction,
+}: {
+  analysis: Analysis;
+  draft: DraftState;
+  setDraft: (next: DraftState) => void;
+  questions: QuestionRow[];
+  setQuestions: (next: QuestionRow[]) => void;
+  onToast: (message: string) => void;
+  onCopyFail: (text: string) => void;
+  onCopyAction: () => void;
+}) {
+  const [tab, setTab] = useState<'brief' | 'questions'>('brief');
+  const [saving, setSaving] = useState(false);
+
+  const persistEdits = async (nextDraft: DraftState, nextQuestions: QuestionRow[]) => {
+    setSaving(true);
+    try {
+      await api.saveDraft(analysis.id, { draft: nextDraft, questions: nextQuestions });
+      onToast('Saved draft');
+    } catch {
+      onToast('Could not save draft');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="draft">
+      <div className="tabs">
+        <button
+          type="button"
+          className={`tab ${tab === 'brief' ? 'tab-active' : ''}`}
+          onClick={() => setTab('brief')}
+        >
+          Draft Brief &amp; Deliverables Checklist
+        </button>
+        <button
+          type="button"
+          className={`tab ${tab === 'questions' ? 'tab-active' : ''}`}
+          onClick={() => setTab('questions')}
+        >
+          Prioritized Client Questions
+        </button>
+      </div>
+
+      {tab === 'brief' ? (
+        <BriefTab
+          analysis={analysis}
+          draft={draft}
+          setDraft={setDraft}
+          onSave={() => void persistEdits(draft, questions)}
+          saving={saving}
+          onToast={onToast}
+          onCopyFail={onCopyFail}
+          onCopyAction={onCopyAction}
+        />
+      ) : (
+        <QuestionsTab
+          analysis={analysis}
+          questions={questions}
+          setQuestions={setQuestions}
+          onSave={() => void persistEdits(draft, questions)}
+          saving={saving}
+          onToast={onToast}
+          onCopyFail={onCopyFail}
+          onCopyAction={onCopyAction}
+        />
+      )}
+    </div>
+  );
+}
+
+function BriefTab({
+  analysis,
+  draft,
+  setDraft,
+  onSave,
+  saving,
+  onToast,
+  onCopyFail,
+  onCopyAction,
+}: {
+  analysis: Analysis;
+  draft: DraftState;
+  setDraft: (next: DraftState) => void;
+  onSave: () => void;
+  saving: boolean;
+  onToast: (message: string) => void;
+  onCopyFail: (text: string) => void;
+  onCopyAction: () => void;
+}) {
+  const copyMarkdown = async () => {
+    onCopyAction();
+    const markdown = briefToMarkdown(draft, analysis.ready, analysis.profile);
+    if (await copyText(markdown)) onToast('Copied Markdown');
+    else onCopyFail(markdown);
+  };
+
+  const copyPlainText = async () => {
+    onCopyAction();
+    const plain = briefToText(draft, analysis.ready, analysis.profile);
+    if (await copyText(plain)) onToast('Copied plain text');
+    else onCopyFail(plain);
+  };
+
+  const update = (
+    sectionIndex: number,
+    fieldIndex: number,
+    patch: Partial<DraftState['sections'][0]['fields'][0]>
+  ) => {
+    const next: DraftState = {
+      ...draft,
+      sections: draft.sections.map((section, si) =>
+        si !== sectionIndex
+          ? section
+          : {
+              ...section,
+              fields: section.fields.map((field, fi) =>
+                fi !== fieldIndex ? field : { ...field, ...patch }
+              ),
+            }
+      ),
+    };
+    setDraft(next);
+  };
+
+  const removeField = (sectionIndex: number, fieldIndex: number) => {
+    setDraft({
+      ...draft,
+      sections: draft.sections.map((section, si) =>
+        si !== sectionIndex
+          ? section
+          : { ...section, fields: section.fields.filter((_, fi) => fi !== fieldIndex) }
+      ),
+    });
+  };
+
+  const addField = (sectionIndex: number) => {
+    setDraft({
+      ...draft,
+      sections: draft.sections.map((section, si) =>
+        si !== sectionIndex
+          ? section
+          : {
+              ...section,
+              fields: [
+                ...section.fields,
+                { id: localId('field'), label: 'New field', value: UNRESOLVED, resolved: false },
+              ],
+            }
+      ),
+    });
+  };
+
+  const moveChecklist = (index: number, patch: Partial<DraftState['checklist'][0]>) => {
+    setDraft({
+      ...draft,
+      checklist: draft.checklist.map((row, i) => (i !== index ? row : { ...row, ...patch })),
+    });
+  };
+
+  return (
+    <div className="brief">
+      <div className="brief-head">
+        <input
+          className="brief-title mono"
+          value={draft.title}
+          onChange={(e) => setDraft({ ...draft, title: e.target.value })}
+        />
+        <span className="brief-meta mono">
+          channel: {draft.channel} · readiness: {typeof analysis.ready === 'number' ? `${analysis.ready}%` : '—'}
+        </span>
+      </div>
+
+      {draft.sections.map((section, si) => (
+        <div className="brief-section" key={section.name}>
+          <div className="brief-section-head">
+            <h4 className="brief-section-name mono">{section.name}</h4>
+            <span className="brief-count mono">
+              {section.fields.filter((f) => f.resolved).length} confirmed ·{' '}
+              {section.fields.filter((f) => !f.resolved).length} to be confirmed
+            </span>
+          </div>
+          {section.fields.map((field, fi) => (
+            <div className={`brief-row ${field.resolved ? '' : 'brief-row-open'}`} key={field.id}>
+              <div className="brief-row-head">
+                <span className="brief-kind mono">{field.resolved ? 'confirmed' : 'open'}</span>
+                <input
+                  className="brief-label"
+                  value={field.label}
+                  onChange={(e) => update(si, fi, { label: e.target.value })}
+                />
+                <button type="button" className="btn btn-small" onClick={() => removeField(si, fi)}>
+                  remove
+                </button>
+              </div>
+              <AutoTextarea
+                className={`brief-value ${field.resolved ? '' : 'brief-unresolved'}`}
+                value={field.value}
+                onChange={(value) => update(si, fi, { value })}
+              />
+            </div>
+          ))}
+          <button type="button" className="btn btn-small" onClick={() => addField(si)}>
+            + add field
+          </button>
+        </div>
+      ))}
+
+      <div className="brief-section">
+        <h4 className="brief-section-name mono">Deliverables checklist</h4>
+        {draft.checklist.map((row, index) => (
+          <div className="check-row" key={row.id}>
+            <input
+              type="checkbox"
+              checked={row.done}
+              onChange={(e) => moveChecklist(index, { done: e.target.checked })}
+            />
+            <AutoTextarea
+              className="check-text"
+              value={row.text}
+              onChange={(value) => moveChecklist(index, { text: value })}
+            />
+            <button
+              type="button"
+              className="btn btn-small"
+              onClick={() =>
+                setDraft({ ...draft, checklist: draft.checklist.filter((_, i) => i !== index) })
+              }
+            >
+              remove
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="btn btn-small"
+          onClick={() =>
+            setDraft({
+              ...draft,
+              checklist: [...draft.checklist, { id: localId('check'), text: '', done: false }],
+            })
+          }
+        >
+          + add deliverable
+        </button>
+      </div>
+
+      <div className="outreach-actions">
+        <button type="button" className="btn btn-accent" onClick={copyMarkdown}>
+          Copy Brief (Markdown)
+        </button>
+        <button type="button" className="btn" onClick={copyPlainText}>
+          Copy Brief (Text)
+        </button>
+        <button type="button" className="btn" onClick={onSave} disabled={saving}>
+          {saving ? 'Saving…' : 'Save Edits'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function QuestionsTab({
+  analysis,
+  questions,
+  setQuestions,
+  onSave,
+  saving,
+  onToast,
+  onCopyFail,
+  onCopyAction,
+}: {
+  analysis: Analysis;
+  questions: QuestionRow[];
+  setQuestions: (next: QuestionRow[]) => void;
+  onSave: () => void;
+  saving: boolean;
+  onToast: (message: string) => void;
+  onCopyFail: (text: string) => void;
+  onCopyAction: () => void;
+}) {
+  const [format, setFormat] = useState<'concise' | 'structured'>('concise');
+
+  const copy = async () => {
+    onCopyAction();
+    const text = questionsToText(questions, format, analysis.title);
+    if (await copyText(text)) onToast('Copied');
+    else onCopyFail(text);
+  };
+
+  const update = (id: string, patch: Partial<QuestionRow>) => {
+    setQuestions(questions.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+
+  return (
+    <div className="questions">
+      <div className="q-controls">
+        <label className="mono">reply format</label>
+        <select value={format} onChange={(e) => setFormat(e.target.value as 'concise' | 'structured')}>
+          <option value="concise">WhatsApp / Slack (concise)</option>
+          <option value="structured">Email (structured)</option>
+        </select>
+      </div>
+
+      {(['P1', 'P2', 'P3'] as const).map((priority) => {
+        const all = questions.filter((row) => row.priority === priority);
+        const hidden = Math.max(0, all.length - QUESTION_CAPS[priority]);
+        const rows = all.slice(0, QUESTION_CAPS[priority]);
+        return (
+          <div className="q-group" key={priority}>
+            <h4 className="q-group-name mono">
+              {priority} — {PRIORITY_LABEL[priority]}
+            </h4>
+            {rows.length ? (
+              rows.map((row, idx) => (
+                <div className={`q-row ${row.done ? 'q-row-selected' : ''}`} key={row.id}>
+                  <input
+                    type="checkbox"
+                    checked={row.done}
+                    onChange={(e) => update(row.id, { done: e.target.checked })}
+                  />
+                  <span className="mono muted" style={{ fontSize: 11, minWidth: 20 }}>
+                    {idx + 1}.
+                  </span>
+                  <AutoTextarea
+                    className={`q-text ${row.done ? 'q-done' : ''}`}
+                    value={row.text}
+                    onChange={(value) => update(row.id, { text: value })}
+                  />
+                  <select
+                    value={row.priority}
+                    onChange={(e) => update(row.id, { priority: e.target.value as QuestionRow['priority'] })}
+                  >
+                    <option value="P1">P1</option>
+                    <option value="P2">P2</option>
+                    <option value="P3">P3</option>
+                  </select>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => setQuestions(questions.filter((r) => r.id !== row.id))}
+                  >
+                    remove
+                  </button>
+                </div>
+              ))
+            ) : (
+              <p className="dimension-empty mono">— none —</p>
+            )}
+            {hidden > 0 ? (
+              <p className="q-more mono">
+                + {hidden} more {priority} question{hidden === 1 ? '' : 's'} not shown (cap {QUESTION_CAPS[priority]})
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+
+      <div className="outreach-actions">
+        <button
+          type="button"
+          className="btn btn-small"
+          onClick={() =>
+            setQuestions([...questions, { id: localId('q'), priority: 'P2', text: '', done: false }])
+          }
+        >
+          + add question
+        </button>
+        <button type="button" className="btn btn-small" onClick={onSave} disabled={saving}>
+          {saving ? 'Saving…' : 'Save question edits'}
+        </button>
+      </div>
+
+      <OutreachPanel key={analysis.id} analysis={analysis} rows={questions} />
+
+      <button type="button" className="btn btn-accent" onClick={copy}>
+        Copy Questions for Client
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,198 @@
+"""End-to-end FastAPI workflow, security, tenant isolation, and outreach tests."""
+
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, patch
+
+from fastapi.testclient import TestClient
+
+from backend.main import app
+
+
+def test_judge_opens_workspace_without_login_and_runs_rules_fallback(isolated_env):
+    with TestClient(app) as client:
+        sess_res = client.get("/api/session")
+        assert sess_res.status_code == 200
+        data = sess_res.json()
+        assert data["user"]["is_guest"] is True
+        csrf = data["csrf"]
+        assert "brsid=" in sess_res.headers.get("set-cookie", "")
+
+        # One-word rejected
+        bad = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={"text": "website", "channel": "WhatsApp", "consent": True},
+        )
+        assert bad.status_code == 400
+
+        # No Gemini key -> Rules + MiniLM results returned with ai_status = not_analysed_yet
+        res = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Need a modern website jaldi. My budget is 2 lakh rupees. Kal tak batao.",
+                "channel": "WhatsApp",
+                "consent": True,
+            },
+        )
+        assert res.status_code == 200
+        body = res.json()
+        analysis = body["analysis"]
+        assert analysis["ai_status"] == "not_analysed_yet"
+        assert analysis["sha256_hash"]
+        assert any(i["status"] == "CONFIRMED" and "2 lakh" in (i["quote"] or "") for i in analysis["items"])
+        assert any(i["status"] == "UNCLEAR" and i.get("vague_term") == "jaldi" for i in analysis["items"])
+
+
+def test_full_e2e_mocked_gemini_whatsapp_review_outreach_export_delete(isolated_env):
+    async def fake_gemini(**kwargs):
+        contents_text = kwargs["contents"][0]["parts"][0]["text"]
+        if "Profile the project" in contents_text:
+            return {
+                "profile": {"project_type": "service app", "domain": "home repair", "size": "small", "reasoning": "Single service workflow."},
+                "items": [
+                    {
+                        "id": "c1",
+                        "dimension": "Core Features & Functionality",
+                        "status": "CONFIRMED",
+                        "statement": "Technicians upload before/after work photos",
+                        "quote": "Photo upload for before and after work.",
+                        "kind": "feature",
+                        "actor": "technician",
+                        "reading": "the app lets technicians upload photos.",
+                        "srs_section": "Functional",
+                    }
+                ],
+            }
+        return {
+            "items": [
+                {
+                    "id": "m1",
+                    "dimension": "Technical Constraints & Hosting",
+                    "status": "MISSING",
+                    "statement": "Photo storage and max file count not specified",
+                    "unsettled_decision": "Photo storage and file limits",
+                    "dev_note": "Impacts S3/cloud storage sizing and mobile bandwidth.",
+                    "srs_section": "Non-functional",
+                    "question": {"priority": "P1", "text": "How many photos per job and what storage retention do you need?"},
+                }
+            ],
+            "completeness_note": "Core photo feature is clear; storage and timeline remain open.",
+        }
+
+    with TestClient(app) as client:
+        # Configure key on server for test
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+        assert client.post("/api/setup/gemini", headers={"x-csrf-token": csrf}, json={"api_key": "fake-key", "model": "gemini-flash-latest"}).status_code == 200
+
+        # Create explicit project
+        proj_res = client.post(
+            "/api/projects",
+            headers={"x-csrf-token": csrf},
+            json={"name": "Service App", "client_name": "Ravi", "channel": "WhatsApp", "date_received": "2026-12-05"},
+        )
+        assert proj_res.status_code == 201
+        project_id = proj_res.json()["project"]["id"]
+
+        with patch("backend.analyzer.generate_json_with_retry", new=AsyncMock(side_effect=fake_gemini)):
+            # WhatsApp chat import sends text="" and messages=[...] — must verify quotes against combined!
+            analyze_res = client.post(
+                "/api/analyze",
+                headers={"x-csrf-token": csrf},
+                json={
+                    "text": "",
+                    "channel": "WhatsApp",
+                    "consent": True,
+                    "project_id": project_id,
+                    "messages": [
+                        {"sender": "Ravi", "time": "17/03/25 10:30", "text": "Photo upload for before and after work."},
+                        {"sender": "Priya", "time": "17/03/25 10:31", "text": "Payments by card and UPI."},
+                    ],
+                },
+            )
+        assert analyze_res.status_code == 200
+        analysis = analyze_res.json()["analysis"]
+        c1 = next(i for i in analysis["items"] if i["id"] == "c1")
+        assert c1["quote_verified"] is True
+        assert c1["source"] == {"sender": "Ravi", "time": "17/03/25 10:30"}
+
+        # Human review override + log
+        rev = client.post(
+            f"/api/snapshots/{analysis['id']}/review",
+            headers={"x-csrf-token": csrf},
+            json={"item_id": "m1", "action": "override", "status": "UNCLEAR", "reason": "Confirmed partially in call"},
+        )
+        assert rev.status_code == 200
+        assert any(i["id"] == "m1" and i["status"] == "UNCLEAR" for i in rev.json()["analysis"]["items"])
+
+        # Add contact & test exact-text SHA-256 gate + Slack send check
+        contact_res = client.post(
+            "/api/contacts",
+            headers={"x-csrf-token": csrf},
+            json={"name": "Ravi", "email": "ravi@example.com", "phone": "+91 98765 43210", "slack_target": "#client-ravi", "project_id": project_id},
+        )
+        assert contact_res.status_code == 201
+        contact_id = contact_res.json()["contact"]["id"]
+
+        msg_text = "Hi Ravi, how many photos per job?"
+        app_res = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "approve", "analysis_id": analysis["id"], "contact_id": contact_id, "channel": "whatsapp", "text": msg_text},
+        )
+        assert app_res.status_code == 201
+        approval_id = app_res.json()["approval"]["id"]
+
+        # Tampered text blocked with 409
+        tampered = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "send", "approval_id": approval_id, "text": msg_text + " extra"},
+        )
+        assert tampered.status_code == 409
+
+        # Exact text passes
+        sent = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "send", "approval_id": approval_id, "text": msg_text},
+        )
+        assert sent.status_code == 200
+        assert "wa.me/919876543210" in sent.json()["link"]
+
+        # Export project JSON
+        exp = client.get(f"/api/projects/{project_id}/export")
+        assert exp.status_code == 200
+        exp_json = exp.json()
+        assert exp_json["project"]["id"] == project_id
+        assert len(exp_json["snapshots"]) == 1
+        assert len(exp_json["review_logs"]) == 1
+        assert len(exp_json["outreach_records"]) == 1
+
+        # Tenant isolation: a second guest client cannot read or delete first project
+        with TestClient(app) as other_client:
+            other_sess = other_client.get("/api/session").json()
+            assert other_client.get(f"/api/projects/{project_id}").status_code == 404
+            assert other_client.delete(f"/api/projects/{project_id}", headers={"x-csrf-token": other_sess["csrf"]}).status_code == 404
+
+        # Owner deletes project cleanly
+        del_res = client.delete(f"/api/projects/{project_id}", headers={"x-csrf-token": csrf})
+        assert del_res.status_code == 200
+        assert client.get(f"/api/projects/{project_id}").status_code == 404
+
+
+def test_csrf_and_login_rate_limit(isolated_env):
+    with TestClient(app) as client:
+        client.get("/api/session")
+        # Missing CSRF header -> 403
+        no_csrf = client.post("/api/projects", json={"name": "Test", "channel": "WhatsApp"})
+        assert no_csrf.status_code == 403
+
+        # 5 bad logins -> 401, 6th -> 429
+        for _ in range(5):
+            r = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong"})
+            assert r.status_code == 401
+        r6 = client.post("/api/auth/login", json={"email": "nobody@example.com", "password": "wrong"})
+        assert r6.status_code == 429
