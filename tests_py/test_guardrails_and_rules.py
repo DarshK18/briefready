@@ -240,3 +240,26 @@ def test_missing_baseline_gaps_flags_omitted_core_decisions_and_skips_settled_on
     )
     settled_gaps = detect_missing_baseline_gaps(settled_msg, [], SEED_DIMENSIONS)
     assert settled_gaps == []
+
+
+def test_multi_date_requirement_note_has_no_false_date_conflict():
+    note_items = [
+        {"id": "i1", "quote": "Date: 5 December 2026"},
+        {"id": "i2", "quote": "Catalogue sheet will be shared by 20 January 2027."},
+        {"id": "i3", "quote": "30-day credit"},
+        {"id": "i4", "quote": "Go-live on 30 April 2027."},
+        {"id": "i5", "quote": "Fixed price of INR 8,50,000, including 6 months of post-launch support."},
+    ]
+    assert detect_conflicts(None, note_items) == []
+
+    # Real rule also ignores header dates
+    rules_out = extract_rule_findings("Date: 5 December 2026\nWe need a website ASAP.")
+    assert not any(i["status"] == "CONFIRMED" for i in rules_out["items"])
+
+    # Genuine competing launch dates STILL trigger a conflict
+    competing = [
+        {"id": "d1", "quote": "Target go-live on 30 April 2027."},
+        {"id": "d2", "quote": "Launch must be by 15 June 2027."},
+    ]
+    res = detect_conflicts(None, competing)
+    assert len(res) == 1 and "dates" in res[0]["topic"].lower()
