@@ -92,6 +92,27 @@ URL_RE = re.compile(r"https?://[^\s<>\"']+", re.I)
 
 HEADER_DATE_LINE_RE = re.compile(r"^\s*(?:date|sent|dated|time|timestamp)\s*:", re.I)
 
+_IN_APP_AMOUNT_RE = re.compile(
+    r"\b(?:orders?|under\s+(?:rs\.?|inr|\$|₹)|below\s+(?:rs\.?|inr|\$|₹)|above\s+(?:rs\.?|inr|\$|₹)|"
+    r"cash\s+on\s+delivery|cod|loyalty|points?|spent|redeem(?:ed)?|fee|fees|application\s+fee|"
+    r"charge|charges|ticket|cart|coupon|discount|credit\s+limit|consultation|commission|"
+    r"subscription|plan|per\s+(?:month|year|user|order|item|point|transaction))\b",
+    re.I,
+)
+_EXPLICIT_BUDGET_RE = re.compile(
+    r"\b(?:project\s+)?(?:budget|fixed\s+price|cost\s+ceiling|price\s+ceiling|quote|estimate)\b",
+    re.I,
+)
+
+
+def is_project_budget_quote(quote: str, dimension: str = "", allow_untagged: bool = False) -> bool:
+    """Return True only when the monetary phrase describes project budget/cost, not an in-product business rule."""
+    if _IN_APP_AMOUNT_RE.search(quote) and not _EXPLICIT_BUDGET_RE.search(quote):
+        return False
+    if _EXPLICIT_BUDGET_RE.search(quote) or dimension == "Budget & Timeline":
+        return True
+    return bool(allow_untagged or re.search(r"\b(?:lakh|lac|crore|cr)\b", quote, re.I))
+
 
 def _line_at(text: str, pos: int) -> str:
     ls = text.rfind("\n", 0, pos) + 1
@@ -179,8 +200,12 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
                 kind="constraint",
             )
 
-    # 2. Concrete budgets
+    # 2. Concrete budgets (ignore in-app business rule figures like COD limits or loyalty points)
     for match in BUDGET_RE.finditer(text):
+        s_start, s_end = _sentence_bounds(text, match.start())
+        sent_quote = text[s_start:s_end].strip()
+        if not is_project_budget_quote(sent_quote, ""):
+            continue
         val = match.group(0).strip()
         add_item(
             status="CONFIRMED",
