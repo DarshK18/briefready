@@ -43,6 +43,12 @@ BriefReady turns vague client project messages (WhatsApp, Slack, Email) into an 
    npm run build
    ```
 
+## Deploying (Railway) & Admin Login
+
+- **Admin credentials are environment variables, not code.** Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the platform's Variable settings (Railway: **Settings → Variables**, or the `RAILWAY_` service variables). They are read from the environment at startup — never from `.env`, and never from the Git repo (`.env` is git-ignored for a reason). Pushing code to GitHub does **not** update these on Railway.
+- **First deploy:** the admin account is seeded only if the database has no `admin` role yet, and the seeded admin is forced to change the password on first sign-in. So use the Railway variables to set the email you want, then log in on `/admin/login` with that email and the variable's password — the app will ask you to set a new password.
+- **Already-seeded database:** once any admin exists, changing `ADMIN_EMAIL` / `ADMIN_PASSWORD` has no effect (see `ensure_admin_seed` in `backend/security.py`). To change the admin email/password after seeding, either use the in-app Admin panel, or update the `accounts` table in the deployed database directly.
+
 ## Access & Security Model
 
 - **Judge / Guest Access:** Opening `/` or `/app` opens straight into the Workspace using an auto-provisioned, scoped guest session (`httpOnly`, `SameSite=Lax` cookie + CSRF token) with zero sign-in wall.
