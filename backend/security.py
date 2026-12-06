@@ -200,7 +200,7 @@ def create_guest_session(ip: str | None) -> tuple[dict[str, Any], dict[str, Any]
             INSERT INTO accounts (
                 id, email, name, password_hash, role, status,
                 must_change_password, is_guest, default_channel, created_at
-            ) VALUES (?, ?, 'Judge Workspace', ?, 'user', 'active', 0, 1, 'WhatsApp', ?)
+            ) VALUES (?, ?, 'Guest Workplace', ?, 'user', 'active', 0, 1, 'WhatsApp', ?)
             """,
             (guest_id, email, random_pw, now),
         )
