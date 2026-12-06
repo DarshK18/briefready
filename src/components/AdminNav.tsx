@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 const LINKS = [
   { to: '/admin', label: 'Dashboard' },
   { to: '/admin/users', label: 'Users' },
+  { to: '/admin/tickets', label: 'Tickets' },
   { to: '/admin/config', label: 'Config' },
   { to: '/admin/audit', label: 'Audit' },
   { to: '/admin/evaluation', label: 'Evaluation' },

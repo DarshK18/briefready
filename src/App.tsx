@@ -13,6 +13,7 @@ import AdminUserDetail from './pages/admin/UserDetail';
 import AdminAudit from './pages/admin/Audit';
 import Evaluation from './pages/admin/Evaluation';
 import AdminConfig from './pages/admin/Config';
+import AdminTickets from './pages/admin/Tickets';
 
 function Loading() {
   return <div className="boot">Loading…</div>;
@@ -72,6 +73,7 @@ export default function App() {
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/users/:id" element={<AdminUserDetail />} />
+        <Route path="/admin/tickets" element={<AdminTickets />} />
         <Route path="/admin/profile" element={<ProfilePage variant="admin" />} />
         <Route path="/admin/config" element={<AdminConfig />} />
         <Route path="/admin/audit" element={<AdminAudit />} />

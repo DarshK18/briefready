@@ -13,6 +13,10 @@ import type {
   ProjectSummary,
   QuestionRow,
   ReviewLogEntry,
+  SupportMeta,
+  SupportTicket,
+  TicketPriority,
+  TicketStatus,
   User,
 } from './types';
 
@@ -259,11 +263,64 @@ export const api = {
 
   meta: () => request<Meta>('/api/meta'),
 
+  support: {
+    meta: () => request<SupportMeta>('/api/support/meta'),
+    chat: (payload: {
+      message: string;
+      ticket_type?: string;
+      auto_raise?: boolean;
+      chat_transcript?: { role: string; text: string; at?: string }[];
+    }) =>
+      post<{
+        reply: string;
+        suggested_type: string;
+        suggested_priority: TicketPriority;
+        suggested_subject: string;
+        ticket: SupportTicket | null;
+      }>('/api/support/chat', payload),
+    listTickets: () => request<{ tickets: SupportTicket[] }>('/api/support/tickets'),
+    createTicket: (payload: {
+      ticket_type: string;
+      subject: string;
+      description: string;
+      priority?: TicketPriority;
+      chat_transcript?: { role: string; text: string; at?: string }[];
+    }) => post<{ ticket: SupportTicket }>('/api/support/tickets', payload),
+  },
+
   admin: {
     stats: () =>
-      request<{ users: number; analyses: number; gemini_calls_today: number; analyses_today: number }>(
-        '/api/admin/stats'
-      ),
+      request<{
+        users: number;
+        analyses: number;
+        gemini_calls_today: number;
+        analyses_today: number;
+        open_tickets?: number;
+      }>('/api/admin/stats'),
+
+    tickets: (params?: { status?: string; ticket_type?: string; q?: string }) => {
+      const qs = new URLSearchParams();
+      if (params?.status) qs.set('status', params.status);
+      if (params?.ticket_type) qs.set('ticket_type', params.ticket_type);
+      if (params?.q) qs.set('q', params.q);
+      const qStr = qs.toString();
+      return request<{
+        tickets: SupportTicket[];
+        counts: Record<TicketStatus, number>;
+        ticket_types: SupportMeta['ticket_types'];
+      }>(`/api/admin/tickets${qStr ? `?${qStr}` : ''}`);
+    },
+
+    updateTicket: (payload: {
+      id: string;
+      status?: TicketStatus;
+      priority?: TicketPriority;
+      admin_response?: string;
+    }) =>
+      request<{ ticket: SupportTicket }>('/api/admin/tickets', {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      }),
 
     users: () => request<{ users: User[] }>('/api/admin/users'),
 

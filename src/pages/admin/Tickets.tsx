@@ -1,0 +1,326 @@
+import { useEffect, useState } from 'react';
+import { api } from '../../lib/api';
+import { AdminNav } from '../../components/AdminNav';
+import { Panel } from '../../components/Panel';
+import { ErrorLine, LoadingLine, NoteLine } from '../../components/ui';
+import { fmtDate } from '../../lib/format';
+import type {
+  SupportTicket,
+  SupportTicketType,
+  TicketPriority,
+  TicketStatus,
+} from '../../lib/types';
+
+export default function AdminTickets() {
+  const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
+  const [counts, setCounts] = useState<Record<TicketStatus, number>>({
+    open: 0,
+    in_progress: 0,
+    resolved: 0,
+    closed: 0,
+  });
+  const [types, setTypes] = useState<SupportTicketType[]>([]);
+  const [statusFilter, setStatusFilter] = useState('');
+  const [typeFilter, setTypeFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<SupportTicket | null>(null);
+  const [nextStatus, setNextStatus] = useState<TicketStatus>('in_progress');
+  const [nextPriority, setNextPriority] = useState<TicketPriority>('medium');
+  const [responseNote, setResponseNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadTickets = (opts?: { status?: string; ticket_type?: string; q?: string }) => {
+    setError(null);
+    api.admin
+      .tickets({
+        status: opts?.status ?? statusFilter,
+        ticket_type: opts?.ticket_type ?? typeFilter,
+        q: opts?.q ?? search,
+      })
+      .then((res) => {
+        setTickets(res.tickets);
+        setCounts(res.counts);
+        if (res.ticket_types?.length) setTypes(res.ticket_types);
+        if (res.tickets.length) {
+          const match = selected ? res.tickets.find((t) => t.id === selected.id) : res.tickets[0];
+          const active = match || res.tickets[0];
+          setSelected(active);
+          setNextStatus(active.status);
+          setNextPriority(active.priority);
+          setResponseNote(active.admin_response || '');
+        } else {
+          setSelected(null);
+        }
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load tickets.'));
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    api.admin
+      .tickets()
+      .then((res) => {
+        if (cancelled) return;
+        setTickets(res.tickets);
+        setCounts(res.counts);
+        if (res.ticket_types?.length) setTypes(res.ticket_types);
+        if (res.tickets.length) {
+          const first = res.tickets[0];
+          setSelected(first);
+          setNextStatus(first.status);
+          setNextPriority(first.priority);
+          setResponseNote(first.admin_response || '');
+        }
+      })
+      .catch((e) => {
+        if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load tickets.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const pickTicket = (t: SupportTicket) => {
+    setSelected(t);
+    setNextStatus(t.status);
+    setNextPriority(t.priority);
+    setResponseNote(t.admin_response || '');
+    setNotice(null);
+    setError(null);
+  };
+
+  const saveTicket = async (overrideStatus?: TicketStatus) => {
+    if (!selected || busy) return;
+    const statusToSave = overrideStatus ?? nextStatus;
+    setError(null);
+    setNotice(null);
+    setBusy(true);
+    try {
+      const res = await api.admin.updateTicket({
+        id: selected.id,
+        status: statusToSave,
+        priority: nextPriority,
+        admin_response: responseNote,
+      });
+      setSelected(res.ticket);
+      setNextStatus(res.ticket.status);
+      setNextPriority(res.ticket.priority);
+      setResponseNote(res.ticket.admin_response || '');
+      setNotice(`Updated ${res.ticket.ticket_code} → ${res.ticket.status}`);
+      loadTickets();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not update ticket.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="screen">
+      <AdminNav />
+      <div className="screen-grid screen-grid-one">
+        <Panel title="Admin · Developer Support Tickets">
+          <div className="counts" style={{ marginBottom: 12 }}>
+            <div className="count">
+              <span className="count-value mono">{counts.open}</span>
+              <span className="count-label mono">open</span>
+            </div>
+            <div className="count">
+              <span className="count-value mono">{counts.in_progress}</span>
+              <span className="count-label mono">in progress</span>
+            </div>
+            <div className="count">
+              <span className="count-value mono">{counts.resolved}</span>
+              <span className="count-label mono">resolved</span>
+            </div>
+            <div className="count">
+              <span className="count-value mono">{counts.closed}</span>
+              <span className="count-label mono">closed</span>
+            </div>
+          </div>
+
+          <div className="outreach-controls" style={{ marginBottom: 12 }}>
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 200 }}
+              placeholder="Search by Ticket ID (TKT-...), user email, or issue..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+              className="input input-narrow"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                loadTickets({ status: e.target.value });
+              }}
+            >
+              <option value="">All statuses</option>
+              <option value="open">open</option>
+              <option value="in_progress">in_progress</option>
+              <option value="resolved">resolved</option>
+              <option value="closed">closed</option>
+            </select>
+            <select
+              className="input"
+              value={typeFilter}
+              onChange={(e) => {
+                setTypeFilter(e.target.value);
+                loadTickets({ ticket_type: e.target.value });
+              }}
+            >
+              <option value="">All problem types</option>
+              {types.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="btn btn-small" onClick={() => loadTickets()}>
+              Search / Refresh
+            </button>
+          </div>
+
+          <ErrorLine message={error} />
+          <NoteLine message={notice} />
+
+          {tickets ? (
+            <div className="ticket-admin-split">
+              <div className="ticket-list-col">
+                {tickets.length ? (
+                  tickets.map((t) => (
+                    <div
+                      key={t.id}
+                      className={`ticket-list-row ${selected?.id === t.id ? 'ticket-row-active' : ''}`}
+                      onClick={() => pickTicket(t)}
+                    >
+                      <div className="card-head">
+                        <span className="mono" style={{ fontWeight: 700 }}>
+                          {t.ticket_code}
+                        </span>
+                        <span
+                          className={`badge ${
+                            t.status === 'resolved' || t.status === 'closed'
+                              ? 'badge-CONFIRMED'
+                              : t.status === 'in_progress'
+                                ? 'badge-UNCLEAR'
+                                : 'badge-MISSING'
+                          }`}
+                        >
+                          {t.status}
+                        </span>
+                        <span className="card-srs mono">{t.priority}</span>
+                      </div>
+                      <div style={{ fontWeight: 600, marginTop: 4 }}>{t.subject}</div>
+                      <div className="mono muted" style={{ fontSize: 11, marginTop: 4 }}>
+                        {t.user_email || t.user_name} · {t.ticket_type_label} · {fmtDate(t.updated_at)}
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="empty-note mono">No support tickets match the current filter.</p>
+                )}
+              </div>
+
+              {selected ? (
+                <div className="ticket-detail-col">
+                  <div className="card-head">
+                    <span className="mono" style={{ fontSize: 14, fontWeight: 700 }}>
+                      {selected.ticket_code}
+                    </span>
+                    <span className="badge badge-UNCLEAR">{selected.ticket_type_label}</span>
+                    <span className="card-srs mono">user #{selected.user_seq}</span>
+                  </div>
+
+                  <p className="mono muted" style={{ fontSize: 11.5, margin: '6px 0' }}>
+                    Reporter: {selected.user_name} ({selected.user_email}) · Created {fmtDate(selected.created_at)}
+                    {selected.resolved_at ? ` · Resolved ${fmtDate(selected.resolved_at)} by ${selected.resolved_by}` : ''}
+                  </p>
+
+                  <h4 style={{ margin: '8px 0 4px' }}>{selected.subject}</h4>
+                  <pre className="outreach-text">{selected.description}</pre>
+
+                  {selected.chat_transcript?.length ? (
+                    <details style={{ marginBottom: 10 }}>
+                      <summary className="mono muted" style={{ cursor: 'pointer', fontSize: 11.5 }}>
+                        Chatbot transcript ({selected.chat_transcript.length} messages)
+                      </summary>
+                      <div className="stack" style={{ marginTop: 6 }}>
+                        {selected.chat_transcript.map((m, i) => (
+                          <div key={i} className="mono" style={{ fontSize: 11 }}>
+                            <strong>[{m.role}]</strong> {m.text}
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  ) : null}
+
+                  <div className="stack" style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--hair)' }}>
+                    <div className="outreach-controls">
+                      <label className="mono" style={{ fontSize: 11.5 }}>
+                        Status
+                      </label>
+                      <select
+                        className="input input-narrow"
+                        value={nextStatus}
+                        onChange={(e) => setNextStatus(e.target.value as TicketStatus)}
+                      >
+                        <option value="open">open</option>
+                        <option value="in_progress">in_progress</option>
+                        <option value="resolved">resolved</option>
+                        <option value="closed">closed</option>
+                      </select>
+                      <label className="mono" style={{ fontSize: 11.5 }}>
+                        Priority
+                      </label>
+                      <select
+                        className="input input-narrow"
+                        value={nextPriority}
+                        onChange={(e) => setNextPriority(e.target.value as TicketPriority)}
+                      >
+                        <option value="low">low</option>
+                        <option value="medium">medium</option>
+                        <option value="high">high</option>
+                        <option value="critical">critical</option>
+                      </select>
+                    </div>
+
+                    <textarea
+                      className="help-input"
+                      placeholder="Write developer fix / resolution details (required to resolve or close ticket)..."
+                      value={responseNote}
+                      onChange={(e) => setResponseNote(e.target.value)}
+                    />
+
+                    <div className="outreach-actions">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={busy}
+                        onClick={() => void saveTicket()}
+                      >
+                        {busy ? 'Saving…' : 'Save Update'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-accent"
+                        disabled={busy}
+                        onClick={() => void saveTicket('resolved')}
+                      >
+                        Solve &amp; Mark Resolved
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <LoadingLine label={error ? '' : 'Loading tickets…'} />
+          )}
+        </Panel>
+      </div>
+    </div>
+  );
+}

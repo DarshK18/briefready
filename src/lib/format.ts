@@ -265,63 +265,98 @@ export function draftOutreachMessage(
   analysis?: Analysis
 ): string {
   const checked = rows.filter((r) => r.done && r.text.trim());
-  const sourceQuestions = checked.length ? checked : rows.filter((r) => r.text.trim()).slice(0, 6);
+  const sourceQuestions = checked.length ? checked : rows.filter((r) => r.text.trim());
   const groups = (['P1', 'P2', 'P3'] as Priority[])
     .map((p) => ({ p, items: sourceQuestions.filter((r) => r.priority === p).slice(0, QUESTION_CAPS[p]) }))
     .filter((g) => g.items.length);
 
-  const confirmed = (analysis?.items || [])
-    .filter((i) => i.status === 'CONFIRMED' && i.statement.trim())
-    .slice(0, 6);
+  const items = analysis?.items || [];
+  const confirmed = items.filter((i) => i.status === 'CONFIRMED' && i.statement.trim());
+  const unclear = items.filter((i) => i.status === 'UNCLEAR' && i.statement.trim());
+  const missing = items.filter((i) => i.status === 'MISSING' && (i.unsettled_decision || i.statement).trim());
+
   const cleanTitle = title || 'your project';
+  const isEmail = channel === 'email';
+  const hdr = (t: string) => (isEmail ? `\n${t}` : `\n*${t}*`);
+  const sub = (t: string) => (isEmail ? `${t}:` : `*${t}:*`);
   const lines: string[] = [];
 
-  if (channel === 'email') {
-    lines.push(`Subject: Requirements Review & Quick Questions — ${cleanTitle}`);
+  if (isEmail) {
+    lines.push(`Subject: Detailed Requirements Review & Open Questions — ${cleanTitle}`);
     lines.push('');
   }
 
   lines.push(`Hi ${contactName || 'there'},`);
   lines.push('');
 
-  if (channel === 'email') {
-    lines.push(
-      `Thank you for sharing the requirements for ${cleanTitle}. Below is a quick summary of what we have confirmed so far and the remaining details needed before sharing our quote and timeline.`
-    );
-  } else {
-    lines.push(`Thanks for sharing your requirements for ${cleanTitle}!`);
-  }
+  const profileBits = [
+    analysis?.profile?.project_type,
+    analysis?.profile?.domain,
+    analysis?.profile?.size ? `${analysis.profile.size} scope` : '',
+  ].filter(Boolean);
+  const readyStr = typeof analysis?.ready === 'number' ? `${analysis.ready}%` : 'pending confirmation';
+
+  lines.push(
+    `Thank you for sharing the requirements for ${cleanTitle}${profileBits.length ? ` (${profileBits.join(', ')})` : ''}. ` +
+      `Current quote readiness is ${readyStr}. Below is the detailed summary of confirmed items, clarifications needed, missing decisions, and open questions.`
+  );
 
   if (confirmed.length) {
-    lines.push('');
-    lines.push(channel === 'email' ? 'Confirmed Requirements:' : '*Confirmed Requirements:*');
-    confirmed.forEach((item) => lines.push(`- ${item.statement.replace(/\.+$/, '')}`));
+    lines.push(hdr(`1. Confirmed Requirements & Deliverables (${confirmed.length})`));
+    const dims = Array.from(new Set(confirmed.map((c) => c.dimension || 'General')));
+    for (const dim of dims) {
+      lines.push(sub(`  ${dim}`));
+      confirmed
+        .filter((c) => (c.dimension || 'General') === dim)
+        .forEach((item) => {
+          const stmt = item.statement.trim().replace(/\.+$/, '');
+          const quote = (item.quote || '').trim();
+          lines.push(
+            quote && quote.toLowerCase() !== stmt.toLowerCase()
+              ? `  - ${stmt} (Client wording: "${quote}")`
+              : `  - ${stmt}`
+          );
+        });
+    }
+  }
+
+  if (unclear.length) {
+    lines.push(hdr(`2. Points Needing Clarification (${unclear.length})`));
+    unclear.forEach((item) => {
+      const stmt = item.statement.trim().replace(/\.+$/, '');
+      const quote = (item.quote || '').trim();
+      const note = (item.dev_note || '').trim();
+      lines.push(`  - ${stmt}${quote ? ` — "${quote}"` : ''}${note ? ` | Note: ${note}` : ''}`);
+    });
+  }
+
+  if (missing.length) {
+    lines.push(hdr(`3. Missing Scope Decisions — To Be Confirmed (${missing.length})`));
+    missing.forEach((item) => {
+      const issue = (item.unsettled_decision || item.statement).trim().replace(/\.+$/, '');
+      const note = (item.dev_note || '').trim();
+      lines.push(`  - ${issue}${note ? ` | Why needed: ${note}` : ''}`);
+    });
   }
 
   if (groups.length) {
-    lines.push('');
-    lines.push(
-      channel === 'email'
-        ? 'Questions to Finalize Quote & Scope:'
-        : 'Quick questions before we finalize the quote:'
-    );
+    lines.push(hdr('4. Prioritized Questions to Finalize Estimate & Timeline'));
     for (const g of groups) {
-      lines.push(channel === 'email' ? `${g.p} — ${PRIORITY_LABEL[g.p]}:` : `*${g.p} — ${PRIORITY_LABEL[g.p]}:*`);
-      g.items.forEach((r, i) => lines.push(`${i + 1}. ${r.text}`));
-      lines.push('');
+      lines.push(sub(`  ${g.p} — ${PRIORITY_LABEL[g.p]}`));
+      g.items.forEach((r, i) => lines.push(`  ${i + 1}. ${r.text}`));
     }
-  } else if (!confirmed.length) {
-    lines.push('');
-    lines.push('Could you share a few more details on scope, timeline, and deliverables so we can prepare a quote?');
-    lines.push('');
   }
 
-  if (channel === 'email') {
-    lines.push('Please reply with your confirmation or any edits to the requirements above.');
+  lines.push('');
+  lines.push(isEmail ? 'Next Steps:' : '*Next Steps:*');
+  lines.push(
+    isEmail
+      ? 'Please reply inline with your confirmations or edits for the unclear/missing items above. Once confirmed, we will share the finalized proposal, milestone schedule, and estimate.'
+      : 'Please reply directly here with answers or corrections to the open items above. Once confirmed, I will share the finalized estimate and timeline right away.'
+  );
+  if (isEmail) {
     lines.push('');
     lines.push('Best regards,');
-  } else {
-    lines.push('Once you confirm these, I can share the quote and timeline right away!');
   }
 
   return lines.join('\n').trim();
