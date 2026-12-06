@@ -172,11 +172,14 @@ class EnvSettings:
 
     @property
     def admin_email(self) -> str:
-        return os.getenv("ADMIN_EMAIL", "").strip().lower()
+        return os.getenv("ADMIN_EMAIL", "").strip().strip('"').strip("'").strip().lower()
 
     @property
     def admin_password(self) -> str:
-        return os.getenv("ADMIN_PASSWORD", "")
+        raw = os.getenv("ADMIN_PASSWORD", "").strip()
+        if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in ('"', "'"):
+            return raw[1:-1]
+        return raw
 
     @property
     def smtp_host(self) -> str:
