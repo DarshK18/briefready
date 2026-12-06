@@ -20,6 +20,7 @@ import { useToast } from '../components/Toast';
 import { AnnotatedMessage, Legend } from '../components/workspace/AnnotatedMessage';
 import { Triage, type Filter } from '../components/workspace/Triage';
 import { DraftPanel } from '../components/workspace/DraftPanel';
+import { HelpDeskChat } from '../components/HelpDeskChat';
 import { ErrorLine, NoteLine } from '../components/ui';
 
 const CHANNELS = ['WhatsApp', 'Slack', 'Email'];
@@ -1055,6 +1056,8 @@ export default function Workspace() {
           </div>
         </div>
       ) : null}
+
+      <HelpDeskChat />
     </div>
   );
 

@@ -79,6 +79,18 @@ from .security import (
     validate_password,
     verify_password,
 )
+from .guardrails import GuardrailError
+from .support_service import (
+    TICKET_PRIORITIES,
+    TICKET_STATUSES,
+    TICKET_TYPE_MAP,
+    TICKET_TYPES,
+    allocate_user_ticket_code,
+    generate_support_chat_reply,
+    infer_ticket_type,
+    shape_ticket,
+    validate_support_chat_message,
+)
 
 
 @asynccontextmanager
@@ -206,6 +218,28 @@ class TimingBody(BaseModel):
 class SetupGeminiBody(BaseModel):
     api_key: str = ""
     model: str = ""
+
+
+class SupportChatBody(BaseModel):
+    message: str = ""
+    ticket_type: str = ""
+    auto_raise: bool = False
+    chat_transcript: list[dict[str, Any]] | None = None
+
+
+class SupportTicketCreateBody(BaseModel):
+    ticket_type: str = ""
+    subject: str = ""
+    description: str = ""
+    priority: str = ""
+    chat_transcript: list[dict[str, Any]] | None = None
+
+
+class AdminTicketUpdateBody(BaseModel):
+    id: str = ""
+    status: str | None = None
+    priority: str | None = None
+    admin_response: str | None = None
 
 
 # --------------------------------------------------------------------------- health & meta
@@ -995,8 +1029,8 @@ async def outreach_action(body: OutreachBody, request: Request, response: Respon
         if body.channel not in ("email", "whatsapp", "slack"):
             raise HTTPException(status_code=400, detail="Channel must be email, whatsapp or slack.")
         text = body.text.strip()
-        if not text or len(text) > 8000:
-            raise HTTPException(status_code=400, detail="The message text is required (max 8000 characters).")
+        if not text or len(text) > 16000:
+            raise HTTPException(status_code=400, detail="The message text is required (max 16000 characters).")
         if not body.analysis_id or not body.contact_id:
             raise HTTPException(status_code=400, detail="Choose a contact and channel first.")
 
@@ -1139,7 +1173,7 @@ async def generate_outreach_draft(body: OutreachDraftBody, request: Request) -> 
 
     with db_tx() as conn:
         snap = conn.execute(
-            "SELECT id, title, original_text, result_json, questions_json FROM snapshots WHERE id = ? AND user_id = ?",
+            "SELECT id, title, original_text, result_json, questions_json, ready FROM snapshots WHERE id = ? AND user_id = ?",
             (body.analysis_id, user["id"]),
         ).fetchone()
         if not snap:
@@ -1167,6 +1201,8 @@ async def generate_outreach_draft(body: OutreachDraftBody, request: Request) -> 
         items=list(result.get("items") or []),
         questions=list(saved_questions if isinstance(saved_questions, list) else (result.get("questions") or [])),
         selected_questions=body.selected_questions,
+        profile=result.get("profile") if isinstance(result.get("profile"), dict) else None,
+        ready=snap["ready"],
     )
     return {
         "draft": drafted["text"],
@@ -1307,7 +1343,10 @@ def admin_stats(request: Request) -> dict[str, int]:
         r = conn.execute(
             "SELECT COUNT(*) AS cnt FROM usage_events WHERE kind = 'run' AND created_at >= ?", (midnight,)
         ).fetchone()["cnt"]
-    return {"users": u, "analyses": a, "gemini_calls_today": c, "analyses_today": r}
+        t = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM support_tickets WHERE status IN ('open', 'in_progress')"
+        ).fetchone()["cnt"]
+    return {"users": u, "analyses": a, "gemini_calls_today": c, "analyses_today": r, "open_tickets": t}
 
 
 @app.get("/api/admin/audit")
@@ -1554,6 +1593,275 @@ async def admin_delete_user(request: Request) -> dict[str, bool]:
         conn.execute("DELETE FROM accounts WHERE id = ?", (uid,))
     write_audit(actor["id"], actor["email"], "admin.user_deleted", target_d["email"])
     return {"ok": True}
+
+
+# --------------------------------------------------------------------------- support chatbot & ticket routes
+@app.get("/api/support/meta")
+def support_meta(request: Request) -> dict[str, Any]:
+    require_user(request)
+    return {
+        "ticket_types": TICKET_TYPES,
+        "priorities": list(TICKET_PRIORITIES),
+        "statuses": list(TICKET_STATUSES),
+        "guardrail_notice": "Support chatbot is restricted strictly to BriefReady technical problems and raising support tickets.",
+    }
+
+
+@app.post("/api/support/chat")
+async def support_chat(body: SupportChatBody, request: Request, response: Response) -> dict[str, Any]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    try:
+        clean_msg = validate_support_chat_message(body.message)
+    except GuardrailError as exc:
+        write_audit(user["id"], user["email"], f"support.{exc.code}", (body.message or "")[:120])
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+
+    req_type = body.ticket_type.strip() if body.ticket_type and body.ticket_type.strip() in TICKET_TYPE_MAP else None
+    cfg = get_config()
+    chat_res = await generate_support_chat_reply(
+        message=clean_msg,
+        requested_type=req_type,
+        api_key=effective_api_key(cfg),
+        model=cfg["gemini"]["model"],
+    )
+
+    created_ticket: dict[str, Any] | None = None
+    if body.auto_raise:
+        resolved_type = req_type or chat_res["suggested_type"]
+        prio = chat_res["suggested_priority"]
+        subj = (chat_res["suggested_subject"] or clean_msg[:80]).strip()[:140]
+        transcript = list(body.chat_transcript or [])[-30:]
+        transcript.append({"role": "user", "text": clean_msg, "at": utc_now_iso()})
+        transcript.append({"role": "assistant", "text": chat_res["reply"], "at": utc_now_iso()})
+        now = utc_now_iso()
+        tid = new_id()
+        with db_tx() as conn:
+            code, seq = allocate_user_ticket_code(conn, user["id"])
+            conn.execute(
+                """
+                INSERT INTO support_tickets (
+                    id, ticket_code, user_id, user_seq, ticket_type, priority, status,
+                    subject, description, chat_transcript_json, admin_response, resolved_by,
+                    created_at, updated_at, resolved_at
+                ) VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, '', NULL, ?, ?, NULL)
+                """,
+                (
+                    tid,
+                    code,
+                    user["id"],
+                    seq,
+                    resolved_type,
+                    prio,
+                    subj,
+                    clean_msg[:4000],
+                    json.dumps(transcript),
+                    now,
+                    now,
+                ),
+            )
+            row = conn.execute(
+                """
+                SELECT st.*, a.email AS user_email, a.name AS user_name
+                FROM support_tickets st
+                JOIN accounts a ON a.id = st.user_id
+                WHERE st.id = ?
+                """,
+                (tid,),
+            ).fetchone()
+        created_ticket = shape_ticket(row)
+        write_audit(user["id"], user["email"], "support.ticket_created", f"{code} ({resolved_type})")
+        response.status_code = 201
+
+    return {
+        "reply": chat_res["reply"],
+        "suggested_type": chat_res["suggested_type"],
+        "suggested_priority": chat_res["suggested_priority"],
+        "suggested_subject": chat_res["suggested_subject"],
+        "ticket": created_ticket,
+    }
+
+
+@app.get("/api/support/tickets")
+def list_user_tickets(request: Request) -> dict[str, Any]:
+    _sess, user = require_user(request)
+    with db_tx() as conn:
+        rows = conn.execute(
+            """
+            SELECT st.*, a.email AS user_email, a.name AS user_name
+            FROM support_tickets st
+            JOIN accounts a ON a.id = st.user_id
+            WHERE st.user_id = ?
+            ORDER BY st.created_at DESC
+            LIMIT 100
+            """,
+            (user["id"],),
+        ).fetchall()
+    return {"tickets": [shape_ticket(r) for r in rows]}
+
+
+@app.post("/api/support/tickets", status_code=201)
+def create_support_ticket(body: SupportTicketCreateBody, request: Request) -> dict[str, Any]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    combined = f"{body.subject} {body.description}".strip()
+    try:
+        validate_support_chat_message(combined)
+    except GuardrailError as exc:
+        write_audit(user["id"], user["email"], f"support.{exc.code}", combined[:120])
+        raise HTTPException(status_code=exc.status_code, detail=str(exc))
+
+    clean_desc = " ".join(body.description.split()).strip()[:4000]
+    if len(clean_desc) < 4:
+        raise HTTPException(status_code=400, detail="Describe the problem you faced before raising a ticket.")
+
+    if body.ticket_type and body.ticket_type not in TICKET_TYPE_MAP:
+        raise HTTPException(status_code=400, detail="Invalid problem ticket type selected.")
+    ticket_type = body.ticket_type or infer_ticket_type(combined)
+    type_meta = TICKET_TYPE_MAP[ticket_type]
+
+    clean_subj = " ".join(body.subject.split()).strip()[:140] or f"[{type_meta['label']}] {clean_desc[:72]}"
+    priority = body.priority if body.priority in TICKET_PRIORITIES else type_meta["default_priority"]
+    transcript = list(body.chat_transcript or [])[-40:]
+    now = utc_now_iso()
+    tid = new_id()
+
+    with db_tx() as conn:
+        code, seq = allocate_user_ticket_code(conn, user["id"])
+        conn.execute(
+            """
+            INSERT INTO support_tickets (
+                id, ticket_code, user_id, user_seq, ticket_type, priority, status,
+                subject, description, chat_transcript_json, admin_response, resolved_by,
+                created_at, updated_at, resolved_at
+            ) VALUES (?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, '', NULL, ?, ?, NULL)
+            """,
+            (
+                tid,
+                code,
+                user["id"],
+                seq,
+                ticket_type,
+                priority,
+                clean_subj,
+                clean_desc,
+                json.dumps(transcript),
+                now,
+                now,
+            ),
+        )
+        row = conn.execute(
+            """
+            SELECT st.*, a.email AS user_email, a.name AS user_name
+            FROM support_tickets st
+            JOIN accounts a ON a.id = st.user_id
+            WHERE st.id = ?
+            """,
+            (tid,),
+        ).fetchone()
+
+    write_audit(user["id"], user["email"], "support.ticket_created", f"{code} ({ticket_type})")
+    return {"ticket": shape_ticket(row)}
+
+
+@app.get("/api/admin/tickets")
+def admin_list_tickets(
+    request: Request,
+    status: str | None = Query(default=None),
+    ticket_type: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+) -> dict[str, Any]:
+    require_admin(request)
+    clauses: list[str] = []
+    params: list[Any] = []
+    if status and status in TICKET_STATUSES:
+        clauses.append("st.status = ?")
+        params.append(status)
+    if ticket_type and ticket_type in TICKET_TYPE_MAP:
+        clauses.append("st.ticket_type = ?")
+        params.append(ticket_type)
+    if q and q.strip():
+        like = f"%{q.strip()}%"
+        clauses.append("(st.ticket_code LIKE ? OR st.subject LIKE ? OR st.description LIKE ? OR a.email LIKE ? OR a.name LIKE ?)")
+        params.extend([like, like, like, like, like])
+
+    where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
+    with db_tx() as conn:
+        rows = conn.execute(
+            f"""
+            SELECT st.*, a.email AS user_email, a.name AS user_name
+            FROM support_tickets st
+            JOIN accounts a ON a.id = st.user_id
+            {where}
+            ORDER BY CASE st.status WHEN 'open' THEN 0 WHEN 'in_progress' THEN 1 WHEN 'resolved' THEN 2 ELSE 3 END,
+                     st.updated_at DESC
+            LIMIT 200
+            """,
+            params,
+        ).fetchall()
+        counts_rows = conn.execute("SELECT status, COUNT(*) AS cnt FROM support_tickets GROUP BY status").fetchall()
+    counts = {s: 0 for s in TICKET_STATUSES}
+    for cr in counts_rows:
+        if cr["status"] in counts:
+            counts[cr["status"]] = int(cr["cnt"])
+    return {"tickets": [shape_ticket(r) for r in rows], "counts": counts, "ticket_types": TICKET_TYPES}
+
+
+@app.put("/api/admin/tickets")
+def admin_update_ticket(body: AdminTicketUpdateBody, request: Request) -> dict[str, Any]:
+    sess, actor = require_admin(request)
+    assert_csrf(request, sess)
+    if not body.id:
+        raise HTTPException(status_code=400, detail="Ticket id is required.")
+    if body.status is not None and body.status not in TICKET_STATUSES:
+        raise HTTPException(status_code=400, detail="Status must be open, in_progress, resolved, or closed.")
+    if body.priority is not None and body.priority not in TICKET_PRIORITIES:
+        raise HTTPException(status_code=400, detail="Priority must be low, medium, high, or critical.")
+
+    now = utc_now_iso()
+    with db_tx() as conn:
+        existing = conn.execute("SELECT * FROM support_tickets WHERE id = ?", (body.id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Ticket not found.")
+        ex = dict(existing)
+
+        next_status = body.status if body.status is not None else ex["status"]
+        next_prio = body.priority if body.priority is not None else ex["priority"]
+        next_resp = (
+            " ".join(body.admin_response.split()).strip()[:4000]
+            if body.admin_response is not None
+            else str(ex.get("admin_response") or "")
+        )
+        if next_status in ("resolved", "closed") and not next_resp:
+            raise HTTPException(
+                status_code=400,
+                detail="Enter a developer resolution note before marking the ticket resolved or closed.",
+            )
+
+        resolved_by = actor["email"] if next_status in ("resolved", "closed") else ex.get("resolved_by")
+        resolved_at = now if next_status in ("resolved", "closed") else (None if next_status in ("open", "in_progress") else ex.get("resolved_at"))
+
+        conn.execute(
+            """
+            UPDATE support_tickets
+            SET status = ?, priority = ?, admin_response = ?, resolved_by = ?, updated_at = ?, resolved_at = ?
+            WHERE id = ?
+            """,
+            (next_status, next_prio, next_resp, resolved_by, now, resolved_at, body.id),
+        )
+        row = conn.execute(
+            """
+            SELECT st.*, a.email AS user_email, a.name AS user_name
+            FROM support_tickets st
+            JOIN accounts a ON a.id = st.user_id
+            WHERE st.id = ?
+            """,
+            (body.id,),
+        ).fetchone()
+
+    shaped = shape_ticket(row)
+    write_audit(actor["id"], actor["email"], "admin.ticket_updated", f"{shaped['ticket_code']} -> {next_status}")
+    return {"ticket": shaped}
 
 
 # --------------------------------------------------------------------------- built SPA serving (single-command run)

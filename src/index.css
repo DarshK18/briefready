@@ -2148,3 +2148,200 @@ body.panel-resizing {
   color: #fff;
 }
 
+/* ------------------------------------------------- help chatbot & admin tickets */
+
+.help-dock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.help-fab {
+  border: 1px solid var(--border-strong);
+  padding: 8px 14px;
+  font-weight: 700;
+}
+
+.help-drawer {
+  width: min(440px, calc(100vw - 24px));
+  height: min(580px, calc(100vh - 96px));
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.help-head {
+  background: var(--bar);
+  color: var(--bar-ink);
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.help-title {
+  font-size: 12px;
+  font-weight: 700;
+  margin-right: 8px;
+}
+
+.help-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+
+.help-body {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-height: 0;
+}
+
+.help-type-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.help-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.help-messages {
+  flex: 1;
+  min-height: 150px;
+  overflow: auto;
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-msg {
+  padding: 6px 8px;
+  border: 1px solid var(--hair);
+  font-size: 12.5px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.help-msg-user {
+  border-left: 3px solid var(--accent);
+  background: var(--panel);
+}
+
+.help-msg-assistant {
+  border-left: 3px solid var(--confirmed);
+  background: var(--panel);
+}
+
+.help-msg-guardrail {
+  border-left: 3px solid var(--missing);
+  background: var(--missing-soft);
+}
+
+.help-msg-system {
+  border-left: 3px solid var(--hair);
+  background: var(--surface);
+}
+
+.help-msg-role {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+
+.help-input {
+  width: 100%;
+  min-height: 64px;
+  max-height: 140px;
+  resize: vertical;
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 6px 8px;
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.help-tickets-list {
+  overflow: auto;
+}
+
+.help-ticket-card {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  padding: 8px;
+}
+
+.help-resolution {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--confirmed);
+  background: var(--confirmed-soft);
+  font-size: 12.5px;
+}
+
+.ticket-admin-split {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.3fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.ticket-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 620px;
+  overflow: auto;
+}
+
+.ticket-list-row {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  padding: 8px;
+  cursor: pointer;
+}
+
+.ticket-list-row:hover {
+  border-color: var(--ink);
+}
+
+.ticket-row-active {
+  border-color: var(--accent);
+  border-left: 3px solid var(--accent);
+}
+
+.ticket-detail-col {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  padding: 12px;
+}
+
+@media (max-width: 820px) {
+  .ticket-admin-split {
+    grid-template-columns: 1fr;
+  }
+}
+
