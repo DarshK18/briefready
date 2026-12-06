@@ -220,9 +220,10 @@ def test_eval_set_has_30_valid_requests():
 
 
 def test_missing_baseline_gaps_flags_omitted_core_decisions_and_skips_settled_ones():
-    vague_msg = "Hi, we need a modern website for our bakery quickly."
+    vague_msg = "Hi, we need a modern platform for our business quickly."
     gaps = detect_missing_baseline_gaps(vague_msg, [], SEED_DIMENSIONS)
     decisions = " ".join(f"{g['statement']} {g['unsettled_decision']}" for g in gaps).lower()
+    dims_flagged = {g["dimension"] for g in gaps}
     assert all(g["status"] == "MISSING" and g["quote"] is None for g in gaps)
     assert "deadline" in decisions or "launch date" in decisions
     assert "pages" in decisions
@@ -231,9 +232,16 @@ def test_missing_baseline_gaps_flags_omitted_core_decisions_and_skips_settled_on
     assert "budget" in decisions
     assert "hosting" in decisions
     assert "definition of done" in decisions
+    assert "Target Audience & Scale" in dims_flagged
+    assert "Core Features & Functionality" in dims_flagged
+
+    # In-app pricing (e.g. orders under INR 1,000) must NOT falsely settle project budget
+    in_app_msg = "Build an ecommerce site. Cash on delivery for orders under INR 1,000."
+    in_app_gaps = detect_missing_baseline_gaps(in_app_msg, [], SEED_DIMENSIONS)
+    assert any("budget" in g["statement"].lower() for g in in_app_gaps)
 
     settled_msg = (
-        "Need 5 pages website: Home, Menu, About, Contact, Gallery. "
+        "Need 5 pages website: Home, Menu, About, Contact, Gallery for 500 local customers in English. "
         "Target launch 30 June 2026. Budget is $4,000. "
         "I will provide all photos and write the text content. "
         "Payments by UPI and card. Host on AWS Mumbai. 2 revisions with UAT sign-off."
