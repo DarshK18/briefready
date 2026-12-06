@@ -537,7 +537,7 @@ async def run_analysis(
     glossary_sig = sha256_hex(json.dumps(glossary, sort_keys=True))
 
     request_sha256 = sha256_hex(analyzed_text)
-    cache_hash = sha256_hex(f"r5\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
+    cache_hash = sha256_hex(f"r6\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
 
     # Verify or resolve project ownership
     project_row: dict[str, Any] | None = None

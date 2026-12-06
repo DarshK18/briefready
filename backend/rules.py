@@ -266,22 +266,29 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
 
 
 def _has_settled_deadline(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
+    """Return True only when a concrete calendar launch date (with year) is specified."""
     for match in DATE_RE.finditer(raw_text):
         line_txt = _line_at(raw_text, match.start())
         if HEADER_DATE_LINE_RE.match(line_txt):
             continue
+        if re.search(
+            r"\b(?:support|warranty|credit|trial|catalog(?:ue)?|photos?|bios?|shared?\s+by|provide)\b",
+            line_txt,
+            re.I,
+        ) and not re.search(r"\b(?:go[- ]live|launch\s+date|launch\s+on|deadline)\b", line_txt, re.I):
+            continue
         val = match.group(0)
-        if re.search(r"\b\d{4}\b|\b\d+\s+(?:days?|weeks?|months?)\b", val, re.I):
-            if re.search(r"\b(?:support|warranty|credit|trial)\b", line_txt, re.I) and not re.search(
-                r"\b(?:go[- ]live|launch|deadline|deliver|complete)\b", line_txt, re.I
-            ):
-                continue
+        if re.search(r"\b\d{4}\b", val):
             return True
-    if re.search(r"\b(?:q[1-4]\s*20\d{2}|20\d{2}-\d{2}-\d{2})\b", lower_text):
+    if re.search(
+        r"\b(?:q[1-4]\s*20\d{2}|20\d{2}-\d{2}-\d{2}|"
+        r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+20\d{2})\b",
+        lower_text,
+    ):
         return True
     return bool(
         re.search(r"\b(?:deadline|launch|go[- ]live|due)\b", confirmed_blob)
-        and re.search(r"\b(?:\d{4}|\d+\s+(?:days?|weeks?|months?))\b", confirmed_blob)
+        and re.search(r"\b20\d{2}\b", confirmed_blob)
     )
 
 
@@ -293,7 +300,8 @@ def _has_settled_budget(lower_text: str, confirmed_blob: str, raw_text: str) -> 
 
 def _has_settled_pages(lower_text: str, confirmed_blob: str) -> bool:
     if re.search(
-        r"\b(?:\d+\s+(?:pages?|screens?|views?|tabs?|sections?)|pages?\s*:|screens?\s*:|single[- ]page|one[- ]page|landing\s+page)\b",
+        r"\b(?:\d+\s+(?:pages?|screens?|views?|tabs?|sections?)|single[- ]page|one[- ]page|landing\s+page)\b"
+        r"|\b(?:pages?|screens?)\s*:",
         lower_text,
     ):
         return True
