@@ -1,178 +1,178 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 990" width="1320" height="990" role="img" aria-label="BriefReady 3D Isometric System Architecture Diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 1000" width="1320" height="1000" role="img" aria-label="BriefReady 3D Isometric System Architecture">
   <defs>
     <linearGradient id="archBg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#101012"/>
-      <stop offset="100%" stop-color="#17171b"/>
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="100%" stop-color="#0b1120"/>
     </linearGradient>
     <pattern id="archGrid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1f1f24" stroke-width="1"/>
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#162033" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect width="1320" height="990" fill="url(#archBg)"/>
-  <rect width="1320" height="990" fill="url(#archGrid)"/>
-  <rect x="1" y="1" width="1318" height="988" fill="none" stroke="#333338" stroke-width="2"/>
-  <rect x="0" y="0" width="1320" height="64" fill="#0d0d0f"/>
-  <line x1="0" y1="64" x2="1320" y2="64" stroke="#2f2f35" stroke-width="1.5"/>
+  <rect width="1320" height="1000" fill="url(#archBg)"/>
+  <rect width="1320" height="1000" fill="url(#archGrid)"/>
+  <rect x="1" y="1" width="1318" height="998" fill="none" stroke="#334155" stroke-width="2"/>
+  <rect x="0" y="0" width="1320" height="64" fill="#070b14"/>
+  <line x1="0" y1="64" x2="1320" y2="64" stroke="#334155" stroke-width="1.5"/>
   <text x="36" y="34" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="22" font-weight="800">BriefReady · 3D Isometric System Architecture</text>
-  <text x="36" y="53" fill="#9a9aa4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">4-Tier Stacked Execution Model: Browser UI -> FastAPI &amp; Guardrails -> Hybrid AI Engine -> SQLite, Qdrant &amp; Outreach</text>
-  <rect x="975" y="16" width="312" height="34" fill="#18181b" stroke="#383838"/>
-  <rect x="990" y="28" width="10" height="10" fill="#f386a1"/>
-  <text x="1006" y="37" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">UI / AI Pass</text>
+  <text x="36" y="53" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">4-Tier Blue Architecture: React UI + Issue Bot -> FastAPI + Guardrails -> Hybrid AI Engine -> SQLite, Qdrant &amp; Outreach</text>
+  <rect x="975" y="16" width="312" height="34" fill="#111827" stroke="#334155"/>
+  <rect x="990" y="28" width="10" height="10" fill="#3b82f6"/>
+  <text x="1006" y="37" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">UI / AI Core</text>
   <rect x="1095" y="28" width="10" height="10" fill="#03aa5c"/>
-  <text x="1111" y="37" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Verified</text>
-  <rect x="1182" y="28" width="10" height="10" fill="#60a5fa"/>
-  <text x="1198" y="37" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Vectors/DB</text>
-<polygon points="480.0,835.0 660.0,901.0 660.0,917.0 480.0,851.0" fill="#13171e" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,901.0 840.0,835.0 840.0,851.0 660.0,917.0" fill="#0e1117" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,769.0 840.0,835.0 660.0,901.0 480.0,835.0" fill="#1b2029" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
+  <text x="1111" y="37" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Verified</text>
+  <rect x="1182" y="28" width="10" height="10" fill="#eab308"/>
+  <text x="1198" y="37" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Rules / Bot</text>
+<polygon points="480.0,835.0 660.0,901.0 660.0,917.0 480.0,851.0" fill="#0e172a" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,901.0 840.0,835.0 840.0,851.0 660.0,917.0" fill="#09101d" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,769.0 840.0,835.0 660.0,901.0 480.0,835.0" fill="#142038" stroke="#3b82f6" stroke-width="1.5" stroke-linejoin="round"/>
 <path d="M 626.0,758.7 L 626.0,802.7 A 32.2,17.4 0 0 0 690.4000000000001,802.7 L 690.4000000000001,758.7 A 32.2,17.4 0 0 1 626.0,758.7 Z" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.3"/>
 <ellipse cx="658.2" cy="758.7" rx="32.2" ry="17.4" fill="#2563eb" stroke="#93c5fd" stroke-width="1.3"/>
 <ellipse cx="658.2" cy="758.7" rx="18.7" ry="10.1" fill="none" stroke="#93c5fd" stroke-opacity="0.55" stroke-width="1"/>
 <path d="M 539.5999999999999,790.3 L 539.5999999999999,834.3 A 32.2,17.4 0 0 0 604.0,834.3 L 604.0,790.3 A 32.2,17.4 0 0 1 539.5999999999999,790.3 Z" fill="#0369a1" stroke="#7dd3fc" stroke-width="1.3"/>
-<ellipse cx="571.8" cy="790.3" rx="32.2" ry="17.4" fill="#0ea5e9" stroke="#7dd3fc" stroke-width="1.3"/>
+<ellipse cx="571.8" cy="790.3" rx="32.2" ry="17.4" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.3"/>
 <ellipse cx="571.8" cy="790.3" rx="18.7" ry="10.1" fill="none" stroke="#7dd3fc" stroke-opacity="0.55" stroke-width="1"/>
 <polygon points="616.8,822.1 676.2,843.9 676.2,881.9 616.8,860.1" fill="#064e3b" stroke="#34d399" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="676.2,843.9 787.8,802.9 787.8,840.9 676.2,881.9" fill="#04392c" stroke="#34d399" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="728.4,781.2 787.8,802.9 676.2,843.9 616.8,822.1" fill="#065f46" stroke="#34d399" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="658.2" y="760.7" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">SQLite</text>
-<text x="571.8" y="792.3" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Qdrant</text>
+<text x="658.2" y="760.7" text-anchor="middle" fill="#fff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">SQLite</text>
+<text x="571.8" y="792.3" text-anchor="middle" fill="#fff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Qdrant</text>
 <text x="702.3" y="814.5" text-anchor="middle" fill="#a7f3d0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">SHA-256 Gate</text>
 <line x1="658.2" y1="588.7" x2="658.2" y2="752.7" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
 <line x1="571.8" y1="620.3" x2="571.8" y2="784.3" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
 <line x1="702.3" y1="636.5" x2="702.3" y2="800.5" stroke="#03aa5c" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
-<polygon points="480.0,605.0 660.0,671.0 660.0,687.0 480.0,621.0" fill="#1a1217" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,671.0 840.0,605.0 840.0,621.0 660.0,687.0" fill="#140d11" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,539.0 840.0,605.0 660.0,671.0 480.0,605.0" fill="#241920" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="593.4,537.3 661.8,562.4 661.8,600.4 593.4,575.3" fill="#242016" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="661.8,562.4 728.4,538.0 728.4,576.0 661.8,600.4" fill="#1a170f" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="660.0,512.9 728.4,538.0 661.8,562.4 593.4,537.3" fill="#2f2a1d" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="512.4,567.0 580.8,592.1 580.8,630.1 512.4,605.0" fill="#18202c" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="580.8,592.1 647.4,567.7 647.4,605.7 580.8,630.1" fill="#111822" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="579.0,542.6 647.4,567.7 580.8,592.1 512.4,567.0" fill="#1f2937" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="672.6,560.3 741.0,585.4 741.0,629.4 672.6,604.3" fill="#6b1939" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="741.0,585.4 807.6,561.0 807.6,605.0 741.0,629.4" fill="#501129" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="739.2,535.9 807.6,561.0 741.0,585.4 672.6,560.3" fill="#832148" stroke="#f386a1" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="480.0,605.0 660.0,671.0 660.0,687.0 480.0,621.0" fill="#101b30" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,671.0 840.0,605.0 840.0,621.0 660.0,687.0" fill="#0b1323" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,539.0 840.0,605.0 660.0,671.0 480.0,605.0" fill="#15233d" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="593.4,537.3 661.8,562.4 661.8,600.4 593.4,575.3" fill="#211e10" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="661.8,562.4 728.4,538.0 728.4,576.0 661.8,600.4" fill="#17140b" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="660.0,512.9 728.4,538.0 661.8,562.4 593.4,537.3" fill="#2c2817" stroke="#eab308" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="512.4,567.0 580.8,592.1 580.8,630.1 512.4,605.0" fill="#172030" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="580.8,592.1 647.4,567.7 647.4,605.7 580.8,630.1" fill="#0f172a" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="579.0,542.6 647.4,567.7 580.8,592.1 512.4,567.0" fill="#1e293b" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="672.6,560.3 741.0,585.4 741.0,629.4 672.6,604.3" fill="#1e40af" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="741.0,585.4 807.6,561.0 807.6,605.0 741.0,629.4" fill="#172554" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="739.2,535.9 807.6,561.0 741.0,585.4 672.6,560.3" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="591.6,594.0 660.0,619.1 660.0,659.1 591.6,634.0" fill="#064e3b" stroke="#03aa5c" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="660.0,619.1 726.6,594.7 726.6,634.7 660.0,659.1" fill="#05392c" stroke="#03aa5c" stroke-width="1.5" stroke-linejoin="round"/>
 <polygon points="658.2,569.6 726.6,594.7 660.0,619.1 591.6,594.0" fill="#065f46" stroke="#03aa5c" stroke-width="1.5" stroke-linejoin="round"/>
 <text x="660.9" y="539.6" text-anchor="middle" fill="#fde047" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">rules.py</text>
 <text x="579.9" y="569.3" text-anchor="middle" fill="#93c5fd" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">MiniLM</text>
-<text x="740.1" y="562.7" text-anchor="middle" fill="#fbcfe8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Gemini 2x</text>
+<text x="740.1" y="562.7" text-anchor="middle" fill="#dbeafe" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Gemini 2x</text>
 <text x="659.1" y="596.4" text-anchor="middle" fill="#6ee7b7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Verifier</text>
 <line x1="660.9" y1="376.6" x2="660.9" y2="525.6" stroke="#eab308" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
-<line x1="740.1" y1="405.7" x2="740.1" y2="554.7" stroke="#f386a1" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
+<line x1="740.1" y1="405.7" x2="740.1" y2="554.7" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
 <line x1="659.1" y1="435.4" x2="659.1" y2="584.4" stroke="#03aa5c" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
-<polygon points="480.0,390.0 660.0,456.0 660.0,472.0 480.0,406.0" fill="#16171b" stroke="#71717a" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,456.0 840.0,390.0 840.0,406.0 660.0,472.0" fill="#101114" stroke="#71717a" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,324.0 840.0,390.0 660.0,456.0 480.0,390.0" fill="#1e1f24" stroke="#71717a" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="516.0,352.7 584.4,377.8 584.4,413.8 516.0,388.7" fill="#1f1f23" stroke="#a1a1aa" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="584.4,377.8 724.8,326.3 724.8,362.3 584.4,413.8" fill="#18181b" stroke="#a1a1aa" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="656.4,301.2 724.8,326.3 584.4,377.8 516.0,352.7" fill="#27272a" stroke="#a1a1aa" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="480.0,390.0 660.0,456.0 660.0,472.0 480.0,406.0" fill="#131a28" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,456.0 840.0,390.0 840.0,406.0 660.0,472.0" fill="#0d121d" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,324.0 840.0,390.0 660.0,456.0 480.0,390.0" fill="#1a2334" stroke="#64748b" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="516.0,352.7 584.4,377.8 584.4,413.8 516.0,388.7" fill="#162032" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="584.4,377.8 724.8,326.3 724.8,362.3 584.4,413.8" fill="#0f172a" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="656.4,301.2 724.8,326.3 584.4,377.8 516.0,352.7" fill="#1e293b" stroke="#94a3b8" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="595.2,377.7 663.6,402.8 663.6,442.8 595.2,417.7" fill="#3b141a" stroke="#f87171" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="663.6,402.8 804.0,351.3 804.0,391.3 663.6,442.8" fill="#2b0d12" stroke="#f87171" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="735.6,326.2 804.0,351.3 663.6,402.8 595.2,377.7" fill="#4c1d24" stroke="#f87171" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="620.4" y="341.5" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">FastAPI :8000</text>
-<text x="699.6" y="366.5" text-anchor="middle" fill="#fecaca" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Guardrails &amp; PII</text>
-<line x1="620.4" y1="181.5" x2="620.4" y2="331.5" stroke="#e4e4e7" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
-<line x1="699.6" y1="210.5" x2="699.6" y2="360.5" stroke="#f386a1" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
-<polygon points="480.0,180.0 660.0,246.0 660.0,262.0 480.0,196.0" fill="#17171a" stroke="#e4e4e7" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,246.0 840.0,180.0 840.0,196.0 660.0,262.0" fill="#111113" stroke="#e4e4e7" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="660.0,114.0 840.0,180.0 660.0,246.0 480.0,180.0" fill="#202024" stroke="#e4e4e7" stroke-width="1.5" stroke-linejoin="round"/>
-<polygon points="624.0,111.1 771.6,165.2 771.6,193.2 624.0,139.1" fill="#202026" stroke="#a1a1aa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="771.6,165.2 807.6,152.0 807.6,180.0 771.6,193.2" fill="#16161b" stroke="#a1a1aa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="660.0,97.9 807.6,152.0 771.6,165.2 624.0,111.1" fill="#2b2b31" stroke="#a1a1aa" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="512.4,140.0 555.6,155.8 555.6,195.8 512.4,180.0" fill="#1e1e24" stroke="#d4d4d8" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="555.6,155.8 656.4,118.9 656.4,158.9 555.6,195.8" fill="#15151a" stroke="#d4d4d8" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="613.2,103.0 656.4,118.9 555.6,155.8 512.4,140.0" fill="#27272e" stroke="#d4d4d8" stroke-width="1.3" stroke-linejoin="round"/>
-<polygon points="564.6,159.1 607.8,175.0 607.8,215.0 564.6,199.1" fill="#6b1939" stroke="#f386a1" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="607.8,175.0 708.6,138.0 708.6,178.0 607.8,215.0" fill="#501129" stroke="#f386a1" stroke-width="1.4" stroke-linejoin="round"/>
-<polygon points="665.4,122.2 708.6,138.0 607.8,175.0 564.6,159.1" fill="#832148" stroke="#f386a1" stroke-width="1.4" stroke-linejoin="round"/>
+<text x="620.4" y="341.5" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">FastAPI :8000</text>
+<text x="699.6" y="366.5" text-anchor="middle" fill="#fecaca" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Guardrails &amp; Support</text>
+<line x1="620.4" y1="181.5" x2="620.4" y2="331.5" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
+<line x1="699.6" y1="210.5" x2="699.6" y2="360.5" stroke="#60a5fa" stroke-width="2" stroke-dasharray="5 4" opacity="0.85"/>
+<polygon points="480.0,180.0 660.0,246.0 660.0,262.0 480.0,196.0" fill="#111b30" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,246.0 840.0,180.0 840.0,196.0 660.0,262.0" fill="#0b1322" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="660.0,114.0 840.0,180.0 660.0,246.0 480.0,180.0" fill="#172540" stroke="#60a5fa" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="624.0,111.1 771.6,165.2 771.6,193.2 624.0,139.1" fill="#172554" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="771.6,165.2 807.6,152.0 807.6,180.0 771.6,193.2" fill="#0f172a" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="660.0,97.9 807.6,152.0 771.6,165.2 624.0,111.1" fill="#1e3a8a" stroke="#60a5fa" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="512.4,140.0 555.6,155.8 555.6,195.8 512.4,180.0" fill="#162032" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="555.6,155.8 656.4,118.9 656.4,158.9 555.6,195.8" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="613.2,103.0 656.4,118.9 555.6,155.8 512.4,140.0" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.3" stroke-linejoin="round"/>
+<polygon points="564.6,159.1 607.8,175.0 607.8,215.0 564.6,199.1" fill="#1e40af" stroke="#60a5fa" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="607.8,175.0 708.6,138.0 708.6,178.0 607.8,215.0" fill="#172554" stroke="#60a5fa" stroke-width="1.4" stroke-linejoin="round"/>
+<polygon points="665.4,122.2 708.6,138.0 607.8,175.0 564.6,159.1" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="616.8,178.3 660.0,194.1 660.0,234.1 616.8,218.3" fill="#064e3b" stroke="#03aa5c" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="660.0,194.1 760.8,157.2 760.8,197.2 660.0,234.1" fill="#04392c" stroke="#03aa5c" stroke-width="1.4" stroke-linejoin="round"/>
 <polygon points="717.6,141.3 760.8,157.2 660.0,194.1 616.8,178.3" fill="#065f46" stroke="#03aa5c" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="715.8" y="133.5" text-anchor="middle" fill="#f4f4f5" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">React 19 + Vite (:5173)</text>
-<text x="584.4" y="131.4" text-anchor="middle" fill="#e4e4e7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane A</text>
-<text x="636.6" y="150.6" text-anchor="middle" fill="#fbcfe8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane B</text>
-<text x="688.8" y="169.7" text-anchor="middle" fill="#6ee7b7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane C</text>
-<path d="M 380,159.0 L 469.6,159.0 L 469.6,144.8 L 559.2,144.8" fill="none" stroke="#f386a1" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
-<circle cx="559.2" cy="144.8" r="4" fill="#f386a1"/>
-<rect x="36" y="98" width="344" height="122" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
-<rect x="36" y="98" width="4" height="122" fill="#f386a1"/>
-<text x="50" y="118" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 1 · PRESENTATION UI (src/)</text>
-<text x="50" y="138" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">React 19 · TypeScript · Vite (:5173)</text>
-<text x="50" y="156" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pane A: Request intake + AnnotatedMessage</text>
-<text x="50" y="172" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pane B: Confirmed / Unclear / Missing triage</text>
-<text x="50" y="188" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pane C: Editable brief, questions + Outreach</text>
-<text x="50" y="204" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Dark/Light themes + Guest / User / Admin UI</text>
+<text x="715.8" y="133.5" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">React 19 UI + HelpBot (:5173)</text>
+<text x="584.4" y="131.4" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane A</text>
+<text x="636.6" y="150.6" text-anchor="middle" fill="#dbeafe" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane B</text>
+<text x="688.8" y="169.7" text-anchor="middle" fill="#a7f3d0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Pane C</text>
+<path d="M 380,159.0 L 469.6,159.0 L 469.6,144.8 L 559.2,144.8" fill="none" stroke="#3b82f6" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
+<circle cx="559.2" cy="144.8" r="4" fill="#3b82f6"/>
+<rect x="36" y="98" width="344" height="122" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+<rect x="36" y="98" width="4" height="122" fill="#3b82f6"/>
+<text x="50" y="118" fill="#3b82f6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 1 · PRESENTATION UI (src/)</text>
+<text x="50" y="138" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">React 19 · TypeScript · Blue UI</text>
+<text x="50" y="156" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pane A/B/C split workspace + AnnotatedMessage</text>
+<text x="50" y="172" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">OutreachPanel (detailed Email/WhatsApp/Slack)</text>
+<text x="50" y="188" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">HelpDeskChat drawer (typed problem tickets)</text>
+<text x="50" y="204" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Admin Console (/admin/* incl. /admin/tickets)</text>
 <path d="M 940,159.0 L 832.4,159.0 L 832.4,192.4 L 724.8,192.4" fill="none" stroke="#03aa5c" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
 <circle cx="724.8" cy="192.4" r="4" fill="#03aa5c"/>
-<rect x="940" y="98" width="344" height="122" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
+<rect x="940" y="98" width="344" height="122" fill="#111827" stroke="#334155" stroke-width="1.3"/>
 <rect x="940" y="98" width="4" height="122" fill="#03aa5c"/>
-<text x="954" y="118" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">CLIENT FLOW · INTERACTION</text>
-<text x="954" y="138" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Zero-Wall Workspace + Review</text>
-<text x="954" y="156" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Guest auto-session at / and /app</text>
-<text x="954" y="172" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Search across projects, quotes &amp; brief</text>
-<text x="954" y="188" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Click Confirm pill or Edit/Override reasons</text>
-<text x="954" y="204" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Download .json or copy Markdown brief</text>
-<path d="M 380,379.0 L 474.1,379.0 L 474.1,353.5 L 568.2,353.5" fill="none" stroke="#e4e4e7" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
-<circle cx="568.2" cy="353.5" r="4" fill="#e4e4e7"/>
-<rect x="36" y="318" width="344" height="122" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
-<rect x="36" y="318" width="4" height="122" fill="#e4e4e7"/>
-<text x="50" y="338" fill="#e4e4e7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 2 · API &amp; SECURITY (main.py)</text>
-<text x="50" y="358" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">FastAPI + Security + Rate Limits (:8000)</text>
-<text x="50" y="376" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">HttpOnly SameSite=Lax cookie + CSRF header</text>
-<text x="50" y="392" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Per-user_id tenant isolation on all queries</text>
-<text x="50" y="408" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Admin console (/admin/*) + config versions</text>
-<text x="50" y="424" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">In-process SPA static serving from dist/</text>
+<text x="954" y="118" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">CLIENT &amp; DEV INTERACTION</text>
+<text x="954" y="138" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Zero-Wall Workspace + Support</text>
+<text x="954" y="156" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Guest auto-session at / and /app</text>
+<text x="954" y="172" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Blue/Light theme toggle + Search bar</text>
+<text x="954" y="188" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Confirm toggles &amp; Edit/Override reasons</text>
+<text x="954" y="204" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Unique per-user ticket tracking (TKT-...)</text>
+<path d="M 380,379.0 L 474.1,379.0 L 474.1,353.5 L 568.2,353.5" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
+<circle cx="568.2" cy="353.5" r="4" fill="#94a3b8"/>
+<rect x="36" y="318" width="344" height="122" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+<rect x="36" y="318" width="4" height="122" fill="#94a3b8"/>
+<text x="50" y="338" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 2 · API &amp; SECURITY (main.py)</text>
+<text x="50" y="358" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">FastAPI + Support &amp; Admin (:8000)</text>
+<text x="50" y="376" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">HttpOnly cookie auth + CSRF + rate limits</text>
+<text x="50" y="392" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Per-user_id isolation across projects/tickets</text>
+<text x="50" y="408" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Admin ticket resolution API (PUT /admin/tickets)</text>
+<text x="50" y="424" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Serves compiled dist/ SPA with Python runtime</text>
 <path d="M 940,379.0 L 836.9,379.0 L 836.9,399.1 L 733.8,399.1" fill="none" stroke="#f87171" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
 <circle cx="733.8" cy="399.1" r="4" fill="#f87171"/>
-<rect x="940" y="318" width="344" height="122" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
+<rect x="940" y="318" width="344" height="122" fill="#111827" stroke="#334155" stroke-width="1.3"/>
 <rect x="940" y="318" width="4" height="122" fill="#f87171"/>
-<text x="954" y="338" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">SAFETY GATE (guardrails.py)</text>
-<text x="954" y="358" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Pre-LLM Filter &amp; Reversible Redaction</text>
-<text x="954" y="376" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Rejects empty/1-word inputs &amp; &gt;20k char cap</text>
-<text x="954" y="392" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Prompt-injection scan logs &amp; blocks attacks</text>
-<text x="954" y="408" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Masks emails, phones, PAN, Aadhaar, cards</text>
-<text x="954" y="424" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Restores real tokens strictly post-analysis</text>
+<text x="954" y="338" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">SAFETY &amp; CHATBOT GUARDRAILS</text>
+<text x="954" y="358" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">guardrails.py + support_service.py</text>
+<text x="954" y="376" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">20k char cap + prompt-injection blocking</text>
+<text x="954" y="392" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Reversible PII masking before Gemini calls</text>
+<text x="954" y="408" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Support chat rejects off-topic / casual chat</text>
+<text x="954" y="424" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Per-user TKT-&lt;HASH6&gt;-&lt;SEQ&gt; allocation</text>
 <path d="M 380,600.0 L 471.9,600.0 L 471.9,570.2 L 563.7,570.2" fill="none" stroke="#eab308" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
 <circle cx="563.7" cy="570.2" r="4" fill="#eab308"/>
-<rect x="36" y="536" width="344" height="128" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
+<rect x="36" y="536" width="344" height="128" fill="#111827" stroke="#334155" stroke-width="1.3"/>
 <rect x="36" y="536" width="4" height="128" fill="#eab308"/>
 <text x="50" y="556" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 3 · TRACK 1 OFFLINE CORE</text>
-<text x="50" y="576" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Rules + Multilingual MiniLM-L12-v2</text>
-<text x="50" y="594" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">rules.py: Dates, budgets, links, Hinglish words</text>
-<text x="50" y="610" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">chat_import.py: WhatsApp/Slack parse &amp; conflicts</text>
-<text x="50" y="626" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">embeddings.py: MiniLM semantic glossary match</text>
-<text x="50" y="642" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Fallback mode: Rules run even with no API key</text>
-<path d="M 940,600.0 L 834.6,600.0 L 834.6,615.7 L 729.3,615.7" fill="none" stroke="#f386a1" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
-<circle cx="729.3" cy="615.7" r="4" fill="#f386a1"/>
-<rect x="940" y="536" width="344" height="128" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
-<rect x="940" y="536" width="4" height="128" fill="#f386a1"/>
-<text x="954" y="556" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 3 · TRACK 2 VERIFIED AI</text>
-<text x="954" y="576" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">2-Pass Gemini + Deterministic Guard</text>
-<text x="954" y="594" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pass 1: Stated items + MEANING FIRST check</text>
-<text x="954" y="610" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pass 2: Missing SRS/FRD gaps + P1/P2/P3 Qs</text>
-<text x="954" y="626" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">quotes.py: Verifies every quote char-for-char</text>
-<text x="954" y="642" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">_ensure_one_line_reason + Readiness score</text>
+<text x="50" y="576" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Rules + Multilingual MiniLM-L12-v2</text>
+<text x="50" y="594" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">rules.py: All 7 dimension gap checks + Hinglish</text>
+<text x="50" y="610" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">chat_import.py: WhatsApp/Slack parse &amp; conflicts</text>
+<text x="50" y="626" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">embeddings.py: MiniLM semantic glossary lookup</text>
+<text x="50" y="642" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Works seamlessly even without GEMINI_API_KEY</text>
+<path d="M 940,600.0 L 834.6,600.0 L 834.6,615.7 L 729.3,615.7" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
+<circle cx="729.3" cy="615.7" r="4" fill="#60a5fa"/>
+<rect x="940" y="536" width="344" height="128" fill="#111827" stroke="#334155" stroke-width="1.3"/>
+<rect x="940" y="536" width="4" height="128" fill="#60a5fa"/>
+<text x="954" y="556" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 3 · TRACK 2 VERIFIED AI</text>
+<text x="954" y="576" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">2-Pass Gemini + Deterministic Guard</text>
+<text x="954" y="594" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pass 1: Explicit items + MEANING FIRST reading</text>
+<text x="954" y="610" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Pass 2: Missing SRS/FRD gaps + P1/P2/P3 Qs</text>
+<text x="954" y="626" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">quotes.py: Verifies every quote char-for-char</text>
+<text x="954" y="642" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">_ensure_one_line_reason + Readiness score</text>
 <path d="M 380,824.0 L 489.4,824.0 L 489.4,792.6 L 598.8,792.6" fill="none" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
 <circle cx="598.8" cy="792.6" r="4" fill="#60a5fa"/>
-<rect x="36" y="760" width="344" height="128" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
+<rect x="36" y="760" width="344" height="128" fill="#111827" stroke="#334155" stroke-width="1.3"/>
 <rect x="36" y="760" width="4" height="128" fill="#60a5fa"/>
 <text x="50" y="780" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 4 · LOCAL STORAGE</text>
-<text x="50" y="800" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">SQLite + Disk Qdrant (Zero Cloud DB)</text>
-<text x="50" y="818" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">./data/briefready.db: Projects &amp; snapshots</text>
-<text x="50" y="834" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Immutable original_text + versioned drafts</text>
-<text x="50" y="850" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">review_logs + config_versions + audit_logs</text>
-<text x="50" y="866" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">./data/qdrant: lexicon &amp; snapshot vectors</text>
+<text x="50" y="800" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">SQLite + Disk Qdrant (Zero Cloud DB)</text>
+<text x="50" y="818" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">./data/briefready.db: Projects &amp; snapshots</text>
+<text x="50" y="834" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">support_tickets table with per-user sequences</text>
+<text x="50" y="850" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">review_logs + config_versions + audit_log</text>
+<text x="50" y="866" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">./data/qdrant: lexicon &amp; snapshot vectors</text>
 <path d="M 940,824.0 L 833.8,824.0 L 833.8,845.0 L 727.5,845.0" fill="none" stroke="#03aa5c" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.9"/>
 <circle cx="727.5" cy="845.0" r="4" fill="#03aa5c"/>
-<rect x="940" y="760" width="344" height="128" fill="#18181b" stroke="#383838" stroke-width="1.3"/>
+<rect x="940" y="760" width="344" height="128" fill="#111827" stroke="#334155" stroke-width="1.3"/>
 <rect x="940" y="760" width="4" height="128" fill="#03aa5c"/>
-<text x="954" y="780" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 4 · OUTREACH GATE</text>
-<text x="954" y="800" fill="#f4f4f5" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Exact-Text SHA-256 Approval Delivery</text>
-<text x="954" y="818" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">User explicitly approves exact message draft</text>
-<text x="954" y="834" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Server checks SHA-256 hash matches approved text</text>
-<text x="954" y="850" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Email (SMTP / mailto:), WhatsApp, Slack</text>
-<text x="954" y="866" fill="#a1a1aa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Full delivery audit logged in outreach table</text>
-<text x="660.0" y="972" text-anchor="middle" fill="#71717a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">BriefReady 2.0 · All tiers verified directly against repository modules and FastAPI routes</text>
+<text x="954" y="780" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TIER 4 · OUTREACH &amp; RESOLUTION</text>
+<text x="954" y="800" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Detailed SHA-256 Outreach &amp; Admin Fix</text>
+<text x="954" y="818" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">AI detailed drafts for Email, WhatsApp, Slack</text>
+<text x="954" y="834" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Server checks SHA-256 hash matches exact text</text>
+<text x="954" y="850" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Delete contacts &amp; outreach history records</text>
+<text x="954" y="866" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Admin/Dev solves tickets in /admin/tickets</text>
+<text x="660.0" y="982" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">BriefReady 2.0 (Blue UI Edition) · Verified directly against all backend modules and React components</text>
 </svg>
