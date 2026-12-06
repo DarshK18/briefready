@@ -293,7 +293,12 @@ def _has_settled_deadline(lower_text: str, confirmed_blob: str, raw_text: str) -
 
 
 def _has_settled_budget(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
-    if BUDGET_RE.search(raw_text) or BUDGET_RE.search(confirmed_blob):
+    for match in BUDGET_RE.finditer(raw_text):
+        s_start, s_end = _sentence_bounds(raw_text, match.start())
+        sent_quote = raw_text[s_start:s_end].strip()
+        if is_project_budget_quote(sent_quote, "", allow_untagged=True):
+            return True
+    if BUDGET_RE.search(confirmed_blob) and is_project_budget_quote(confirmed_blob, "Budget & Timeline"):
         return True
     return bool(re.search(r"(?:€|£|\$)\s*\d[\d,]*|\b\d[\d,]*\s*(?:eur|euros?|gbp|pounds?|k\s+(?:usd|inr|budget))\b", lower_text))
 
@@ -425,10 +430,11 @@ def detect_missing_baseline_gaps(
     # 3. Page / screen count & deliverables structure
     is_ui_project = bool(
         re.search(
-            r"\b(?:website|site|web\s*app|portal|store|shop|ecommerce|landing|portfolio|redesign|app|saas|dashboard)\b",
+            r"\b(?:website|web|site|web\s*app|portal|platform|system|software|application|store|shop|ecommerce|"
+            r"marketplace|catalog(?:ue)?|directory|landing|portfolio|redesign|app|mobile|android|ios|saas|dashboard|crm|erp|booking|ordering)\b",
             lower,
         )
-        or len(text.split()) <= 30
+        or len(text.split()) <= 50
     )
     if is_ui_project and not _has_settled_pages(lower, confirmed_blob):
         maybe_add(
@@ -557,6 +563,58 @@ def detect_missing_baseline_gaps(
             srs_section="Other",
             priority="P2",
             question_text="How many revision rounds, device/browser checks, and acceptance criteria mark launch completion?",
+        )
+
+    # 8. Target Audience, User Roles & Usage Scale
+    has_audience = bool(
+        re.search(
+            r"\b(?:target\s+audience|audience|end[- ]?users?|customers?|clients?|patients?|doctors?|dealers?|"
+            r"distributors?|students?|teachers?|employees?|staff|buyers?|sellers?|merchants?|b2b|b2c|"
+            r"\d+\s+(?:users?|customers?|dealers?|patients?|beds?|flats?|outlets?|branches?|stores?|employees?)|"
+            r"english|hindi|marathi|languages?|multilingual|traffic|concurrent)\b",
+            lower,
+        )
+        or any(i.get("dimension") == "Target Audience & Scale" for i in existing_items)
+    )
+    if not has_audience:
+        maybe_add(
+            tag="audience",
+            dimension="Target Audience & Scale",
+            missing_check_re=r"\b(?:target\s+audience|audience|user\s+roles?|end[- ]?users?|scale|traffic)\b",
+            statement="Target audience, user roles, languages, and expected traffic/scale are not stated",
+            unsettled="Target audience, roles & usage scale",
+            dev_note="User volume, roles, and language requirements drive UX, permissions, and infrastructure capacity.",
+            srs_section="Overall Description",
+            priority="P2",
+            question_text="Who are the target users/roles, what languages are needed, and what user volume or traffic do you expect?",
+        )
+
+    # 9. Core Features fallback when Core Features & Functionality has zero items and no explicit workflows/payments stated
+    has_core_feature = bool(
+        has_payment
+        or re.search(
+            r"\b(?:login|otp|sign[- ]?in|sign[- ]?up|auth|role|admin\s+panel|dashboard|cart|checkout|booking|"
+            r"appointment|order(?:ing)?|catalogue|catalog|search|filter|report|upload|download|chat|notification|"
+            r"sms|whatsapp|email\s+alert|integration|webhook|api|crm|erp|pos|inventory|analytics)\b",
+            lower,
+        )
+    )
+    core_covered = (
+        has_core_feature
+        or any(i.get("dimension") == "Core Features & Functionality" for i in existing_items)
+        or any(g.get("dimension") == "Core Features & Functionality" for g in gaps)
+    )
+    if not core_covered:
+        maybe_add(
+            tag="features",
+            dimension="Core Features & Functionality",
+            missing_check_re=r"\b(?:workflows?|features?|functional|login|authentication|admin\s+panel)\b",
+            statement="Core user workflows, login/access roles, and key interactive features are not stated",
+            unsettled="Core workflows, login roles & functional scope",
+            dev_note="Without explicit feature flows, login roles, and integrations, functional effort cannot be estimated accurately.",
+            srs_section="Functional",
+            priority="P1",
+            question_text="What core user workflows, login/admin roles, forms, or third-party integrations must be included?",
         )
 
     return gaps
