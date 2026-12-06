@@ -50,6 +50,7 @@ from .outreach_service import (
     approval_matches,
     build_email_link,
     build_whatsapp_link,
+    generate_requirements_outreach,
     hash_text,
     send_email_smtp,
     send_slack_message,
@@ -182,6 +183,13 @@ class OutreachBody(BaseModel):
     text: str = ""
     approval_id: str = ""
     snapshot: dict[str, Any] | None = None
+
+
+class OutreachDraftBody(BaseModel):
+    analysis_id: str = ""
+    contact_id: str = ""
+    channel: str = "email"
+    selected_questions: list[dict[str, Any]] | None = None
 
 
 class GlossaryBody(BaseModel):
@@ -1117,6 +1125,73 @@ async def outreach_action(body: OutreachBody, request: Request, response: Respon
         return {"link": link, "status": status_label, "detail": detail}
 
     raise HTTPException(status_code=400, detail="Unknown outreach action.")
+
+
+@app.post("/api/outreach/draft")
+async def generate_outreach_draft(body: OutreachDraftBody, request: Request) -> dict[str, Any]:
+    """Generate a tailored, editable outreach draft from the snapshot's analyzed requirements."""
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    if body.channel not in ("email", "whatsapp", "slack"):
+        raise HTTPException(status_code=400, detail="Channel must be email, whatsapp or slack.")
+    if not body.analysis_id:
+        raise HTTPException(status_code=400, detail="Analysis id is required.")
+
+    with db_tx() as conn:
+        snap = conn.execute(
+            "SELECT id, title, original_text, result_json, questions_json FROM snapshots WHERE id = ? AND user_id = ?",
+            (body.analysis_id, user["id"]),
+        ).fetchone()
+        if not snap:
+            raise HTTPException(status_code=404, detail="Analysis snapshot not found.")
+
+        contact_name = ""
+        if body.contact_id:
+            contact = conn.execute(
+                "SELECT name FROM contacts WHERE id = ? AND user_id = ?",
+                (body.contact_id, user["id"]),
+            ).fetchone()
+            if contact:
+                contact_name = str(contact["name"] or "")
+
+    result = json.loads(snap["result_json"]) if snap["result_json"] else {}
+    saved_questions = json.loads(snap["questions_json"]) if snap["questions_json"] else None
+    cfg = get_config()
+    drafted = await generate_requirements_outreach(
+        api_key=effective_api_key(cfg),
+        model=cfg["gemini"]["model"],
+        title=str(snap["title"] or "Client project"),
+        original_text=str(snap["original_text"] or ""),
+        channel=body.channel,
+        contact_name=contact_name,
+        items=list(result.get("items") or []),
+        questions=list(saved_questions if isinstance(saved_questions, list) else (result.get("questions") or [])),
+        selected_questions=body.selected_questions,
+    )
+    return {
+        "draft": drafted["text"],
+        "subject": drafted["subject"],
+        "source": drafted["source"],
+    }
+
+
+@app.delete("/api/outreach")
+async def delete_outreach_record(request: Request) -> dict[str, bool]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    body = await request.json()
+    rid = str(body.get("id") or "").strip()
+    if not rid:
+        raise HTTPException(status_code=400, detail="Outreach record id is required.")
+    with db_tx() as conn:
+        cur = conn.execute(
+            "DELETE FROM outreach_records WHERE id = ? AND user_id = ?",
+            (rid, user["id"]),
+        )
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Outreach record not found.")
+    write_audit(user["id"], user["email"], "outreach.deleted", rid)
+    return {"ok": True}
 
 
 # --------------------------------------------------------------------------- glossary (I2)
