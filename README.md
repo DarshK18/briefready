@@ -90,6 +90,9 @@ Please make it modern and simple.
    - **Approval-Gated Outreach (`OutreachPanel`)**: Choose a saved contact and channel (`Email`, `WhatsApp`, `Slack`), edit your message, approve the **exact message SHA-256 hash**, and dispatch safely — the backend blocks sending if a single character changed after approval.
    - **Export anytime**: Copy plain text / Markdown brief, or download the full project snapshot bundle as JSON (`GET /api/projects/{id}/export`).
 
+- `backend/main.py` — `support_service.py`: Help chatbot, problem-only guardrails, typed support tickets & per-user ticket IDs (`support_tickets` table)
+  - Note: **Node.js is used only at build/dev time** (`npm run build` / `vite`) to compile `src/` into `dist/`. Once built, FastAPI (`uvicorn backend.main:app`) runs and serves the entire app cleanly in Python without needing a Node.js backend process.
+
 <details>
 <summary><strong>Want to test WhatsApp/Slack multi-date or budget parsing too?</strong> Expand sample chat import</summary>
 
@@ -319,6 +322,9 @@ All supported environment variables live in [`.env.example`](.env.example) and a
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Optional | Unset (`mailto:` fallback) | Direct SMTP credentials for sending approved client emails |
 | `SLACK_BOT_TOKEN`, `SLACK_WEBHOOK_URL` | Optional | Unset | Direct Slack outreach integration after SHA-256 approval |
 
+- `backend/main.py` — `support_service.py`: Help chatbot, problem-only guardrails, typed support tickets & per-user ticket IDs (`support_tickets` table)
+  - Note: **Node.js is used only at build/dev time** (`npm run build` / `vite`) to compile `src/` into `dist/`. Once built, FastAPI (`uvicorn backend.main:app`) runs and serves the entire app cleanly in Python without needing a Node.js backend process.
+
 <details>
 <summary><strong>Deploying to Railway & Managing / Resetting Admin Login</strong></summary>
 
@@ -352,6 +358,7 @@ briefready/
 │   ├── guardrails.py            # Size limits, prompt-injection scan, reversible PII redaction
 │   ├── security.py              # Password hashing, cookie sessions, CSRF checks, rate limiter
 │   ├── outreach_service.py      # SHA-256 text verification, SMTP, Slack & WhatsApp link builder
+│   ├── support_service.py       # Problem-only help chatbot, guardrails & per-user ticket IDs
 │   ├── eval_service.py          # Quote & missing-topic benchmark scoring (T1/T2)
 │   ├── config.py                # Defaults, environment loading, versioned analyst prompts
 │   ├── db.py                    # SQLite schema & transactions (projects, snapshots, audit)
@@ -360,12 +367,14 @@ briefready/
 │   ├── pages/
 │   │   ├── Workspace.tsx        # Main 3-pane workspace + project search/versioning
 │   │   ├── AdminLogin.tsx       # Admin login (+ env configuration indicator)
-│   │   └── admin/               # Dashboard, Users, UserDetail, Config, Audit, Evaluation
-│   └── components/workspace/
-│       ├── AnnotatedMessage.tsx # Read-only quote-highlighted client message
-│       ├── Triage.tsx           # CONFIRMED / UNCLEAR / MISSING cards + reason-enforced review
-│       ├── DraftPanel.tsx       # Editable brief, checklist, Confirm toggles & P1/P2/P3 Qs
-│       └── OutreachPanel.tsx    # Contact selector & SHA-256 exact-approval sender
+│   │   └── admin/               # Dashboard, Users, Tickets, Config, Audit, Evaluation
+│   └── components/
+│       ├── HelpDeskChat.tsx     # Guardrailed issue chatbot & typed ticket drawer
+│       └── workspace/
+│           ├── AnnotatedMessage.tsx # Read-only quote-highlighted client message
+│           ├── Triage.tsx           # CONFIRMED / UNCLEAR / MISSING cards + reason-enforced review
+│           ├── DraftPanel.tsx       # Editable brief, checklist, Confirm toggles & P1/P2/P3 Qs
+│           └── OutreachPanel.tsx    # Contact selector, AI requirement draft & SHA-256 sender
 ├── docs/                        # Visual diagrams & assets referenced in this README
 ├── eval/requests.json           # 30-request evaluation benchmark dataset
 ├── scripts/run_eval.py          # CLI script to benchmark live Gemini extraction accuracy
@@ -378,6 +387,9 @@ briefready/
 
 </details>
 
+- `backend/main.py` — `support_service.py`: Help chatbot, problem-only guardrails, typed support tickets & per-user ticket IDs (`support_tickets` table)
+  - Note: **Node.js is used only at build/dev time** (`npm run build` / `vite`) to compile `src/` into `dist/`. Once built, FastAPI (`uvicorn backend.main:app`) runs and serves the entire app cleanly in Python without needing a Node.js backend process.
+
 <details>
 <summary><strong>Core FastAPI Endpoints</strong></summary>
 
@@ -387,7 +399,8 @@ briefready/
 | **Analysis** | `POST /api/analyze`, `GET /api/analyses` | Run guardrails + rules + MiniLM + 2-pass Gemini pipeline (or cache hit) and list history |
 | **Projects** | `GET/POST /api/projects`, `PATCH/GET/DELETE /api/projects/{id}`, `GET /api/projects/{id}/export` | Manage versioned client projects, fetch snapshot history, or export JSON/Markdown bundle |
 | **Human Review** | `POST /api/snapshots/{id}/review`, `PUT /api/snapshots/{id}/draft` | Edit/override labels (non-empty reason enforced), reject items, or save brief/checklist/questions |
-| **Glossary & Outreach** | `GET/POST/DELETE /api/glossary`, `GET/POST/DELETE /api/contacts`, `GET/POST /api/outreach` | Save custom project terms to MiniLM/Qdrant, manage contacts, and send SHA-256 approved messages |
+| **Glossary & Outreach** | `GET/POST/DELETE /api/glossary`, `GET/POST/DELETE /api/contacts`, `POST /api/outreach/draft`, `GET/POST/DELETE /api/outreach` | Save custom project terms, manage contacts, AI-draft requirement outreach, and send/delete SHA-256 approved records |
+| **Support & Tickets** | `GET /api/support/meta`, `POST /api/support/chat`, `GET/POST /api/support/tickets`, `GET/PUT /api/admin/tickets` | Problem-only help chatbot, typed ticket creation with unique per-user IDs (`TKT-...`), and Admin/Dev resolution window |
 | **Auth & Admin** | `POST /api/auth/*`, `POST /api/admin/login`, `GET/PUT/POST /api/admin/*` | Account auth, user/admin console, prompt/config versioning, audit logs, and model testing |
 
 </details>
