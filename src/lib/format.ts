@@ -261,34 +261,68 @@ export function draftOutreachMessage(
   contactName: string,
   rows: QuestionRow[],
   channel: 'email' | 'whatsapp' | 'slack',
-  title: string
+  title: string,
+  analysis?: Analysis
 ): string {
-  const selected = rows.filter((r) => r.done && r.text.trim());
+  const checked = rows.filter((r) => r.done && r.text.trim());
+  const sourceQuestions = checked.length ? checked : rows.filter((r) => r.text.trim()).slice(0, 6);
   const groups = (['P1', 'P2', 'P3'] as Priority[])
-    .map((p) => ({ p, items: selected.filter((r) => r.priority === p).slice(0, QUESTION_CAPS[p]) }))
+    .map((p) => ({ p, items: sourceQuestions.filter((r) => r.priority === p).slice(0, QUESTION_CAPS[p]) }))
     .filter((g) => g.items.length);
+
+  const confirmed = (analysis?.items || [])
+    .filter((i) => i.status === 'CONFIRMED' && i.statement.trim())
+    .slice(0, 6);
+  const cleanTitle = title || 'your project';
   const lines: string[] = [];
+
+  if (channel === 'email') {
+    lines.push(`Subject: Requirements Review & Quick Questions — ${cleanTitle}`);
+    lines.push('');
+  }
+
   lines.push(`Hi ${contactName || 'there'},`);
   lines.push('');
-  if (!selected.length) {
-    lines.push('Tick the questions you want to send first, then re-draft.');
-    return lines.join('\n');
-  }
-  lines.push(
-    channel === 'email'
-      ? `Thanks for your message about ${title || 'your project'}. Before I send the quote, could you confirm:`
-      : 'Thanks for your message! A few quick things before I quote:'
-  );
-  lines.push('');
-  for (const g of groups) {
-    lines.push(channel === 'email' ? `${g.p} — ${PRIORITY_LABEL[g.p]}` : `*${g.p} — ${PRIORITY_LABEL[g.p]}*`);
-    g.items.forEach((r, i) => lines.push(`${i + 1}. ${r.text}`));
-    lines.push('');
-  }
+
   if (channel === 'email') {
-    lines.push('Once I have these, I will send the quote and timeline.');
-    lines.push('');
-    lines.push('Thanks,');
+    lines.push(
+      `Thank you for sharing the requirements for ${cleanTitle}. Below is a quick summary of what we have confirmed so far and the remaining details needed before sharing our quote and timeline.`
+    );
+  } else {
+    lines.push(`Thanks for sharing your requirements for ${cleanTitle}!`);
   }
-  return lines.join('\n');
+
+  if (confirmed.length) {
+    lines.push('');
+    lines.push(channel === 'email' ? 'Confirmed Requirements:' : '*Confirmed Requirements:*');
+    confirmed.forEach((item) => lines.push(`- ${item.statement.replace(/\.+$/, '')}`));
+  }
+
+  if (groups.length) {
+    lines.push('');
+    lines.push(
+      channel === 'email'
+        ? 'Questions to Finalize Quote & Scope:'
+        : 'Quick questions before we finalize the quote:'
+    );
+    for (const g of groups) {
+      lines.push(channel === 'email' ? `${g.p} — ${PRIORITY_LABEL[g.p]}:` : `*${g.p} — ${PRIORITY_LABEL[g.p]}:*`);
+      g.items.forEach((r, i) => lines.push(`${i + 1}. ${r.text}`));
+      lines.push('');
+    }
+  } else if (!confirmed.length) {
+    lines.push('');
+    lines.push('Could you share a few more details on scope, timeline, and deliverables so we can prepare a quote?');
+    lines.push('');
+  }
+
+  if (channel === 'email') {
+    lines.push('Please reply with your confirmation or any edits to the requirements above.');
+    lines.push('');
+    lines.push('Best regards,');
+  } else {
+    lines.push('Once you confirm these, I can share the quote and timeline right away!');
+  }
+
+  return lines.join('\n').trim();
 }
