@@ -211,6 +211,7 @@ def health() -> dict[str, Any]:
         "qdrant": "local" if not ENV.qdrant_url else "remote",
         "gemini_configured": bool(effective_api_key(cfg)),
         "gemini_model": cfg["gemini"]["model"],
+        "admin_configured": bool(ENV.admin_email and ENV.admin_password),
         "smtp_configured": bool(ENV.smtp_host and ENV.smtp_from),
         "slack_configured": bool(ENV.slack_bot_token or ENV.slack_webhook_url),
     }
