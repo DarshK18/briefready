@@ -223,6 +223,18 @@ function HighlightedQuote({ quote, vagueTerm }: { quote: string; vagueTerm: stri
   );
 }
 
+function fallbackItemReason(item: AnalysisItem): string {
+  if (item.status === 'CONFIRMED') {
+    return 'Concrete requirement verified verbatim in the client request.';
+  }
+  if (item.status === 'UNCLEAR') {
+    return item.vague_term
+      ? `Subjective or ambiguous wording ('${item.vague_term}') needs clarification before quoting.`
+      : 'Stated wording lacks concrete criteria; confirm with client.';
+  }
+  return `Decision omitted from request (${item.unsettled_decision || item.statement}); confirm before finalizing scope.`;
+}
+
 function TriageCard({
   item,
   active,
@@ -250,22 +262,39 @@ function TriageCard({
   const [nextStatement, setNextStatement] = useState(item.statement);
   const [nextNote, setNextNote] = useState(item.dev_note || '');
   const [reason, setReason] = useState('');
+  const [editError, setEditError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const oneLineReason = (item.dev_note || '').replace(/\s+/g, ' ').trim() || fallbackItemReason(item);
 
   const saveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onReviewItem) return;
+    const cleanStatement = nextStatement.replace(/\s+/g, ' ').trim();
+    const cleanNote = nextNote.replace(/\s+/g, ' ').trim();
+    const cleanReason = reason.replace(/\s+/g, ' ').trim();
+    if (!cleanStatement) {
+      setEditError('Statement cannot be empty.');
+      return;
+    }
+    if (!cleanNote && !cleanReason) {
+      setEditError('Enter a nonempty one-line reason before saving.');
+      return;
+    }
+    setEditError(null);
     setBusy(true);
     try {
       const isStatusChange = nextStatus !== item.status;
       await onReviewItem(item.id, {
         action: isStatusChange ? 'override' : 'edit',
         status: nextStatus,
-        statement: nextStatement,
-        dev_note: nextNote,
-        reason: reason || (isStatusChange ? `Overridden to ${nextStatus}` : 'Edited by reviewer'),
+        statement: cleanStatement,
+        dev_note: cleanNote || cleanReason,
+        reason: cleanReason || cleanNote,
       });
       setEditing(false);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not save review.');
     } finally {
       setBusy(false);
     }
@@ -277,6 +306,8 @@ function TriageCard({
     setBusy(true);
     try {
       await onReviewItem(item.id, { action: 'reject', reason: 'Rejected during human review' });
+    } catch {
+      // Toast already surfaced by Workspace handler.
     } finally {
       setBusy(false);
     }
@@ -303,9 +334,7 @@ function TriageCard({
       {item.status === 'MISSING' ? (
         <>
           <p className="card-statement">{item.unsettled_decision || item.statement}</p>
-          {item.dev_note && item.dev_note !== item.statement ? (
-            <p className="card-note">{item.dev_note}</p>
-          ) : null}
+          <p className="card-note">{oneLineReason}</p>
         </>
       ) : (
         <>
@@ -320,7 +349,7 @@ function TriageCard({
               &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;
             </blockquote>
           ) : null}
-          {item.dev_note ? <p className="card-note">{item.dev_note}</p> : null}
+          <p className="card-note">{oneLineReason}</p>
         </>
       )}
 
@@ -335,7 +364,8 @@ function TriageCard({
                 onClick={() => {
                   setNextStatus(item.status);
                   setNextStatement(item.statement);
-                  setNextNote(item.dev_note || '');
+                  setNextNote(oneLineReason);
+                  setEditError(null);
                   setEditing((v) => !v);
                 }}
               >
@@ -379,19 +409,22 @@ function TriageCard({
             value={nextStatement}
             onChange={(e) => setNextStatement(e.target.value)}
             placeholder="Statement"
+            required
           />
           <input
             className="input"
             value={nextNote}
             onChange={(e) => setNextNote(e.target.value)}
-            placeholder="One-line reason / dev note"
+            placeholder="One-line reason (required)"
+            required
           />
           <input
             className="input"
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Audit reason (optional)"
+            placeholder="Audit log note (optional)"
           />
+          {editError ? <p className="error-line">{editError}</p> : null}
           <button type="submit" className="btn btn-small btn-accent" disabled={busy}>
             {busy ? 'Saving…' : 'Save review'}
           </button>

@@ -354,6 +354,7 @@ export default function Workspace() {
       toast.show(`Review logged (${payload.action})`);
     } catch (e) {
       toast.show(e instanceof Error ? e.message : 'Could not update review.');
+      throw e;
     }
   };
 
