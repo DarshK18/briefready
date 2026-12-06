@@ -273,3 +273,47 @@ export interface GlossaryTerm {
   meaning: string;
   status: 'vague' | 'clear';
 }
+
+export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
+export type TicketPriority = 'low' | 'medium' | 'high' | 'critical';
+
+export interface SupportTicketType {
+  value: string;
+  label: string;
+  default_priority: TicketPriority;
+  description: string;
+}
+
+export interface SupportChatTurn {
+  role: 'user' | 'assistant' | 'guardrail' | 'system';
+  text: string;
+  at?: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  ticket_code: string;
+  user_id: string;
+  user_seq: number;
+  user_email: string;
+  user_name: string;
+  ticket_type: string;
+  ticket_type_label: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  subject: string;
+  description: string;
+  chat_transcript: SupportChatTurn[];
+  admin_response: string;
+  resolved_by: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface SupportMeta {
+  ticket_types: SupportTicketType[];
+  priorities: TicketPriority[];
+  statuses: TicketStatus[];
+  guardrail_notice: string;
+}

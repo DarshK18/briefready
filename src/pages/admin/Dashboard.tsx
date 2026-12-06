@@ -9,6 +9,7 @@ interface Stats {
   analyses: number;
   gemini_calls_today: number;
   analyses_today: number;
+  open_tickets?: number;
 }
 
 export default function AdminDashboard() {
@@ -46,11 +47,15 @@ export default function AdminDashboard() {
                 <span className="count-value mono">{stats.analyses_today}</span>
                 <span className="count-label mono">analyses today</span>
               </div>
+              <div className="count">
+                <span className="count-value mono">{stats.open_tickets ?? 0}</span>
+                <span className="count-label mono">open tickets</span>
+              </div>
             </div>
           ) : (
             <LoadingLine label={error ? '' : 'Loading…'} />
           )}
-          <p className="panel-copy">Counts only. Open Users, Config or Audit above.</p>
+          <p className="panel-copy">Counts only. Open Users, Tickets, Config or Audit above.</p>
         </Panel>
       </div>
     </div>

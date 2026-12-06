@@ -314,18 +314,24 @@ def test_outreach_ai_draft_from_requirements_and_delete(isolated_env, monkeypatc
         assert contact_res.status_code == 201
         contact_id = contact_res.json()["contact"]["id"]
 
-        # Offline fallback draft still writes email from analyzed requirements
-        fallback_res = client.post(
-            "/api/outreach/draft",
-            headers={"x-csrf-token": csrf},
-            json={"analysis_id": analysis["id"], "contact_id": contact_id, "channel": "email"},
-        )
-        assert fallback_res.status_code == 200
-        fb = fallback_res.json()
-        assert fb["source"] == "requirements_template"
-        assert fb["draft"].startswith("Subject: ")
-        assert "Hi Hydra," in fb["draft"]
-        assert "2 lakh" in fb["draft"]
+        # Offline fallback draft produces full detailed breakdown for Email, WhatsApp, and Slack
+        for ch in ("email", "whatsapp", "slack"):
+            fallback_res = client.post(
+                "/api/outreach/draft",
+                headers={"x-csrf-token": csrf},
+                json={"analysis_id": analysis["id"], "contact_id": contact_id, "channel": ch},
+            )
+            assert fallback_res.status_code == 200
+            fb = fallback_res.json()
+            assert fb["source"] == "requirements_template"
+            if ch == "email":
+                assert fb["draft"].startswith("Subject: ")
+            assert "Hi Hydra," in fb["draft"]
+            assert "Confirmed Requirements" in fb["draft"]
+            assert "Points Needing Clarification" in fb["draft"]
+            assert "Prioritized Questions" in fb["draft"]
+            assert "2 lakh" in fb["draft"]
+            assert "Next Steps:" in fb["draft"]
 
         # AI-backed requirements email with PII redaction + custom Subject in mailto link
         monkeypatch.setenv("GEMINI_API_KEY", "test-key")
