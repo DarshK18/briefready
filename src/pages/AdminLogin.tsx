@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { PasswordInput } from '../components/PasswordInput';
 import { api } from '../lib/api';
@@ -13,6 +13,18 @@ export default function AdminLogin() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adminConfigured, setAdminConfigured] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch('/api/health', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.admin_configured === 'boolean') {
+          setAdminConfigured(d.admin_configured);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -56,7 +68,11 @@ export default function AdminLogin() {
           {busy ? 'Signing in…' : 'Admin sign in'}
         </button>
       </form>
-      <p className="panel-copy">Admin account is configured via ADMIN_EMAIL / ADMIN_PASSWORD in .env.</p>
+      <p className="panel-copy">
+        {adminConfigured === false
+          ? 'ADMIN_EMAIL and ADMIN_PASSWORD are not set on this server yet. Add them in Railway → Service → Variables (or local .env) and redeploy.'
+          : 'Admin account is configured via ADMIN_EMAIL / ADMIN_PASSWORD in .env (or Railway → Service → Variables).'}
+      </p>
     </AuthShell>
   );
 }
