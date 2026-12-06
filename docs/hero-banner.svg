@@ -1,69 +1,69 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="BriefReady — Evidence-Linked Scope &amp; Brief Reviewer">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="BriefReady — Evidence-Linked Scope and Brief Reviewer">
   <defs>
     <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#121212"/>
-      <stop offset="60%" stop-color="#18181b"/>
-      <stop offset="100%" stop-color="#1e1519"/>
+      <stop offset="0%" stop-color="#070b14"/>
+      <stop offset="55%" stop-color="#0b1120"/>
+      <stop offset="100%" stop-color="#0f1b38"/>
     </linearGradient>
     <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
-      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#26262a" stroke-width="1"/>
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#1e293b" stroke-width="1"/>
     </pattern>
   </defs>
-  <rect x="0" y="0" width="1200" height="300" fill="url(#bgGrad)"/>
-  <rect x="0" y="0" width="1200" height="300" fill="url(#grid)" opacity="0.6"/>
-  <rect x="1" y="1" width="1198" height="298" fill="none" stroke="#383838" stroke-width="2"/>
-  <rect x="1" y="1" width="1198" height="38" fill="#0d0d0d"/>
-  <line x1="1" y1="39" x2="1199" y2="39" stroke="#383838" stroke-width="1"/>
+  <rect width="1200" height="300" fill="url(#bgGrad)"/>
+  <rect width="1200" height="300" fill="url(#grid)" opacity="0.55"/>
+  <rect x="1" y="1" width="1198" height="298" fill="none" stroke="#334155" stroke-width="2"/>
+  <rect x="1" y="1" width="1198" height="38" fill="#070b14"/>
+  <line x1="1" y1="39" x2="1199" y2="39" stroke="#334155" stroke-width="1"/>
   <rect x="18" y="14" width="10" height="10" fill="#03aa5c"/>
-  <rect x="34" y="14" width="10" height="10" fill="#f386a1"/>
+  <rect x="34" y="14" width="10" height="10" fill="#3b82f6"/>
   <rect x="50" y="14" width="10" height="10" fill="#e05246"/>
-  <text x="76" y="24" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">briefready.workspace — evidence-linked scope &amp; brief reviewer</text>
-  <rect x="1038" y="9" width="144" height="22" fill="#1e1e1e" stroke="#f386a1" stroke-width="1"/>
-  <text x="1110" y="24" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">ZERO HALLUCINATION</text>
-  <rect x="44" y="68" width="6" height="104" fill="#f386a1"/>
-  <text x="68" y="114" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1">Brief<tspan fill="#f386a1">Ready</tspan></text>
-  <text x="68" y="148" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" font-weight="500">Turn messy WhatsApp, Slack &amp; Email asks into an editable, quote-backed brief.</text>
-  <text x="68" y="176" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5">Confirmed vs. Unclear vs. Missing · Deterministic Quote Check · PII Redaction · Approval-Gated Outreach</text>
-  <rect x="68" y="206" width="134" height="32" fill="#0b2919" stroke="#03aa5c" stroke-width="1.5"/>
-  <text x="135" y="227" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">● CONFIRMED</text>
-  <rect x="214" y="206" width="124" height="32" fill="#2d1720" stroke="#f386a1" stroke-width="1.5"/>
-  <text x="276" y="227" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">● UNCLEAR</text>
-  <rect x="350" y="206" width="124" height="32" fill="#2c1313" stroke="#e05246" stroke-width="1.5"/>
-  <text x="412" y="227" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">● MISSING</text>
-  <rect x="486" y="206" width="194" height="32" fill="#1e1e1e" stroke="#525252" stroke-width="1.5"/>
-  <text x="583" y="227" text-anchor="middle" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">To Be Confirmed -> Client</text>
-  <rect x="748" y="64" width="416" height="198" fill="#1a1a1a" stroke="#383838" stroke-width="1.5"/>
-  <rect x="748" y="64" width="416" height="24" fill="#232323"/>
-  <line x1="748" y1="88" x2="1164" y2="88" stroke="#383838" stroke-width="1"/>
-  <text x="760" y="80" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">82% Ready to Quote</text>
-  <text x="1152" y="80" text-anchor="end" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Dark | Light</text>
-  <rect x="758" y="96" width="124" height="156" fill="#141416" stroke="#383838"/>
-  <text x="766" y="112" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">A · REQUEST</text>
-  <rect x="766" y="122" width="108" height="12" fill="#232323"/>
+  <text x="76" y="24" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="600">briefready.workspace — evidence-linked scope &amp; brief reviewer</text>
+  <rect x="1038" y="9" width="144" height="22" fill="#1e293b" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="1110" y="24" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">ZERO HALLUCINATION</text>
+  <rect x="44" y="68" width="6" height="104" fill="#3b82f6"/>
+  <text x="68" y="114" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1">Brief<tspan fill="#60a5fa">Ready</tspan></text>
+  <text x="68" y="148" fill="#cbd5e1" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" font-weight="500">Turn messy WhatsApp, Slack &amp; Email asks into an editable, quote-backed brief.</text>
+  <text x="68" y="176" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">Confirmed vs. Unclear vs. Missing · Deterministic Quotes · AI Outreach · Guarded Ticket Bot</text>
+  <rect x="68" y="206" width="134" height="32" fill="#064e3b" stroke="#03aa5c" stroke-width="1.5"/>
+  <text x="135" y="227" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">&#x25CF; CONFIRMED</text>
+  <rect x="214" y="206" width="124" height="32" fill="#172554" stroke="#3b82f6" stroke-width="1.5"/>
+  <text x="276" y="227" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">&#x25CF; UNCLEAR</text>
+  <rect x="350" y="206" width="124" height="32" fill="#450a0a" stroke="#e05246" stroke-width="1.5"/>
+  <text x="412" y="227" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">&#x25CF; MISSING</text>
+  <rect x="486" y="206" width="212" height="32" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="592" y="227" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600">Help Bot + Dev Tickets</text>
+  <rect x="748" y="64" width="416" height="198" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <rect x="748" y="64" width="416" height="24" fill="#1e293b"/>
+  <line x1="748" y1="88" x2="1164" y2="88" stroke="#334155" stroke-width="1"/>
+  <text x="760" y="80" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">82% Ready to Quote</text>
+  <text x="1152" y="80" text-anchor="end" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Dark | Light</text>
+  <rect x="758" y="96" width="124" height="156" fill="#0b1120" stroke="#334155"/>
+  <text x="766" y="112" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">A · REQUEST</text>
+  <rect x="766" y="122" width="108" height="12" fill="#1e293b"/>
   <line x1="766" y1="146" x2="866" y2="146" stroke="#03aa5c" stroke-width="2"/>
-  <rect x="766" y="156" width="84" height="14" fill="rgba(243,134,161,0.32)"/>
-  <rect x="766" y="180" width="96" height="8" fill="#2b2b2b"/>
-  <rect x="766" y="224" width="108" height="20" fill="#f386a1"/>
-  <text x="820" y="238" text-anchor="middle" fill="#1e1e1e" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Analyze Request</text>
-  <rect x="892" y="96" width="132" height="156" fill="#141416" stroke="#383838"/>
-  <text x="900" y="112" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">B · REVIEW</text>
-  <rect x="900" y="122" width="116" height="36" fill="#1c1c1e" stroke="#03aa5c" stroke-width="1"/>
+  <rect x="766" y="156" width="84" height="14" fill="rgba(59, 130, 246, 0.24)"/>
+  <rect x="766" y="180" width="96" height="8" fill="#1e293b"/>
+  <rect x="766" y="224" width="108" height="20" fill="#3b82f6"/>
+  <text x="820" y="238" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Analyze Request</text>
+  <rect x="892" y="96" width="132" height="156" fill="#0b1120" stroke="#334155"/>
+  <text x="900" y="112" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">B · REVIEW</text>
+  <rect x="900" y="122" width="116" height="36" fill="#111827" stroke="#03aa5c" stroke-width="1"/>
   <text x="907" y="136" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">CONFIRMED · Quote</text>
   <text x="907" y="149" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8">reason verified</text>
-  <rect x="900" y="164" width="116" height="36" fill="#1c1c1e" stroke="#f386a1" stroke-width="1"/>
-  <text x="907" y="178" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">UNCLEAR · Vague</text>
+  <rect x="900" y="164" width="116" height="36" fill="#111827" stroke="#3b82f6" stroke-width="1"/>
+  <text x="907" y="178" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">UNCLEAR · Vague</text>
   <text x="907" y="191" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8">needs metrics</text>
-  <rect x="900" y="206" width="116" height="36" fill="#1c1c1e" stroke="#e05246" stroke-width="1"/>
+  <rect x="900" y="206" width="116" height="36" fill="#111827" stroke="#e05246" stroke-width="1"/>
   <text x="907" y="220" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">MISSING · Gap</text>
   <text x="907" y="233" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8">deadline omitted</text>
-  <rect x="1034" y="96" width="120" height="156" fill="#141416" stroke="#383838"/>
-  <text x="1042" y="112" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">C · BRIEF</text>
-  <rect x="1042" y="122" width="104" height="30" fill="#1e1e1e" stroke="#383838"/>
-  <text x="1048" y="140" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5">Scope + Checklist</text>
-  <rect x="1042" y="158" width="104" height="44" fill="#1e1e1e" stroke="#383838"/>
-  <text x="1048" y="175" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5">P1 / P2 / P3 Qs</text>
-  <text x="1048" y="191" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8">+ Confirm toggle</text>
-  <rect x="1042" y="208" width="104" height="34" fill="#182720" stroke="#03aa5c"/>
-  <text x="1094" y="229" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">SHA-256 Outreach</text>
-  <text x="68" y="276" fill="#71717a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">React 19 · TypeScript · Vite · FastAPI · Python 3.12 · MiniLM · Qdrant · Gemini 2-Pass · SQLite</text>
+  <rect x="1034" y="96" width="120" height="156" fill="#0b1120" stroke="#334155"/>
+  <text x="1042" y="112" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">C · BRIEF</text>
+  <rect x="1042" y="122" width="104" height="30" fill="#1e293b" stroke="#334155"/>
+  <text x="1048" y="140" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5">Scope + Checklist</text>
+  <rect x="1042" y="158" width="104" height="44" fill="#1e293b" stroke="#334155"/>
+  <text x="1048" y="175" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5">P1 / P2 / P3 Qs</text>
+  <text x="1048" y="191" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8">+ Confirm toggle</text>
+  <rect x="1042" y="208" width="104" height="34" fill="#172554" stroke="#3b82f6"/>
+  <text x="1094" y="229" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="8.5" font-weight="700">Detailed Outreach</text>
+  <text x="68" y="276" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">React 19 · TypeScript · Vite · FastAPI · Python 3.12 · MiniLM · Qdrant · Gemini 2-Pass · SQLite</text>
 </svg>

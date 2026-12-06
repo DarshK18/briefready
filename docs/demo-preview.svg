@@ -1,139 +1,140 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 680" width="1320" height="680" role="img" aria-label="BriefReady 3-Pane Workspace Demo Preview">
-  <rect width="1320" height="680" fill="#121212"/>
-  <rect x="1" y="1" width="1318" height="678" fill="none" stroke="#383838" stroke-width="2"/>
-  <rect x="1" y="1" width="1318" height="48" fill="#0d0d0d"/>
-  <line x1="1" y1="49" x2="1319" y2="49" stroke="#383838" stroke-width="1.5"/>
-  <text x="24" y="30" fill="#ececec" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="800">BriefReady <tspan fill="#9a9a9a" font-weight="500">· Scope &amp; Brief Reviewer</tspan></text>
-  <text x="370" y="30" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">67% Ready to Quote</text>
-  <rect x="545" y="12" width="108" height="24" fill="#0b2919" stroke="#03aa5c"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 700" width="1320" height="700" role="img" aria-label="BriefReady Blue UI 3-Pane Workspace Demo Preview">
+  <rect width="1320" height="700" fill="#0b1120"/>
+  <rect x="1" y="1" width="1318" height="698" fill="none" stroke="#334155" stroke-width="2"/>
+  <rect x="1" y="1" width="1318" height="48" fill="#070b14"/>
+  <line x1="1" y1="49" x2="1319" y2="49" stroke="#334155" stroke-width="1.5"/>
+  <text x="24" y="30" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="800">BriefReady <tspan fill="#94a3b8" font-weight="500">· Scope &amp; Brief Reviewer</tspan></text>
+  <text x="370" y="30" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">67% Ready to Quote</text>
+  <rect x="545" y="12" width="108" height="24" fill="#064e3b" stroke="#03aa5c"/>
   <text x="599" y="28" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Confirmed: 4</text>
-  <rect x="663" y="12" width="96" height="24" fill="#2d1720" stroke="#f386a1"/>
-  <text x="711" y="28" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Unclear: 2</text>
-  <rect x="769" y="12" width="96" height="24" fill="#2c1313" stroke="#e05246"/>
-  <text x="817" y="28" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Missing: 2</text>
-  <rect x="1086" y="12" width="66" height="24" fill="#1e1e1e" stroke="#3d3d3d"/>
-  <text x="1119" y="28" text-anchor="middle" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Light</text>
-  <rect x="1162" y="12" width="134" height="24" fill="#1e1e1e" stroke="#3d3d3d"/>
-  <text x="1229" y="28" text-anchor="middle" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Guest Workplace</text>
-  <rect x="24" y="60" width="1272" height="34" fill="#1a1a1a" stroke="#383838"/>
-  <text x="38" y="81" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Search workspace (projects, quotes, checklist, questions)...</text>
-  <rect x="1202" y="65" width="84" height="24" fill="#232323" stroke="#3d3d3d"/>
-  <text x="1244" y="81" text-anchor="middle" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Search</text>
-  <rect x="24" y="106" width="390" height="552" fill="#1a1a1a" stroke="#383838" stroke-width="1.5"/>
-  <rect x="24" y="106" width="390" height="32" fill="#232323"/>
-  <line x1="24" y1="138" x2="414" y2="138" stroke="#383838"/>
-  <text x="38" y="127" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">A · Request &amp; Original Wording</text>
-  <rect x="38" y="150" width="362" height="28" fill="#141416" stroke="#383838"/>
-  <text x="48" y="168" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Dental Clinic Booking Site · v1 (67%)</text>
-  <rect x="38" y="188" width="86" height="26" fill="#232323" stroke="#f386a1"/>
-  <text x="81" y="205" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">WhatsApp</text>
-  <rect x="132" y="188" width="66" height="26" fill="#141416" stroke="#383838"/>
-  <text x="165" y="205" text-anchor="middle" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Slack</text>
-  <rect x="206" y="188" width="66" height="26" fill="#141416" stroke="#383838"/>
-  <text x="239" y="205" text-anchor="middle" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Email</text>
-  <rect x="38" y="224" width="362" height="106" fill="#121214" stroke="#383838"/>
-  <text x="48" y="244" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Hi, I need a dental clinic booking site quickly.</text>
-  <text x="48" y="264" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">4 pages: Home, Services, Doctors, Contact. I will</text>
-  <text x="48" y="284" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">provide photos myself. Card + UPI. Budget is</text>
-  <text x="48" y="304" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">INR 2 lakh. Please make it modern and simple.</text>
-  <rect x="38" y="340" width="136" height="30" fill="#f386a1"/>
-  <text x="106" y="359" text-anchor="middle" fill="#1e1e1e" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">Analyze Request</text>
-  <text x="186" y="359" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Analyzed in 2 passes</text>
-  <line x1="38" y1="384" x2="400" y2="384" stroke="#383838"/>
-  <text x="38" y="404" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">ORIGINAL MESSAGE · ANNOTATED</text>
-  <rect x="38" y="416" width="362" height="196" fill="#141416" stroke="#383838"/>
-  <text x="50" y="440" fill="#e4e4e7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Hi, I need a dental clinic booking site </text>
-  <rect x="278" y="427" width="48" height="17" fill="rgba(243,134,161,0.34)"/>
-  <text x="281" y="440" fill="#fbcfe8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="700">quickly</text>
-  <text x="328" y="440" fill="#e4e4e7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">.</text>
-  <text x="50" y="468" fill="#e4e4e7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">4 pages: Home, Services, Doctors, Contact.</text>
-  <line x1="50" y1="473" x2="310" y2="473" stroke="#03aa5c" stroke-width="2.2"/>
-  <text x="50" y="496" fill="#e4e4e7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">I will provide photos myself. Card + UPI.</text>
-  <line x1="50" y1="501" x2="294" y2="501" stroke="#03aa5c" stroke-width="2.2"/>
-  <text x="50" y="524" fill="#e4e4e7" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Budget is INR 2 lakh. Make it</text>
+  <rect x="663" y="12" width="96" height="24" fill="#172554" stroke="#3b82f6"/>
+  <text x="711" y="28" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Unclear: 2</text>
+  <rect x="769" y="12" width="96" height="24" fill="#450a0a" stroke="#e05246"/>
+  <text x="817" y="28" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Missing: 4</text>
+  <rect x="1086" y="12" width="66" height="24" fill="#1e293b" stroke="#334155"/>
+  <text x="1119" y="28" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Light</text>
+  <rect x="1162" y="12" width="134" height="24" fill="#1e293b" stroke="#334155"/>
+  <text x="1229" y="28" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Guest Workplace</text>
+  <rect x="24" y="60" width="1272" height="34" fill="#1e293b" stroke="#334155"/>
+  <text x="38" y="81" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Search workspace (projects, quotes, checklist, questions)...</text>
+  <rect x="1202" y="65" width="84" height="24" fill="#111827" stroke="#334155"/>
+  <text x="1244" y="81" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Search</text>
+  <rect x="24" y="106" width="390" height="546" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <rect x="24" y="106" width="390" height="32" fill="#1e293b"/>
+  <line x1="24" y1="138" x2="414" y2="138" stroke="#334155"/>
+  <text x="38" y="127" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">A · Request &amp; Original Wording</text>
+  <rect x="38" y="150" width="362" height="28" fill="#0b1120" stroke="#334155"/>
+  <text x="48" y="168" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Dental Clinic Booking Site · v1 (67%)</text>
+  <rect x="38" y="188" width="86" height="26" fill="#172554" stroke="#3b82f6"/>
+  <text x="81" y="205" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">WhatsApp</text>
+  <rect x="132" y="188" width="66" height="26" fill="#0b1120" stroke="#334155"/>
+  <text x="165" y="205" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Slack</text>
+  <rect x="206" y="188" width="66" height="26" fill="#0b1120" stroke="#334155"/>
+  <text x="239" y="205" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Email</text>
+  <rect x="38" y="224" width="362" height="106" fill="#0b1120" stroke="#334155"/>
+  <text x="48" y="244" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Hi, I need a dental clinic booking site quickly.</text>
+  <text x="48" y="264" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">4 pages: Home, Services, Doctors, Contact. I will</text>
+  <text x="48" y="284" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">provide photos myself. Card + UPI. Budget is</text>
+  <text x="48" y="304" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">INR 2 lakh. Please make it modern and simple.</text>
+  <rect x="38" y="340" width="136" height="30" fill="#3b82f6"/>
+  <text x="106" y="359" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">Analyze Request</text>
+  <text x="186" y="359" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Analyzed in 2 passes</text>
+  <line x1="38" y1="384" x2="400" y2="384" stroke="#334155"/>
+  <text x="38" y="404" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">ORIGINAL MESSAGE · ANNOTATED</text>
+  <rect x="38" y="416" width="362" height="196" fill="#0b1120" stroke="#334155"/>
+  <text x="50" y="440" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Hi, I need a dental clinic booking site </text>
+  <rect x="278" y="427" width="48" height="17" fill="rgba(59, 130, 246, 0.24)"/>
+  <text x="281" y="440" fill="#60a5fa" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="700">quickly</text>
+  <text x="328" y="440" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">.</text>
+  <text x="50" y="468" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">4 pages: Home, Services, Doctors, Contact.</text>
+  <line x1="50" y1="473" x2="296" y2="473" stroke="#03aa5c" stroke-width="2.2"/>
+  <text x="50" y="496" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">I will provide photos myself. Card + UPI.</text>
+  <line x1="50" y1="501" x2="288" y2="501" stroke="#03aa5c" stroke-width="2.2"/>
+  <text x="50" y="524" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Budget is INR 2 lakh. Make it</text>
   <line x1="50" y1="529" x2="176" y2="529" stroke="#03aa5c" stroke-width="2.2"/>
-  <rect x="246" y="511" width="112" height="17" fill="rgba(243,134,161,0.34)"/>
-  <text x="250" y="524" fill="#fbcfe8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="700">modern &amp; simple</text>
-  <text x="50" y="588" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">green underline = confirmed · <tspan fill="#f386a1">pink = unclear</tspan></text>
-  <rect x="428" y="106" width="464" height="552" fill="#1a1a1a" stroke="#383838" stroke-width="1.5"/>
-  <rect x="428" y="106" width="464" height="32" fill="#232323"/>
-  <line x1="428" y1="138" x2="892" y2="138" stroke="#383838"/>
-  <text x="442" y="127" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">B · Review (Confirmed · Unclear · Missing)</text>
-  <rect x="442" y="148" width="94" height="22" fill="#232323" stroke="#383838"/>
-  <text x="489" y="163" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">booking site</text>
-  <rect x="544" y="148" width="108" height="22" fill="#232323" stroke="#383838"/>
-  <text x="598" y="163" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">dental clinic</text>
-  <rect x="660" y="148" width="144" height="22" fill="#2d1720" stroke="#f386a1"/>
-  <text x="732" y="163" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Needs clarity (67%)</text>
-  <rect x="442" y="182" width="436" height="142" fill="#141416" stroke="#383838"/>
+  <rect x="246" y="511" width="112" height="17" fill="rgba(59, 130, 246, 0.24)"/>
+  <text x="250" y="524" fill="#60a5fa" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12" font-weight="700">modern &amp; simple</text>
+  <text x="50" y="588" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">green underline = confirmed · <tspan fill="#60a5fa">blue highlight = unclear</tspan></text>
+  <rect x="428" y="106" width="464" height="546" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <rect x="428" y="106" width="464" height="32" fill="#1e293b"/>
+  <line x1="428" y1="138" x2="892" y2="138" stroke="#334155"/>
+  <text x="442" y="127" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">B · Review (Confirmed · Unclear · Missing)</text>
+  <rect x="442" y="148" width="94" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="489" y="163" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">booking site</text>
+  <rect x="544" y="148" width="108" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="598" y="163" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">dental clinic</text>
+  <rect x="660" y="148" width="154" height="22" fill="#172554" stroke="#3b82f6"/>
+  <text x="737" y="163" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Completeness: Medium</text>
+  <rect x="442" y="182" width="436" height="142" fill="#0b1120" stroke="#334155"/>
   <rect x="442" y="182" width="4" height="142" fill="#03aa5c"/>
-  <rect x="456" y="192" width="82" height="20" fill="#0b2919" stroke="#03aa5c"/>
+  <rect x="456" y="192" width="82" height="20" fill="#064e3b" stroke="#03aa5c"/>
   <text x="497" y="206" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">CONFIRMED</text>
-  <text x="550" y="206" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Deliverables &amp; Pages</text>
+  <text x="550" y="206" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Deliverables &amp; Pages</text>
   <text x="456" y="228" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">4 pages: Home, Services, Doctors, Contact</text>
-  <rect x="456" y="238" width="408" height="26" fill="#1e1e22" stroke="#2f2f35"/>
-  <text x="466" y="255" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">&#x201C;4 pages: Home, Services, Doctors, Contact.&#x201D;</text>
+  <rect x="456" y="238" width="408" height="26" fill="#1e293b" stroke="#334155"/>
+  <text x="466" y="255" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">&#x201C;4 pages: Home, Services, Doctors, Contact.&#x201D;</text>
   <text x="456" y="280" fill="#eab308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">Exact page count and named sitemap specified.</text>
-  <rect x="456" y="290" width="106" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="509" y="305" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
-  <rect x="570" y="290" width="60" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="600" y="305" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Reject</text>
-  <rect x="442" y="336" width="436" height="142" fill="#141416" stroke="#383838"/>
-  <rect x="442" y="336" width="4" height="142" fill="#f386a1"/>
-  <rect x="456" y="346" width="70" height="20" fill="#2d1720" stroke="#f386a1"/>
-  <text x="491" y="360" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">UNCLEAR</text>
-  <text x="538" y="360" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Budget &amp; Timeline</text>
-  <text x="456" y="382" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">Launch speed ("quickly") has no calendar target</text>
-  <rect x="456" y="392" width="408" height="26" fill="#1e1e22" stroke="#2f2f35"/>
-  <text x="466" y="409" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">&#x201C;need a dental clinic booking site <tspan fill="#f386a1" font-weight="700">quickly</tspan>.&#x201D;</text>
+  <rect x="456" y="290" width="106" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="509" y="305" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
+  <rect x="570" y="290" width="60" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="600" y="305" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Reject</text>
+  <rect x="442" y="336" width="436" height="142" fill="#0b1120" stroke="#334155"/>
+  <rect x="442" y="336" width="4" height="142" fill="#3b82f6"/>
+  <rect x="456" y="346" width="70" height="20" fill="#3b82f6" stroke="#3b82f6"/>
+  <text x="491" y="360" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">UNCLEAR</text>
+  <text x="538" y="360" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Budget &amp; Timeline</text>
+  <text x="456" y="382" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">Launch speed (&quot;quickly&quot;) has no calendar target</text>
+  <rect x="456" y="392" width="408" height="26" fill="#1e293b" stroke="#334155"/>
+  <text x="466" y="409" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">&#x201C;need a dental clinic booking site <tspan fill="#60a5fa" font-weight="700">quickly</tspan>.&#x201D;</text>
   <text x="456" y="434" fill="#eab308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">Subjective timeline (&apos;quickly&apos;) risks scheduling mismatch.</text>
-  <rect x="456" y="444" width="106" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="509" y="459" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
-  <rect x="570" y="444" width="76" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="608" y="459" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Save term</text>
-  <rect x="442" y="490" width="436" height="154" fill="#141416" stroke="#383838"/>
-  <rect x="442" y="490" width="4" height="154" fill="#e05246"/>
-  <rect x="456" y="500" width="70" height="20" fill="#2c1313" stroke="#e05246"/>
-  <text x="491" y="514" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">MISSING</text>
-  <text x="538" y="514" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Technical Constraints &amp; Hosting</text>
+  <rect x="456" y="444" width="106" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="509" y="459" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
+  <rect x="570" y="444" width="76" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="608" y="459" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Save term</text>
+  <rect x="442" y="490" width="436" height="148" fill="#0b1120" stroke="#334155"/>
+  <rect x="442" y="490" width="4" height="148" fill="#e05246"/>
+  <rect x="456" y="500" width="70" height="20" fill="#e05246" stroke="#e05246"/>
+  <text x="491" y="514" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">MISSING</text>
+  <text x="538" y="514" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Technical Constraints &amp; Hosting</text>
   <text x="456" y="538" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">Domain registrar &amp; cloud hosting responsibility</text>
   <text x="456" y="562" fill="#eab308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">Decision omitted from request; confirm before finalizing scope.</text>
-  <text x="456" y="586" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">+ Missing: Exact go-live calendar deadline (with year)</text>
-  <rect x="456" y="604" width="106" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="509" y="619" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
-  <rect x="570" y="604" width="60" height="22" fill="#232323" stroke="#3d3d3d"/>
-  <text x="600" y="619" text-anchor="middle" fill="#d4d4d8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Reject</text>
-  <rect x="906" y="106" width="390" height="552" fill="#1a1a1a" stroke="#383838" stroke-width="1.5"/>
-  <rect x="906" y="106" width="390" height="32" fill="#232323"/>
-  <line x1="906" y1="138" x2="1296" y2="138" stroke="#383838"/>
-  <text x="920" y="127" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">C · Brief &amp; Questions</text>
-  <rect x="920" y="148" width="184" height="26" fill="#2b2b2b" stroke="#f386a1"/>
+  <text x="456" y="586" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">+ Auto-checks Audience, Features, Deadline, Budget, DoD</text>
+  <rect x="456" y="602" width="106" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="509" y="617" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Edit / override</text>
+  <rect x="570" y="602" width="60" height="22" fill="#1e293b" stroke="#334155"/>
+  <text x="600" y="617" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Reject</text>
+  <rect x="906" y="106" width="390" height="546" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <rect x="906" y="106" width="390" height="32" fill="#1e293b"/>
+  <line x1="906" y1="138" x2="1296" y2="138" stroke="#334155"/>
+  <text x="920" y="127" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">C · Brief &amp; Questions</text>
+  <rect x="920" y="148" width="184" height="26" fill="#172554" stroke="#3b82f6"/>
   <text x="1012" y="165" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Draft Brief &amp; Checklist</text>
-  <rect x="1110" y="148" width="172" height="26" fill="#141416" stroke="#383838"/>
-  <text x="1196" y="165" text-anchor="middle" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Client Questions (4)</text>
-  <text x="920" y="196" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">CONFIRMED DELIVERABLES</text>
-  <rect x="920" y="204" width="362" height="92" fill="#141416" stroke="#383838"/>
-  <text x="932" y="224" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] 4 pages: Home, Services, Doctors, Contact</text>
-  <text x="932" y="246" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] Client supplies clinic photos (client asset)</text>
-  <text x="932" y="268" fill="#d4d4d8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] Card + UPI payments · Budget INR 2 lakh</text>
-  <text x="920" y="318" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">UNRESOLVED (TO BE CONFIRMED)</text>
-  <rect x="920" y="326" width="362" height="106" fill="#141416" stroke="#383838"/>
-  <text x="932" y="346" fill="#fbcfe8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Target launch calendar date — To be confirmed</text>
-  <rect x="932" y="356" width="66" height="20" fill="#0b2919" stroke="#03aa5c"/>
-  <text x="965" y="370" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Confirm</text>
-  <text x="932" y="398" fill="#fbcfe8" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Domain &amp; hosting owner — To be confirmed</text>
-  <rect x="932" y="406" width="66" height="20" fill="#0b2919" stroke="#03aa5c"/>
-  <text x="965" y="420" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Confirm</text>
-  <text x="920" y="454" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">PRIORITIZED QUESTIONS &amp; OUTREACH</text>
-  <rect x="920" y="462" width="362" height="182" fill="#141416" stroke="#03aa5c" stroke-width="1.2"/>
-  <text x="932" y="484" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">P1 · What target calendar date is needed?</text>
-  <text x="932" y="504" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">P2 · Share 2 reference sites for &quot;modern&quot; look.</text>
-  <text x="932" y="524" fill="#9a9a9a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">P3 · Who registers domain &amp; pays hosting?</text>
-  <line x1="932" y1="538" x2="1270" y2="538" stroke="#2f2f35"/>
-  <text x="932" y="560" fill="#a7f3d0" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Channel: WhatsApp | Email (SMTP) | Slack</text>
-  <rect x="932" y="574" width="168" height="28" fill="#03aa5c"/>
-  <text x="1016" y="592" text-anchor="middle" fill="#121212" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="800">Approve Exact &amp; Send</text>
-  <rect x="1110" y="574" width="160" height="28" fill="#232323" stroke="#3d3d3d"/>
-  <text x="1190" y="592" text-anchor="middle" fill="#ececec" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Export .md / .json</text>
-  <text x="932" y="624" fill="#71717a" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">SHA-256 lock ensures client sees exact approved text.</text>
+  <rect x="1110" y="148" width="172" height="26" fill="#0b1120" stroke="#334155"/>
+  <text x="1196" y="165" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Client Questions (6)</text>
+  <text x="920" y="196" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">CONFIRMED DELIVERABLES</text>
+  <rect x="920" y="204" width="362" height="92" fill="#0b1120" stroke="#334155"/>
+  <text x="932" y="224" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] 4 pages: Home, Services, Doctors, Contact</text>
+  <text x="932" y="246" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] Client supplies clinic photos (client asset)</text>
+  <text x="932" y="268" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">• [x] Card + UPI payments · Budget INR 2 lakh</text>
+  <text x="920" y="318" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">UNRESOLVED (TO BE CONFIRMED)</text>
+  <rect x="920" y="326" width="362" height="106" fill="#0b1120" stroke="#334155"/>
+  <text x="932" y="346" fill="#60a5fa" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Target launch calendar date — To be confirmed</text>
+  <rect x="932" y="356" width="66" height="20" fill="#03aa5c" stroke="#03aa5c"/>
+  <text x="965" y="370" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Confirm</text>
+  <text x="932" y="398" fill="#60a5fa" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Domain &amp; hosting owner — To be confirmed</text>
+  <rect x="932" y="406" width="66" height="20" fill="#03aa5c" stroke="#03aa5c"/>
+  <text x="965" y="420" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Confirm</text>
+  <text x="920" y="454" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">DETAILED OUTREACH &amp; SUPPORT</text>
+  <rect x="920" y="462" width="362" height="176" fill="#0b1120" stroke="#3b82f6" stroke-width="1.2"/>
+  <text x="932" y="484" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">1. Confirmed Requirements · 2. Clarifications</text>
+  <text x="932" y="504" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">3. Missing Scope Decisions · 4. P1/P2/P3 Qs</text>
+  <line x1="932" y1="518" x2="1270" y2="518" stroke="#334155"/>
+  <text x="932" y="540" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Detailed Email | Detailed WhatsApp | Detailed Slack</text>
+  <rect x="932" y="554" width="168" height="28" fill="#3b82f6"/>
+  <text x="1016" y="572" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="800">Approve &amp; Send (SHA)</text>
+  <rect x="1110" y="554" width="160" height="28" fill="#1e293b" stroke="#334155"/>
+  <text x="1190" y="572" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Export .md / .json</text>
+  <text x="932" y="604" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Delete contacts &amp; log entries · Channel switch resets hash</text>
+  <rect x="1118" y="658" width="178" height="30" fill="#3b82f6" stroke="#f1f5f9"/>
+  <text x="1207" y="677" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Help · Raise Ticket</text>
 </svg>
