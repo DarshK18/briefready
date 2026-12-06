@@ -23,6 +23,7 @@ export function DraftPanel({
   onToast,
   onCopyFail,
   onCopyAction,
+  onToggleConfirm,
   searchQuery = '',
 }: {
   analysis: Analysis;
@@ -33,6 +34,13 @@ export function DraftPanel({
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
   onCopyAction: () => void;
+  onToggleConfirm?: (
+    itemId: string,
+    resolved: boolean,
+    value: string,
+    nextDraft: DraftState,
+    nextQuestions: QuestionRow[]
+  ) => Promise<void>;
   searchQuery?: string;
 }) {
   const [tab, setTab] = useState<'brief' | 'questions'>('brief');
@@ -74,7 +82,9 @@ export function DraftPanel({
           analysis={analysis}
           draft={draft}
           setDraft={setDraft}
+          questions={questions}
           onSave={() => void persistEdits(draft, questions)}
+          onToggleConfirm={onToggleConfirm}
           saving={saving}
           onToast={onToast}
           onCopyFail={onCopyFail}
@@ -84,9 +94,12 @@ export function DraftPanel({
       ) : (
         <QuestionsTab
           analysis={analysis}
+          draft={draft}
+          setDraft={setDraft}
           questions={questions}
           setQuestions={setQuestions}
           onSave={() => void persistEdits(draft, questions)}
+          onToggleConfirm={onToggleConfirm}
           saving={saving}
           onToast={onToast}
           onCopyFail={onCopyFail}
@@ -102,7 +115,9 @@ function BriefTab({
   analysis,
   draft,
   setDraft,
+  questions,
   onSave,
+  onToggleConfirm,
   saving,
   onToast,
   onCopyFail,
@@ -112,7 +127,15 @@ function BriefTab({
   analysis: Analysis;
   draft: DraftState;
   setDraft: (next: DraftState) => void;
+  questions: QuestionRow[];
   onSave: () => void;
+  onToggleConfirm?: (
+    itemId: string,
+    resolved: boolean,
+    value: string,
+    nextDraft: DraftState,
+    nextQuestions: QuestionRow[]
+  ) => Promise<void>;
   saving: boolean;
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
@@ -152,6 +175,39 @@ function BriefTab({
       ),
     };
     setDraft(next);
+  };
+
+  const toggleConfirmField = (
+    sectionIndex: number,
+    fieldIndex: number,
+    field: DraftState['sections'][0]['fields'][0]
+  ) => {
+    const nextResolved = !field.resolved;
+    const rawVal = field.value.trim();
+    const nextValue = nextResolved
+      ? rawVal && rawVal !== UNRESOLVED
+        ? rawVal
+        : 'Confirmed with client'
+      : rawVal === 'Confirmed with client'
+        ? UNRESOLVED
+        : rawVal || UNRESOLVED;
+    const nextDraft: DraftState = {
+      ...draft,
+      sections: draft.sections.map((section, si) =>
+        si !== sectionIndex
+          ? section
+          : {
+              ...section,
+              fields: section.fields.map((f, fi) =>
+                fi !== fieldIndex ? f : { ...f, resolved: nextResolved, value: nextValue }
+              ),
+            }
+      ),
+    };
+    setDraft(nextDraft);
+    if (onToggleConfirm) {
+      void onToggleConfirm(field.id, nextResolved, nextValue, nextDraft, questions);
+    }
   };
 
   const removeField = (sectionIndex: number, fieldIndex: number) => {
@@ -231,6 +287,13 @@ function BriefTab({
                     value={field.label}
                     onChange={(value) => update(si, fi, { label: value })}
                   />
+                  <button
+                    type="button"
+                    className={`btn btn-small ${field.resolved ? '' : 'btn-confirm'}`}
+                    onClick={() => toggleConfirmField(si, fi, field)}
+                  >
+                    {field.resolved ? 'Reopen' : 'Confirm'}
+                  </button>
                   <button type="button" className="btn btn-small" onClick={() => removeField(si, fi)}>
                     remove
                   </button>
@@ -308,9 +371,12 @@ function BriefTab({
 
 function QuestionsTab({
   analysis,
+  draft,
+  setDraft,
   questions,
   setQuestions,
   onSave,
+  onToggleConfirm,
   saving,
   onToast,
   onCopyFail,
@@ -318,9 +384,18 @@ function QuestionsTab({
   searchQuery = '',
 }: {
   analysis: Analysis;
+  draft: DraftState;
+  setDraft: (next: DraftState) => void;
   questions: QuestionRow[];
   setQuestions: (next: QuestionRow[]) => void;
   onSave: () => void;
+  onToggleConfirm?: (
+    itemId: string,
+    resolved: boolean,
+    value: string,
+    nextDraft: DraftState,
+    nextQuestions: QuestionRow[]
+  ) => Promise<void>;
   saving: boolean;
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
@@ -338,6 +413,75 @@ function QuestionsTab({
 
   const update = (id: string, patch: Partial<QuestionRow>) => {
     setQuestions(questions.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+
+  const getLinkedItemId = (row: QuestionRow): string => {
+    const matched = (analysis.questions || []).find(
+      (q) => q.text.trim().toLowerCase() === row.text.trim().toLowerCase()
+    );
+    return matched?.item_id || '';
+  };
+
+  const isRowConfirmed = (row: QuestionRow): boolean => {
+    const linkedId = getLinkedItemId(row);
+    if (!linkedId) return !row.done;
+    for (const sec of draft.sections) {
+      const found = sec.fields.find((f) => f.id === linkedId);
+      if (found) return found.resolved;
+    }
+    return false;
+  };
+
+  const confirmFromQuestion = (row: QuestionRow) => {
+    const currentlyConfirmed = isRowConfirmed(row);
+    const nextConfirmed = !currentlyConfirmed;
+    const nextInclude = !nextConfirmed;
+    const nextQuestions = questions.map((r) => (r.id === row.id ? { ...r, done: nextInclude } : r));
+    setQuestions(nextQuestions);
+
+    const linkedItemId = getLinkedItemId(row);
+    const nextDraft: DraftState = {
+      ...draft,
+      sections: draft.sections.map((section) => ({
+        ...section,
+        fields: section.fields.map((f) => {
+          if (!linkedItemId || f.id !== linkedItemId) return f;
+          const val = f.value.trim();
+          return {
+            ...f,
+            resolved: nextConfirmed,
+            value: nextConfirmed
+              ? val && val !== UNRESOLVED
+                ? val
+                : 'Confirmed with client'
+              : val === 'Confirmed with client'
+                ? UNRESOLVED
+                : val || UNRESOLVED,
+          };
+        }),
+      })),
+    };
+    setDraft(nextDraft);
+    if (onToggleConfirm && linkedItemId) {
+      void onToggleConfirm(
+        linkedItemId,
+        nextConfirmed,
+        nextConfirmed ? 'Confirmed with client' : UNRESOLVED,
+        nextDraft,
+        nextQuestions
+      );
+    } else if (onToggleConfirm) {
+      void persistEditsLocal(nextDraft, nextQuestions);
+    }
+  };
+
+  const persistEditsLocal = async (nextDraft: DraftState, nextQuestions: QuestionRow[]) => {
+    try {
+      await api.saveDraft(analysis.id, { draft: nextDraft, questions: nextQuestions });
+      onToast('Saved question confirmation');
+    } catch {
+      onToast('Could not save confirmation');
+    }
   };
 
   return (
@@ -386,6 +530,13 @@ function QuestionsTab({
                     <option value="P2">P2</option>
                     <option value="P3">P3</option>
                   </select>
+                  <button
+                    type="button"
+                    className={`btn btn-small ${isRowConfirmed(row) ? '' : 'btn-confirm'}`}
+                    onClick={() => confirmFromQuestion(row)}
+                  >
+                    {isRowConfirmed(row) ? 'Confirmed ✓' : 'Confirm'}
+                  </button>
                   <button
                     type="button"
                     className="btn btn-small"
