@@ -723,6 +723,32 @@ async def run_analysis(
             kept = apply_resolutions(merged)
             kept = _merge_rules_vague_items(kept, rules_data, analyzed_text)
             kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
+            covered_dims = {i.get("dimension") for i in kept if i.get("dimension")}
+            for dim in dims:
+                d_name = dim["name"]
+                if d_name not in covered_dims:
+                    kept.append(
+                        {
+                            "id": f"gap_dim_{dim['id']}",
+                            "dimension": d_name,
+                            "status": "MISSING",
+                            "statement": f"{d_name} details are not specified in the request",
+                            "quote": None,
+                            "quote_verified": False,
+                            "range": None,
+                            "vague_term": None,
+                            "dev_note": f"No requirements were stated for {d_name}; confirm before finalizing scope.",
+                            "unsettled_decision": f"{d_name} requirements",
+                            "srs_section": "Scope" if "Deliverables" in d_name else "Other",
+                            "kind": "context",
+                            "actor": "not stated",
+                            "reading": f"No details found for {d_name}.",
+                            "question": {
+                                "priority": "P2",
+                                "text": f"Could you clarify your expectations and requirements for {d_name}?",
+                            },
+                        }
+                    )
             for idx_item in kept:
                 if idx_item["status"] == "UNCLEAR" and not idx_item.get("question"):
                     idx_item["question"] = {
@@ -746,43 +772,55 @@ async def run_analysis(
             ai_error = f"{exc} Showing deterministic rules + MiniLM results; retry when Gemini is available."
 
     if ai_status == "not_analysed_yet":
-        # Rules-only fallback items (never fake AI items; mark clearly)
-        items = [
+        # Rules-only fallback items + deterministic missing baseline gap audit
+        kept_fallback: list[dict[str, Any]] = [
             {k: v for k, v in it.items() if k != "source_layer"}
             for it in rules_data.get("items", [])
         ]
-        # Add basic MISSING placeholders for uncovered dimensions
-        present_dims = {i["dimension"] for i in items}
+        kept_fallback.extend(detect_missing_baseline_gaps(analyzed_text, kept_fallback, dims))
+        present_dims = {i["dimension"] for i in kept_fallback}
         for dim in dims:
             if dim["name"] not in present_dims:
-                items.append(
+                kept_fallback.append(
                     {
                         "id": f"rule_missing_{dim['id']}",
                         "dimension": dim["name"],
                         "status": "MISSING",
-                        "statement": f"{dim['name']}: AI not analysed yet.",
+                        "statement": f"{dim['name']} requirements were not detected; confirm with client.",
                         "quote": None,
                         "quote_verified": False,
                         "range": None,
                         "vague_term": None,
-                        "dev_note": "AI not analysed yet — run Gemini when key/service is available.",
-                        "unsettled_decision": f"{dim['name']} (not analysed yet)",
+                        "dev_note": f"Not stated in request (AI not analysed yet) — confirm {dim['name']} details.",
+                        "unsettled_decision": f"{dim['name']} requirements",
                         "srs_section": "Scope",
-                        "kind": "",
+                        "kind": "context",
                         "actor": "not stated",
                         "reading": "Deterministic rules fallback (AI not analysed yet).",
+                        "question": {
+                            "priority": "P2",
+                            "text": f"Could you clarify your requirements for {dim['name']}?",
+                        },
                     }
                 )
-        for idx, item in enumerate(items):
-            if item["status"] == "UNCLEAR":
-                questions.append(
-                    {
-                        "id": f"q{len(questions) + 1}",
-                        "item_id": item["id"],
-                        "priority": "P1",
-                        "text": f"Could you clarify '{item.get('vague_term') or item['statement']}'?",
-                    }
-                )
+        for idx_item in kept_fallback:
+            if idx_item["status"] == "UNCLEAR" and not idx_item.get("question"):
+                idx_item["question"] = {
+                    "priority": "P1",
+                    "text": f"Could you clarify '{idx_item.get('vague_term') or idx_item['statement']}'?",
+                }
+        questions = normalize_item_questions(kept_fallback)
+        items = []
+        for it in kept_fallback:
+            clean_it = {k: v for k, v in it.items() if k not in ("question", "resolves")}
+            clean_it["dev_note"] = _ensure_one_line_reason(
+                clean_it["status"],
+                clean_it["statement"],
+                clean_it.get("dev_note"),
+                clean_it.get("unsettled_decision"),
+                clean_it.get("vague_term"),
+            )
+            items.append(clean_it)
 
     # Scan outputs for accidental secret leakage & map message source offsets (I1)
     items = scan_items_for_secrets(items)

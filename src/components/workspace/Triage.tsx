@@ -181,7 +181,7 @@ export function Triage({
       ) : (
         dims.map((name) => {
           const group = orderGroup(filteredItems.filter((i) => i.dimension === name));
-          if (q && !group.length) return null;
+          if ((q || filter !== 'All') && !group.length) return null;
           return (
             <div className="dimension" key={name}>
               <h4 className="dimension-name mono">{name}</h4>
@@ -203,8 +203,14 @@ export function Triage({
           );
         })
       )}
-      {q && filteredItems.length === 0 ? (
-        <p className="empty-note mono">No review items match &ldquo;{searchQuery.trim()}&rdquo;.</p>
+      {filteredItems.length === 0 ? (
+        <p className="empty-note mono">
+          {q ? (
+            <>No review items match &ldquo;{searchQuery.trim()}&rdquo;.</>
+          ) : (
+            <>No {filter.toLowerCase()} items found in this analysis.</>
+          )}
+        </p>
       ) : null}
     </div>
   );
