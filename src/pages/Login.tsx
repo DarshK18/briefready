@@ -65,7 +65,7 @@ export default function Login() {
     <AuthShell
       footer={
         <>
-          <Link to="/app">Open workspace (guest)</Link>
+          <Link to="/app">Guest workplace</Link>
           <Link to="/register">Create an account</Link>
           <Link to="/forgot-password">Forgot password?</Link>
           <Link to="/admin/login">Admin sign in</Link>
