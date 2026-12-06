@@ -178,6 +178,27 @@ def normalize_profile(raw: Any) -> dict[str, str] | None:
     return prof
 
 
+def _ensure_one_line_reason(
+    status: str,
+    statement: str,
+    dev_note: str | None,
+    unsettled: str | None = None,
+    vague_term: str | None = None,
+) -> str:
+    """Guarantee every CONFIRMED, UNCLEAR, and MISSING item carries a nonempty one-line reason."""
+    cleaned = " ".join(str(dev_note or "").split()).strip()[:240]
+    if cleaned:
+        return cleaned
+    if status == "CONFIRMED":
+        return "Concrete requirement verified verbatim in the client request."
+    if status == "UNCLEAR":
+        if vague_term:
+            return f"Subjective or ambiguous wording ('{vague_term}') needs clarification before quoting."
+        return "Stated wording lacks concrete, measurable criteria; confirm with client."
+    target = " ".join(str(unsettled or statement).split()).strip()[:120]
+    return f"Decision omitted from request ({target}); confirm before finalizing scope."
+
+
 def normalize_items(
     raw: Any,
     dimensions: list[dict[str, Any]],
@@ -221,7 +242,7 @@ def normalize_items(
                 entry.get("unsettled_decision").strip()
                 if isinstance(entry.get("unsettled_decision"), str)
                 else ""
-            )
+            ) or statement
         else:
             raw_quote = entry.get("quote") if isinstance(entry.get("quote"), str) else ""
             candidate_quote = restore_redactions(raw_quote, redaction_map or {})
@@ -230,8 +251,6 @@ def normalize_items(
                 quote = original_text[found["start"] : found["end"]]
                 rng = found
                 quote_verified = True
-                if status == "CONFIRMED" and not dev_note:
-                    dev_note = "Concrete detail verified verbatim in the client request."
                 if status == "UNCLEAR":
                     vt = entry.get("vague_term").strip() if isinstance(entry.get("vague_term"), str) else ""
                     if vt and vt.lower() in quote.lower():
@@ -241,7 +260,9 @@ def normalize_items(
             elif status == "CONFIRMED":
                 status = "UNCLEAR"
                 dev_note = "Quote could not be verified"
-            # For UNCLEAR without a verified quote, keep quote=None and dev_note
+            # For UNCLEAR without a verified quote, keep quote=None and enforce reason below
+
+        dev_note = _ensure_one_line_reason(status, statement, dev_note, unsettled, vague_term)
 
         srs = entry.get("srs_section") if entry.get("srs_section") in SRS_SECTIONS else ""
         kind = entry.get("kind") if entry.get("kind") in ITEM_KINDS else ""
@@ -709,7 +730,17 @@ async def run_analysis(
                         "text": f"Could you clarify '{idx_item.get('vague_term') or idx_item['statement']}'?",
                     }
             questions = normalize_item_questions(kept)
-            items = [{k: v for k, v in it.items() if k not in ("question", "resolves")} for it in kept]
+            items = []
+            for it in kept:
+                clean_it = {k: v for k, v in it.items() if k not in ("question", "resolves")}
+                clean_it["dev_note"] = _ensure_one_line_reason(
+                    clean_it["status"],
+                    clean_it["statement"],
+                    clean_it.get("dev_note"),
+                    clean_it.get("unsettled_decision"),
+                    clean_it.get("vague_term"),
+                )
+                items.append(clean_it)
         except GeminiError as exc:
             ai_status = "not_analysed_yet"
             ai_error = f"{exc} Showing deterministic rules + MiniLM results; retry when Gemini is available."

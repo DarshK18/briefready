@@ -127,7 +127,21 @@ def test_full_e2e_mocked_gemini_whatsapp_review_outreach_export_delete(isolated_
         assert c1["quote_verified"] is True
         assert c1["source"] == {"sender": "Ravi", "time": "17/03/25 10:30"}
 
-        # Human review override + log
+        # Human review override requires nonempty one-line reason
+        empty_rev = client.post(
+            f"/api/snapshots/{analysis['id']}/review",
+            headers={"x-csrf-token": csrf},
+            json={"item_id": "m1", "action": "override", "status": "UNCLEAR", "dev_note": "   ", "reason": ""},
+        )
+        assert empty_rev.status_code == 400
+
+        missing_reason_rev = client.post(
+            f"/api/snapshots/{analysis['id']}/review",
+            headers={"x-csrf-token": csrf},
+            json={"item_id": "m1", "action": "override", "status": "CONFIRMED", "reason": ""},
+        )
+        assert missing_reason_rev.status_code == 400
+
         rev = client.post(
             f"/api/snapshots/{analysis['id']}/review",
             headers={"x-csrf-token": csrf},
