@@ -775,15 +775,28 @@ def review_snapshot_item(snapshot_id: str, body: ReviewActionBody, request: Requ
         else:
             updated = copy.deepcopy(old_item)
             if body.action == "override" and body.status:
-                # Rule safety: only allow override to CONFIRMED if quote exists or human supplies reason
                 updated["status"] = body.status
                 updated["overridden_by_human"] = True
-            if body.statement is not None and body.statement.strip():
-                updated["statement"] = body.statement.strip()[:500]
+            if body.statement is not None:
+                clean_stmt = " ".join(body.statement.split()).strip()[:500]
+                if not clean_stmt:
+                    raise HTTPException(status_code=400, detail="Statement cannot be empty.")
+                updated["statement"] = clean_stmt
+            clean_reason = " ".join(body.reason.split()).strip()[:300]
+            if body.action == "override" and not clean_reason and not (body.dev_note or "").strip():
+                raise HTTPException(
+                    status_code=400,
+                    detail="Changing a label requires a nonempty one-line reason.",
+                )
             if body.dev_note is not None:
-                updated["dev_note"] = body.dev_note.strip()[:500]
-            elif body.reason.strip():
-                updated["dev_note"] = body.reason.strip()[:500]
+                next_note = " ".join(body.dev_note.split()).strip()[:240]
+                updated["dev_note"] = next_note or clean_reason
+            elif clean_reason:
+                updated["dev_note"] = clean_reason
+            else:
+                updated["dev_note"] = " ".join(str(updated.get("dev_note") or "").split()).strip()[:240]
+            if not updated.get("dev_note"):
+                raise HTTPException(status_code=400, detail="A nonempty one-line reason is required.")
             items[idx] = updated
             new_item = updated
             new_status = updated["status"]

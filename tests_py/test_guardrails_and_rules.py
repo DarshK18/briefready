@@ -314,3 +314,47 @@ def test_relative_timeline_without_calendar_date_flags_missing_deadline():
     decisions = " ".join(f"{g['statement']} {g['unsettled_decision']}" for g in gaps).lower()
     assert "deadline" in decisions or "launch date" in decisions
     assert "pages / screen count" not in decisions
+
+
+def test_f4_nonempty_one_line_reasons_enforced_across_all_three_states():
+    msg = "Budget is 2 lakh rupees. Make it modern."
+    raw = [
+        {
+            "id": "c1",
+            "dimension": "Budget & Timeline",
+            "status": "CONFIRMED",
+            "statement": "Stated budget is 2 lakh rupees",
+            "quote": "Budget is 2 lakh rupees.",
+            "dev_note": "   \n  ",
+        },
+        {
+            "id": "u1",
+            "dimension": "Deliverables & Pages",
+            "status": "UNCLEAR",
+            "statement": "Design should feel modern",
+            "quote": "Make it modern.",
+            "vague_term": "modern",
+            "dev_note": "",
+        },
+        {
+            "id": "m1",
+            "dimension": "Technical Constraints & Hosting",
+            "status": "MISSING",
+            "statement": "Hosting provider not stated",
+            "dev_note": None,
+        },
+        {
+            "id": "m2",
+            "dimension": "Definition of Done",
+            "status": "MISSING",
+            "statement": "Revision count not agreed",
+            "unsettled_decision": "Revisions limit",
+            "dev_note": "Line one\nline   two   reason",
+        },
+    ]
+    items = normalize_items(raw, SEED_DIMENSIONS, msg)
+    assert len(items) == 4
+    for it in items:
+        note = it.get("dev_note") or ""
+        assert note.strip(), f"Empty dev_note for {it['id']} ({it['status']})"
+        assert "\n" not in note and "  " not in note
