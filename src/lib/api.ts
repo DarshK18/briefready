@@ -216,6 +216,12 @@ export const api = {
   outreach: {
     log: (analysisId: string) =>
       request<{ records: OutreachRecord[] }>(`/api/outreach?analysis_id=${encodeURIComponent(analysisId)}`),
+    draft: (payload: {
+      analysis_id: string;
+      contact_id?: string;
+      channel: 'email' | 'whatsapp' | 'slack';
+      selected_questions?: { priority: string; text: string }[];
+    }) => post<{ draft: string; subject: string; source: string }>('/api/outreach/draft', payload),
     approve: (payload: {
       analysis_id: string;
       contact_id: string;
@@ -233,6 +239,8 @@ export const api = {
         approval_id: approvalId,
         text,
       }),
+    remove: (id: string) =>
+      request<{ ok: boolean }>('/api/outreach', { method: 'DELETE', body: JSON.stringify({ id }) }),
   },
 
   timings: {

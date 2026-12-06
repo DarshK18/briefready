@@ -285,3 +285,129 @@ def test_auto_project_naming_and_modified_prompt_versioning(isolated_env):
         a4 = r4.json()["analysis"]
         assert a4["project_id"] not in (a1["project_id"], a3["project_id"])
         assert a4["version"] == 1
+
+
+def test_outreach_ai_draft_from_requirements_and_delete(isolated_env, monkeypatch):
+    monkeypatch.setenv("SMTP_HOST", "")
+    monkeypatch.setenv("SMTP_FROM", "")
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+
+        analyze_res = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "Need 4 pages website: Home, Services, Doctors, Contact. Budget is INR 2 lakh. Launch quickly.",
+                "channel": "Email",
+                "consent": True,
+            },
+        )
+        assert analyze_res.status_code == 200
+        analysis = analyze_res.json()["analysis"]
+
+        contact_res = client.post(
+            "/api/contacts",
+            headers={"x-csrf-token": csrf},
+            json={"name": "Hydra", "email": "hydra@example.com", "phone": "+91 98765 00001", "project_id": analysis["project_id"]},
+        )
+        assert contact_res.status_code == 201
+        contact_id = contact_res.json()["contact"]["id"]
+
+        # Offline fallback draft still writes email from analyzed requirements
+        fallback_res = client.post(
+            "/api/outreach/draft",
+            headers={"x-csrf-token": csrf},
+            json={"analysis_id": analysis["id"], "contact_id": contact_id, "channel": "email"},
+        )
+        assert fallback_res.status_code == 200
+        fb = fallback_res.json()
+        assert fb["source"] == "requirements_template"
+        assert fb["draft"].startswith("Subject: ")
+        assert "Hi Hydra," in fb["draft"]
+        assert "2 lakh" in fb["draft"]
+
+        # AI-backed requirements email with PII redaction + custom Subject in mailto link
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+        captured_prompts: list[str] = []
+
+        async def fake_outreach_gemini(**kwargs):
+            captured_prompts.append(kwargs["contents"][0]["parts"][0]["text"])
+            return {
+                "subject": "Scope Confirmation — Clinic Website",
+                "body": "Hi Hydra,\n\nConfirmed: 4 pages (Home, Services, Doctors, Contact) and INR 2 lakh budget.\n\n1. What target launch date works for you?\n\nBest regards,",
+            }
+
+        with patch("backend.outreach_service.generate_json_with_retry", new=AsyncMock(side_effect=fake_outreach_gemini)):
+            ai_res = client.post(
+                "/api/outreach/draft",
+                headers={"x-csrf-token": csrf},
+                json={"analysis_id": analysis["id"], "contact_id": contact_id, "channel": "email"},
+            )
+        assert ai_res.status_code == 200
+        ai_data = ai_res.json()
+        assert ai_data["source"] == "ai"
+        assert "Subject: Scope Confirmation" in ai_data["draft"]
+        assert "INR 2 lakh" in ai_data["draft"]
+        assert captured_prompts
+
+        # Approve, user edits one line -> old approval blocked (409), re-approve -> send extracts Subject cleanly
+        app1 = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "approve", "analysis_id": analysis["id"], "contact_id": contact_id, "channel": "email", "text": ai_data["draft"]},
+        )
+        assert app1.status_code == 201
+        edited_text = ai_data["draft"] + "\nTeam BriefReady"
+        blocked = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "send", "approval_id": app1.json()["approval"]["id"], "text": edited_text},
+        )
+        assert blocked.status_code == 409
+
+        app2 = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "approve", "analysis_id": analysis["id"], "contact_id": contact_id, "channel": "email", "text": edited_text},
+        )
+        assert app2.status_code == 201
+        approval_id = app2.json()["approval"]["id"]
+
+        sent = client.post(
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"action": "send", "approval_id": approval_id, "text": edited_text},
+        )
+        assert sent.status_code == 200
+        assert "subject=Scope%20Confirmation" in (sent.json()["link"] or "")
+
+        # Other tenant cannot delete outreach record; owner can delete outreach record and contact cleanly
+        with TestClient(app) as other_client:
+            other_csrf = other_client.get("/api/session").json()["csrf"]
+            other_del = other_client.request(
+                "DELETE",
+                "/api/outreach",
+                headers={"x-csrf-token": other_csrf},
+                json={"id": approval_id},
+            )
+            assert other_del.status_code == 404
+
+        del_rec = client.request(
+            "DELETE",
+            "/api/outreach",
+            headers={"x-csrf-token": csrf},
+            json={"id": approval_id},
+        )
+        assert del_rec.status_code == 200
+        remaining_ids = [r["id"] for r in client.get(f"/api/outreach?analysis_id={analysis['id']}").json()["records"]]
+        assert approval_id not in remaining_ids
+
+        del_contact = client.request(
+            "DELETE",
+            "/api/contacts",
+            headers={"x-csrf-token": csrf},
+            json={"id": contact_id},
+        )
+        assert del_contact.status_code == 200
+        assert not any(c["id"] == contact_id for c in client.get("/api/contacts").json()["contacts"])

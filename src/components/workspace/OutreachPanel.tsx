@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../lib/api';
 import { draftOutreachMessage } from '../../lib/format';
 import { AutoTextarea } from '../AutoTextarea';
@@ -10,13 +10,15 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactId, setContactId] = useState('');
   const [channel, setChannel] = useState<Channel>('email');
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(() => draftOutreachMessage('', rows, 'email', analysis.title, analysis));
   const [dirty, setDirty] = useState(false);
+  const [drafting, setDrafting] = useState(false);
+  const [draftSource, setDraftSource] = useState<'ai' | 'requirements_template' | null>('requirements_template');
   const [approval, setApproval] = useState<{ id: string; hash: string } | null>(null);
   const [log, setLog] = useState<OutreachRecord[]>([]);
   const [search, setSearch] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [link, setLink] = useState<string | null>(null);
+  const [lastLink, setLastLink] = useState<{ url: string; channel: Channel } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,15 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
   const [newPhone, setNewPhone] = useState('');
   const [newSlack, setNewSlack] = useState('');
 
+  const dirtyRef = useRef(false);
+  const draftReqSeq = useRef(0);
+
   const contact = contacts.find((c) => c.id === contactId) || null;
+
+  const setDirtyFlag = (next: boolean) => {
+    dirtyRef.current = next;
+    setDirty(next);
+  };
 
   const loadContacts = () => {
     api.contacts
@@ -42,25 +52,95 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
       .catch(() => setLog([]));
   };
 
+  const fetchAiDraft = async (
+    chosen: Contact | null,
+    ch: Channel,
+    { forceOverwrite = false }: { forceOverwrite?: boolean } = {}
+  ) => {
+    const seq = ++draftReqSeq.current;
+    setDrafting(true);
+    try {
+      const checked = rows.filter((r) => r.done && r.text.trim()).map((r) => ({ priority: r.priority, text: r.text }));
+      const res = await api.outreach.draft({
+        analysis_id: analysis.id,
+        contact_id: chosen?.id || '',
+        channel: ch,
+        selected_questions: checked,
+      });
+      if (seq !== draftReqSeq.current) return;
+      if (forceOverwrite || !dirtyRef.current) {
+        setDraft(res.draft);
+        setDirtyFlag(false);
+        setDraftSource(res.source === 'ai' ? 'ai' : 'requirements_template');
+        setApproval(null);
+        setLastLink(null);
+        if (forceOverwrite) {
+          setNote(
+            res.source === 'ai'
+              ? 'AI drafted from project requirements. You can freely edit anything below before approving.'
+              : 'Drafted from analyzed requirements. You can freely edit anything below before approving.'
+          );
+        }
+      }
+    } catch {
+      if (seq === draftReqSeq.current && forceOverwrite) {
+        setNote('Drafted locally from analyzed requirements. You can freely edit anything below.');
+      }
+    } finally {
+      if (seq === draftReqSeq.current) {
+        setDrafting(false);
+      }
+    }
+  };
+
+  const requestRequirementsDraft = async (
+    chosen: Contact | null,
+    ch: Channel,
+    opts: { forceOverwrite?: boolean } = {}
+  ) => {
+    const name = chosen ? chosen.name : '';
+    if (opts.forceOverwrite || !dirtyRef.current) {
+      setDraft(draftOutreachMessage(name, rows, ch, analysis.title, analysis));
+      setDirtyFlag(false);
+      setApproval(null);
+      setLastLink(null);
+      setError(null);
+    }
+    await fetchAiDraft(chosen, ch, opts);
+  };
+
   useEffect(() => {
     loadContacts();
     loadLog();
+    let cancelled = false;
+    const seq = ++draftReqSeq.current;
+    const checked = rows.filter((r) => r.done && r.text.trim()).map((r) => ({ priority: r.priority, text: r.text }));
+    api.outreach
+      .draft({
+        analysis_id: analysis.id,
+        contact_id: '',
+        channel: 'email',
+        selected_questions: checked,
+      })
+      .then((res) => {
+        if (cancelled || seq !== draftReqSeq.current || dirtyRef.current) return;
+        setDraft(res.draft);
+        setDirtyFlag(false);
+        setDraftSource(res.source === 'ai' ? 'ai' : 'requirements_template');
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [analysis.id]);
 
-  const draftFromSelected = (chosen: Contact | null, ch: Channel) => {
-    const name = chosen ? chosen.name : contact?.name || '';
-    setDraft(draftOutreachMessage(name, rows, ch, analysis.title));
-    setDirty(false);
-    setApproval(null);
-    setLink(null);
-  };
-
   const editDraft = (value: string) => {
     setDraft(value);
-    setDirty(true);
+    setDirtyFlag(true);
     setApproval(null);
-    setLink(null);
+    setLastLink(null);
+    setError(null);
   };
 
   const addContact = async () => {
@@ -82,9 +162,55 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
       setNewEmail('');
       setNewPhone('');
       setNewSlack('');
+      setApproval(null);
+      setLastLink(null);
       setNote('Contact saved.');
+      if (!dirty || !draft) {
+        void requestRequirementsDraft(res.contact, channel, { forceOverwrite: true });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not save the contact.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteSelectedContact = async () => {
+    if (!contact) return;
+    setError(null);
+    setNote(null);
+    setBusy(true);
+    try {
+      await api.contacts.remove(contact.id);
+      setContacts((prev) => prev.filter((c) => c.id !== contact.id));
+      setLog((prev) => prev.filter((r) => r.contact_id !== contact.id));
+      setContactId('');
+      setApproval(null);
+      setLastLink(null);
+      setNote(`Deleted contact "${contact.name}".`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete contact.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteOutreachEntry = async (recordId: string) => {
+    setError(null);
+    setNote(null);
+    setBusy(true);
+    try {
+      await api.outreach.remove(recordId);
+      setLog((prev) => prev.filter((r) => r.id !== recordId));
+      if (approval?.id === recordId) {
+        setApproval(null);
+      }
+      if (openId === recordId) {
+        setOpenId(null);
+      }
+      setNote('Outreach entry deleted.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not delete outreach entry.');
     } finally {
       setBusy(false);
     }
@@ -107,7 +233,8 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
         },
       });
       setApproval({ id: res.approval.id, hash: res.approval.text_hash });
-      setNote('Approved. The exact text is stored with its SHA-256 hash; editing it cancels the approval.');
+      setLastLink(null);
+      setNote('Approved. Exact text is locked with SHA-256; you can still edit the draft anytime (re-approve after editing).');
       loadLog();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not approve the message.');
@@ -123,7 +250,12 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
     setBusy(true);
     try {
       const res = await api.outreach.send(approval.id, draft);
-      setLink(res.link);
+      setApproval(null);
+      if (res.link) {
+        setLastLink({ url: res.link, channel });
+      } else {
+        setLastLink(null);
+      }
       if (res.status === 'sent') {
         setNote(res.detail || `Sent to ${contact.name} via ${channel} (verified sent == approved).`);
       } else {
@@ -159,16 +291,34 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
 
   return (
     <div className="outreach-block">
-      <h4 className="subhead mono">Assistant · approved outreach</h4>
+      <div className="outreach-controls" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+        <h4 className="subhead mono" style={{ margin: 0 }}>
+          Assistant · approved outreach
+        </h4>
+        {draftSource ? (
+          <span className="mono muted" style={{ fontSize: 10.5 }}>
+            {drafting
+              ? 'Drafting from requirements…'
+              : draftSource === 'ai'
+                ? 'AI drafted from requirements · editable'
+                : 'Requirements draft · editable'}
+          </span>
+        ) : null}
+      </div>
 
       <div className="outreach-controls">
         <select
           className="input outreach-select"
           value={contactId}
           onChange={(e) => {
-            setContactId(e.target.value);
-            const chosen = contacts.find((c) => c.id === e.target.value) || null;
-            if (!dirty || !draft) draftFromSelected(chosen, channel);
+            const nextId = e.target.value;
+            setContactId(nextId);
+            setApproval(null);
+            setLastLink(null);
+            setError(null);
+            setNote(null);
+            const chosen = contacts.find((c) => c.id === nextId) || null;
+            if (!dirty || !draft) void requestRequirementsDraft(chosen, channel, { forceOverwrite: true });
           }}
         >
           <option value="">Choose a saved contact…</option>
@@ -185,19 +335,38 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
           onChange={(e) => {
             const next = e.target.value as Channel;
             setChannel(next);
-            if (!dirty || !draft) draftFromSelected(contact, next);
+            setApproval(null);
+            setLastLink(null);
+            setError(null);
+            setNote(null);
+            if (!dirty || !draft) void requestRequirementsDraft(contact, next, { forceOverwrite: true });
           }}
         >
           <option value="email">Email</option>
           <option value="whatsapp">WhatsApp</option>
           <option value="slack">Slack</option>
         </select>
-        <button type="button" className="btn btn-small" onClick={() => draftFromSelected(contact, channel)}>
-          re-draft from selected questions
+        <button
+          type="button"
+          className="btn btn-small"
+          disabled={drafting || busy}
+          onClick={() => void requestRequirementsDraft(contact, channel, { forceOverwrite: true })}
+        >
+          {drafting ? 'Drafting…' : 'AI draft from requirements'}
         </button>
         <button type="button" className="btn btn-small" onClick={() => setAdding((v) => !v)}>
           {adding ? 'cancel' : '+ add contact'}
         </button>
+        {contact ? (
+          <button
+            type="button"
+            className="btn btn-small"
+            disabled={busy}
+            onClick={() => void deleteSelectedContact()}
+          >
+            delete contact
+          </button>
+        ) : null}
       </div>
 
       {adding ? (
@@ -216,7 +385,7 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
         className="outreach-draft"
         value={draft}
         onChange={editDraft}
-        placeholder="Draft one message to this contact from the checked questions…"
+        placeholder="Drafting message from client requirements… You can edit any text here before approving."
       />
 
       <div className="outreach-actions">
@@ -229,14 +398,18 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
         {approval ? (
           <span className="mono muted outreach-hash">approved · {approval.hash.slice(0, 12)}…</span>
         ) : (
-          <span className="mono muted">send disabled until the exact text is approved</span>
+          <span className="mono muted">
+            {!contact
+              ? 'select a contact, edit draft as needed, then approve to send'
+              : 'edit text freely, then click Approve this exact text'}
+          </span>
         )}
       </div>
 
-      {link ? (
+      {lastLink ? (
         <p className="note-line mono">
-          <a href={link} target="_blank" rel="noopener noreferrer">
-            open the prefilled {channel === 'email' ? 'email' : 'WhatsApp'} message again
+          <a href={lastLink.url} target="_blank" rel="noopener noreferrer">
+            open the prefilled {lastLink.channel === 'email' ? 'email' : 'WhatsApp'} message again
           </a>
         </p>
       ) : null}
@@ -263,6 +436,18 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
                   {r.status}
                 </span>
                 <span className="mono muted">hash {r.text_hash.slice(0, 10)}…</span>
+                <button
+                  type="button"
+                  className="btn btn-small"
+                  style={{ marginLeft: 'auto' }}
+                  disabled={busy}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void deleteOutreachEntry(r.id);
+                  }}
+                >
+                  Delete
+                </button>
               </div>
               {openId === r.id ? (
                 <pre className="outreach-text">
