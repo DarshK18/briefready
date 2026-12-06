@@ -357,6 +357,41 @@ export default function Workspace() {
     }
   };
 
+  const handleToggleBriefConfirm = async (
+    itemId: string,
+    resolved: boolean,
+    confirmedValue: string,
+    nextDraft: DraftState,
+    nextQuestions: QuestionRow[]
+  ) => {
+    if (!analysis) return;
+    try {
+      await api.saveDraft(analysis.id, { draft: nextDraft, questions: nextQuestions });
+      const existing = analysis.items.find((i) => i.id === itemId);
+      if (existing) {
+        const targetStatus: Status = resolved
+          ? 'CONFIRMED'
+          : existing.quote_verified
+            ? 'UNCLEAR'
+            : 'MISSING';
+        if (existing.status !== targetStatus) {
+          const res = await api.reviewItem(analysis.id, {
+            item_id: itemId,
+            action: 'override',
+            status: targetStatus,
+            dev_note: resolved ? confirmedValue : 'Reopened as to be confirmed',
+            reason: resolved ? 'Confirmed with client in Brief' : 'Reopened in Brief',
+          });
+          setAnalysis({ ...res.analysis, draft: nextDraft });
+          loadProjectMeta(res.analysis.project_id);
+        }
+      }
+      toast.show(resolved ? 'Marked as confirmed' : 'Reopened as to be confirmed');
+    } catch (e) {
+      toast.show(e instanceof Error ? e.message : 'Could not save confirmation.');
+    }
+  };
+
   const loadFromHistory = async (id: string) => {
     setError(null);
     setNotice(null);
@@ -996,6 +1031,7 @@ export default function Workspace() {
                 onToast={toast.show}
                 onCopyFail={setCopyFallback}
                 onCopyAction={handleCopyAction}
+                onToggleConfirm={handleToggleBriefConfirm}
                 searchQuery={searchQuery}
               />
             ) : (

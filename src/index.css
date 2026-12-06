@@ -2136,3 +2136,15 @@ body.panel-resizing {
   outline: 1px solid var(--accent);
 }
 
+.btn-confirm {
+  background: var(--confirmed);
+  border-color: var(--confirmed);
+  color: #fff;
+  font-weight: 600;
+}
+
+.btn-confirm:hover:not(:disabled) {
+  background: #028a4b;
+  color: #fff;
+}
+
