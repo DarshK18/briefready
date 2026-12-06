@@ -302,3 +302,15 @@ def test_in_app_transaction_amounts_do_not_conflict_with_project_budget():
     )
     budgets = [i for i in rules_out["items"] if i["dimension"] == "Budget & Timeline"]
     assert len(budgets) == 1 and "14 lakh" in (budgets[0]["quote"] or "")
+
+
+def test_relative_timeline_without_calendar_date_flags_missing_deadline():
+    township = (
+        "Pages: Home, Overview, Floor Plans, Amenities, Gallery, Location, Contact. "
+        "Timeline: Launch in 3 weeks, before the township launch event. "
+        "Budget: INR 3 lakh, all inclusive."
+    )
+    gaps = detect_missing_baseline_gaps(township, [], SEED_DIMENSIONS)
+    decisions = " ".join(f"{g['statement']} {g['unsettled_decision']}" for g in gaps).lower()
+    assert "deadline" in decisions or "launch date" in decisions
+    assert "pages / screen count" not in decisions
