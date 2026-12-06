@@ -76,3 +76,14 @@ def test_ensure_admin_seed_syncs_pending_env_credentials(isolated_env, monkeypat
 
     user, _tok, _csrf = authenticate_user("owner@briefready.dev", "OwnerPass#2026", "127.0.0.1", require_admin=True)
     assert user["email"] == "owner@briefready.dev" and user["role"] == "admin"
+
+
+def test_env_admin_strips_whitespace_and_wrapping_quotes(isolated_env, monkeypatch):
+    from backend.security import authenticate_user, ensure_admin_seed
+
+    monkeypatch.setenv("ADMIN_EMAIL", ' "admin@briefready.dev" ')
+    monkeypatch.setenv("ADMIN_PASSWORD", ' "BriefAdmin#2026" ')
+    ensure_admin_seed()
+
+    user, _tok, _csrf = authenticate_user("admin@briefready.dev", "BriefAdmin#2026", "127.0.0.1", require_admin=True)
+    assert user["email"] == "admin@briefready.dev" and user["role"] == "admin"
