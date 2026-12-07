@@ -4,18 +4,22 @@
 :root,
 [data-theme="light"] {
   color-scheme: light;
-  --page: #f8fafc;
-  --panel: #ffffff;
-  --surface: #f1f5f9;
-  --surface-hover: #e2e8f0;
+  --page: #f5eff4;
+  --panel: #fcf7fa;
+  --surface: #f1e6ed;
+  --surface-hover: #e7d6e1;
   --ink: #0f172a;
   --muted: #64748b;
-  --hair: #cbd5e1;
+  --hair: #decad7;
   --border-strong: #0f172a;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --accent-ink: #ffffff;
   --accent-soft: rgba(37, 99, 235, 0.14);
+  --pink: #ec4899;
+  --pink-hover: #db2777;
+  --pink-soft: rgba(236, 72, 153, 0.12);
+  --pink-border: rgba(236, 72, 153, 0.45);
   --confirmed: #03aa5c;
   --confirmed-soft: transparent;
   --unclear: #2563eb;
@@ -51,6 +55,10 @@
   --accent-hover: #60a5fa;
   --accent-ink: #ffffff;
   --accent-soft: rgba(59, 130, 246, 0.22);
+  --pink: #f472b6;
+  --pink-hover: #f9a8d4;
+  --pink-soft: rgba(244, 114, 182, 0.14);
+  --pink-border: rgba(244, 114, 182, 0.42);
   --confirmed: #03aa5c;
   --confirmed-soft: rgba(3, 170, 92, 0.14);
   --unclear: #60a5fa;
@@ -177,6 +185,7 @@ blockquote {
   justify-content: space-between;
   gap: 10px;
   flex: 0 0 auto;
+  border-bottom: 1.5px solid var(--pink);
 }
 
 .panel-title-right {
@@ -423,6 +432,28 @@ textarea:focus {
   color: var(--missing);
 }
 
+.judge-cred-box {
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px solid var(--pink-border);
+  background: var(--pink-soft);
+  font-size: 12px;
+}
+
+.judge-cred-head {
+  font-weight: 700;
+  color: var(--pink-hover);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+}
+
+.judge-cred-row {
+  color: var(--ink);
+  line-height: 1.45;
+}
+
 /* ------------------------------------------------------------ workspace */
 
 .workspace {
@@ -443,11 +474,22 @@ textarea:focus {
   font-family: var(--mono);
   font-size: 12px;
   flex: 0 0 auto;
+  border-bottom: 2px solid var(--pink);
 }
 
 .brand {
   font-weight: 700;
   white-space: nowrap;
+}
+
+.brand::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--pink);
+  margin-right: 7px;
+  vertical-align: 1px;
 }
 
 .readiness {
@@ -2163,6 +2205,7 @@ body.panel-resizing {
 
 .help-fab {
   border: 1px solid var(--border-strong);
+  box-shadow: 0 0 0 1px var(--pink-border);
   padding: 8px 14px;
   font-weight: 700;
 }
@@ -2186,7 +2229,14 @@ body.panel-resizing {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid var(--hair);
+  border-bottom: 2px solid var(--pink);
+}
+
+.help-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
 }
 
 .help-title {
@@ -2195,11 +2245,67 @@ body.panel-resizing {
   margin-right: 8px;
 }
 
-.help-pill {
+.help-history-panel {
+  border: 1px solid var(--pink-border);
+  background: var(--surface);
+  padding: 6px;
+  max-height: 185px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.help-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.help-history-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.help-history-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  padding: 4px 6px;
+}
+
+.help-history-active {
+  border-color: var(--pink);
+  border-left: 3px solid var(--pink);
+}
+
+.help-history-select {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.help-history-title {
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.help-history-meta {
   font-size: 10px;
-  padding: 2px 6px;
-  border: 1px solid var(--accent);
-  color: var(--accent);
+  color: var(--muted);
 }
 
 .help-body {
@@ -2357,7 +2463,7 @@ body.panel-resizing {
   background: var(--page);
   color: var(--ink);
   overflow: hidden;
-  --tsafe-rose: #f07890;
+  --tsafe-rose: var(--pink, #f07890);
 }
 
 .tsafe-grid-bg {
