@@ -275,7 +275,7 @@ class AdminTicketUpdateBody(BaseModel):
 class SupportChatSessionBody(BaseModel):
     title: str = "New chat"
     ticket_type: str = "analysis_bug"
-    priority: str = "high"
+    priority: str = "pending"
     subject: str = ""
     last_problem: str = ""
     messages: list[dict[str, Any]] = Field(default_factory=list)
@@ -1707,7 +1707,7 @@ def upsert_support_chat(chat_id: str, body: SupportChatSessionBody, request: Req
     if not clean_id:
         raise HTTPException(status_code=400, detail="Invalid chat session id.")
     t_type = body.ticket_type if body.ticket_type in TICKET_TYPE_MAP else "analysis_bug"
-    prio = body.priority if body.priority in TICKET_PRIORITIES else "high"
+    prio = body.priority if body.priority in TICKET_PRIORITIES else "pending"
     now = utc_now_iso()
     updated_at = body.updated_at.strip()[:40] or now
     msgs = list(body.messages or [])[-60:]
@@ -1795,7 +1795,7 @@ async def support_chat(body: SupportChatBody, request: Request, response: Respon
     created_ticket: dict[str, Any] | None = None
     if body.auto_raise:
         resolved_type = req_type or chat_res["suggested_type"]
-        prio = chat_res["suggested_priority"]
+        prio = "pending"
         subj = (chat_res["suggested_subject"] or clean_msg[:80]).strip()[:140]
         transcript = list(body.chat_transcript or [])[-30:]
         transcript.append({"role": "user", "text": clean_msg, "at": utc_now_iso()})
@@ -1888,7 +1888,7 @@ def create_support_ticket(body: SupportTicketCreateBody, request: Request) -> di
     type_meta = TICKET_TYPE_MAP[ticket_type]
 
     clean_subj = " ".join(body.subject.split()).strip()[:140] or f"[{type_meta['label']}] {clean_desc[:72]}"
-    priority = body.priority if body.priority in TICKET_PRIORITIES else type_meta["default_priority"]
+    priority = "pending"
     transcript = list(body.chat_transcript or [])[-40:]
     now = utc_now_iso()
     tid = new_id()
@@ -1984,7 +1984,10 @@ def admin_update_ticket(body: AdminTicketUpdateBody, request: Request) -> dict[s
     if body.status is not None and body.status not in TICKET_STATUSES:
         raise HTTPException(status_code=400, detail="Status must be open, in_progress, resolved, or closed.")
     if body.priority is not None and body.priority not in TICKET_PRIORITIES:
-        raise HTTPException(status_code=400, detail="Priority must be low, medium, high, or critical.")
+        raise HTTPException(
+            status_code=400,
+            detail="Priority must be pending, none, low, medium, high, or critical.",
+        )
 
     now = utc_now_iso()
     with db_tx() as conn:

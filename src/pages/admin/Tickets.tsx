@@ -12,6 +12,15 @@ import type {
   TicketStatus,
 } from '../../lib/types';
 
+const PRIORITY_LABELS: Record<TicketPriority, string> = {
+  pending: 'Needs triage',
+  none: 'Not a problem',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  critical: 'Critical',
+};
+
 export default function AdminTickets() {
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [counts, setCounts] = useState<Record<TicketStatus, number>>({
@@ -26,7 +35,7 @@ export default function AdminTickets() {
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SupportTicket | null>(null);
   const [nextStatus, setNextStatus] = useState<TicketStatus>('in_progress');
-  const [nextPriority, setNextPriority] = useState<TicketPriority>('medium');
+  const [nextPriority, setNextPriority] = useState<TicketPriority>('pending');
   const [responseNote, setResponseNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -253,7 +262,7 @@ export default function AdminTickets() {
                         >
                           {t.status}
                         </span>
-                        <span className="card-srs mono">{t.priority}</span>
+                        <span className="card-srs mono">{PRIORITY_LABELS[t.priority] || t.priority}</span>
                       </div>
                       <div style={{ fontWeight: 600, marginTop: 4 }}>{t.subject}</div>
                       <div className="mono muted" style={{ fontSize: 11, marginTop: 4 }}>
@@ -315,17 +324,19 @@ export default function AdminTickets() {
                         <option value="closed">closed</option>
                       </select>
                       <label className="mono" style={{ fontSize: 11.5 }}>
-                        Priority
+                        Problem level (Admin)
                       </label>
                       <select
                         className="input input-narrow"
                         value={nextPriority}
                         onChange={(e) => setNextPriority(e.target.value as TicketPriority)}
                       >
-                        <option value="low">low</option>
-                        <option value="medium">medium</option>
-                        <option value="high">high</option>
-                        <option value="critical">critical</option>
+                        <option value="pending">Pending review</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="low">Low</option>
+                        <option value="critical">Critical</option>
+                        <option value="none">Not a problem</option>
                       </select>
                     </div>
 

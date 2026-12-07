@@ -31,7 +31,7 @@ function makeChatId(): string {
   return `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createFreshSession(ticketType = 'analysis_bug', priority: TicketPriority = 'high'): SavedHelpChat {
+function createFreshSession(ticketType = 'analysis_bug', priority: TicketPriority = 'pending'): SavedHelpChat {
   return {
     id: makeChatId(),
     title: 'New chat',
@@ -124,7 +124,6 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   const activeChat = sessions.find((s) => s.id === chatState.activeId) || sessions[0];
 
   const ticketType = activeChat.ticketType;
-  const priority = activeChat.priority;
   const subject = activeChat.subject;
   const lastProblem = activeChat.lastProblem;
   const messages = activeChat.messages;
@@ -264,11 +263,9 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
 
   const onSelectType = (nextType: string) => {
     setTypePickedManually(true);
-    const meta = types.find((t) => t.value === nextType);
     patchActiveSession((curr) => ({
       ...curr,
       ticketType: nextType,
-      priority: meta ? meta.default_priority : curr.priority,
     }));
   };
 
@@ -311,7 +308,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
       if (res.ticket) {
         added.push({
           role: 'system',
-          text: `Ticket created: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Developer/admin panel updates live.`,
+          text: `Ticket created: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label}). Pending admin review.`,
         });
         setTickets((prev) => [res.ticket!, ...prev]);
         emitRealtimeLocal('ticket.created');
@@ -322,7 +319,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
         (curr) => ({
           ...curr,
           ticketType: typePickedManually ? curr.ticketType : res.suggested_type || curr.ticketType,
-          priority: typePickedManually ? curr.priority : res.suggested_priority || curr.priority,
+          priority: 'pending',
           subject: nextSubject,
           lastProblem: nextLastProblem,
           messages: [...nextHistory, ...added],
@@ -360,7 +357,6 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
         ticket_type: ticketType,
         subject: subject.trim() || `[${chosenMeta?.label || 'Support'}] ${desc.slice(0, 72)}`,
         description: desc,
-        priority,
         chat_transcript: messages,
       });
       setTickets((prev) => [res.ticket, ...prev]);
@@ -375,7 +371,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
             ...curr.messages,
             {
               role: 'system',
-              text: `Ticket raised: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Track status live under My Tickets.`,
+              text: `Ticket raised: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label}). Track admin review live under My Tickets.`,
             },
           ],
           updatedAt: new Date().toISOString(),
@@ -493,20 +489,6 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                     </option>
                   ))}
                 </select>
-                <select
-                  className="input input-narrow"
-                  aria-label="Ticket priority"
-                  value={priority}
-                  onChange={(e) => {
-                    setTypePickedManually(true);
-                    patchActiveSession((curr) => ({ ...curr, priority: e.target.value as TicketPriority }));
-                  }}
-                >
-                  <option value="low">low</option>
-                  <option value="medium">medium</option>
-                  <option value="high">high</option>
-                  <option value="critical">critical</option>
-                </select>
               </div>
 
               <div className="help-messages">
@@ -591,7 +573,11 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                         {t.status}
                       </span>
                       <span className="card-srs">{t.ticket_type_label}</span>
-                      <span className="card-srs mono">{t.priority}</span>
+                      {t.priority && t.priority !== 'pending' ? (
+                        <span className="card-srs mono">
+                          {t.priority === 'none' ? 'Admin: Not a problem' : `Admin: ${t.priority}`}
+                        </span>
+                      ) : null}
                     </div>
                     <p className="card-statement">{t.subject}</p>
                     <p className="card-note" style={{ color: 'var(--muted)' }}>

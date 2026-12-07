@@ -80,6 +80,9 @@ def test_support_ticket_lifecycle_per_user_unique_id_and_admin_resolution(isolat
         assert t2["ticket_code"].endswith("-0002")
         assert t2["ticket_code"].rsplit("-", 1)[0] == t1["ticket_code"].rsplit("-", 1)[0]
 
+        # Even if client tries to send high priority, initial ticket starts pending for Admin triage
+        assert t2["priority"] == "pending"
+
         # User B raises a ticket -> distinct user prefix and starts at -0001
         sess_b = client_b.get("/api/session").json()
         tb_res = client_b.post(
@@ -96,6 +99,7 @@ def test_support_ticket_lifecycle_per_user_unique_id_and_admin_resolution(isolat
         assert tb["user_seq"] == 1
         assert tb["ticket_code"].endswith("-0001")
         assert tb["ticket_code"] != t1["ticket_code"]
+        assert tb["priority"] == "pending"
 
         # Tenant isolation: User A only sees User A's 2 tickets; non-admin blocked from /api/admin/tickets
         list_a = client_a.get("/api/support/tickets").json()["tickets"]
@@ -136,14 +140,24 @@ def test_support_ticket_lifecycle_per_user_unique_id_and_admin_resolution(isolat
         )
         assert empty_resolve.status_code == 400
 
-        # Admin moves ticket to in_progress, then resolves cleanly
+        # Admin moves ticket to in_progress and decides level = high, then resolves cleanly
         prog = admin_client.put(
             "/api/admin/tickets",
             headers={"x-csrf-token": admin_csrf},
-            json={"id": t1["id"], "status": "in_progress", "admin_response": "Investigating hash state after channel change."},
+            json={"id": t1["id"], "status": "in_progress", "priority": "high", "admin_response": "Investigating hash state after channel change."},
         )
         assert prog.status_code == 200
         assert prog.json()["ticket"]["status"] == "in_progress"
+        assert prog.json()["ticket"]["priority"] == "high"
+
+        # Admin can mark another ticket as medium or not a problem ("none")
+        triage_none = admin_client.put(
+            "/api/admin/tickets",
+            headers={"x-csrf-token": admin_csrf},
+            json={"id": t2["id"], "status": "in_progress", "priority": "none", "admin_response": "Verified expected behavior."},
+        )
+        assert triage_none.status_code == 200
+        assert triage_none.json()["ticket"]["priority"] == "none"
 
         resolved = admin_client.put(
             "/api/admin/tickets",
@@ -221,4 +235,31 @@ def test_support_chatbot_distinct_replies_and_chat_session_persistence(isolated_
         del_res = client_a.delete("/api/support/chats/chat_demo_1", headers={"x-csrf-token": ca})
         assert del_res.status_code == 200
         assert client_a.get("/api/support/chats").json()["chats"] == []
+
+
+def test_support_bot_never_leaks_internal_ticket_template_placeholders(isolated_env):
+    from backend.support_service import sanitize_bot_reply
+
+    cleaned = sanitize_bot_reply(
+        "Please click 'Raise Support Ticket' to generate a ticket (TKT-<USER6>-<SEQ>) for admin review. "
+        "Code TKT-<HASH6>-<SEQ:04d> vs real TKT-A1B2C3-0001."
+    )
+    assert "<USER6>" not in cleaned
+    assert "<HASH6>" not in cleaned
+    assert "<SEQ" not in cleaned
+    assert "TKT-A1B2C3-0001" in cleaned
+
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        res = client.post(
+            "/api/support/chat",
+            headers={"x-csrf-token": sess["csrf"]},
+            json={"message": "Analyze button not responding when I try to raise a support ticket", "ticket_type": ""},
+        )
+        assert res.status_code == 200
+        reply = res.json()["reply"]
+        assert "TKT-<" not in reply
+        assert "<USER6>" not in reply
+        assert "<SEQ>" not in reply
+        assert "Darshan@" not in reply
 

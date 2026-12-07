@@ -275,7 +275,7 @@ export interface GlossaryTerm {
 }
 
 export type TicketStatus = 'open' | 'in_progress' | 'resolved' | 'closed';
-export type TicketPriority = 'low' | 'medium' | 'high' | 'critical';
+export type TicketPriority = 'pending' | 'none' | 'low' | 'medium' | 'high' | 'critical';
 
 export interface SupportTicketType {
   value: string;
