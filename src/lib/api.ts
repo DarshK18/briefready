@@ -28,6 +28,29 @@ export class ApiError extends Error {
   }
 }
 
+export interface ServerOutageDetail {
+  status: number;
+  message: string;
+  path?: string;
+  at: number;
+}
+
+export function isServerDownError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.status === 0) return true;
+  if (err.status === 502 || err.status === 503 || err.status === 504) return true;
+  // Vite/reverse proxy returns empty 500 with generic client message when upstream FastAPI is unreachable.
+  return err.status === 500 && err.message === 'Request failed (500).';
+}
+
+export interface HealthProbeResult {
+  ok: boolean;
+  status: number;
+  latencyMs: number;
+  stack?: string;
+  error?: string;
+}
+
 let csrfToken: string | null = null;
 
 function clearAuth() {
@@ -57,6 +80,14 @@ async function refreshCsrf(): Promise<boolean> {
   }
 }
 
+function emitServerDown(status: number, message: string, path: string) {
+  window.dispatchEvent(
+    new CustomEvent<ServerOutageDetail>('br:server-down', {
+      detail: { status, message, path, at: Date.now() },
+    })
+  );
+}
+
 async function request<T>(path: string, init: RequestInit = {}, csrfRetried = false): Promise<T> {
   const headers: Record<string, string> = {};
   const extra = init.headers as Record<string, string> | undefined;
@@ -69,7 +100,9 @@ async function request<T>(path: string, init: RequestInit = {}, csrfRetried = fa
     res = await fetch(path, { ...init, headers, credentials: 'include' });
   } catch (e) {
     if ((e as DOMException)?.name === 'AbortError') throw e;
-    throw new ApiError('Network error. Check your connection.', 0);
+    const err = new ApiError('Network error. Unable to reach BriefReady backend.', 0);
+    emitServerDown(0, err.message, path);
+    throw err;
   }
 
   if (res.status === 401) {
@@ -91,8 +124,13 @@ async function request<T>(path: string, init: RequestInit = {}, csrfRetried = fa
     if (res.status === 403 && !csrfRetried && /CSRF/i.test(message)) {
       if (await refreshCsrf()) return request<T>(path, init, true);
     }
-    throw new ApiError(message, res.status);
+    const err = new ApiError(message, res.status);
+    if (isServerDownError(err)) {
+      emitServerDown(err.status, err.message, path);
+    }
+    throw err;
   }
+  window.dispatchEvent(new CustomEvent('br:server-up'));
   return data as T;
 }
 
@@ -110,6 +148,46 @@ export const api = {
   },
 
   getSession: () => request<{ user: User; csrf: string; cookie_ok: boolean }>('/api/session'),
+
+  checkHealth: async (): Promise<HealthProbeResult> => {
+    const start = performance.now();
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch('/api/health', {
+        cache: 'no-store',
+        credentials: 'include',
+        signal: ctrl.signal,
+      });
+      const latencyMs = Math.max(1, Math.round(performance.now() - start));
+      if (!res.ok) {
+        return {
+          ok: false,
+          status: res.status,
+          latencyMs,
+          error: `Health endpoint returned HTTP ${res.status}`,
+        };
+      }
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; stack?: string } | null;
+      return {
+        ok: Boolean(data?.ok ?? true),
+        status: res.status,
+        latencyMs,
+        stack: typeof data?.stack === 'string' ? data.stack : undefined,
+      };
+    } catch (e) {
+      const latencyMs = Math.max(1, Math.round(performance.now() - start));
+      const timedOut = (e as DOMException)?.name === 'AbortError';
+      return {
+        ok: false,
+        status: 0,
+        latencyMs,
+        error: timedOut ? 'Health check timed out (8s).' : 'Backend server is unreachable.',
+      };
+    } finally {
+      window.clearTimeout(timer);
+    }
+  },
 
   login: (email: string, password: string) =>
     post<{ user: User; csrf: string }>('/api/auth/login', { email, password }),
