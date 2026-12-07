@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './state/auth';
+import { ServerStatusPage } from './components/ServerStatusPage';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import Register from './pages/Register';
@@ -16,14 +17,24 @@ import AdminConfig from './pages/admin/Config';
 import AdminTickets from './pages/admin/Tickets';
 
 function Loading() {
-  return <div className="boot">Loading…</div>;
+  const { retryConnection } = useAuth();
+  return <ServerStatusPage mode="loading" onRetry={retryConnection} />;
 }
 
 function RequireSession() {
-  const { user, loading } = useAuth();
+  const { user, loading, retryConnection } = useAuth();
   const { pathname } = useLocation();
   if (loading) return <Loading />;
-  if (!user) return <Loading />;
+  if (!user) {
+    return (
+      <ServerStatusPage
+        mode="down"
+        errorMessage="Unable to establish an active workspace session."
+        errorPath="/api/session"
+        onRetry={retryConnection}
+      />
+    );
+  }
   if (user.must_change_password && pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
   }
@@ -51,12 +62,27 @@ function RequireAdmin() {
 }
 
 export default function App() {
+  const { serverDown, retryConnection } = useAuth();
+
+  if (serverDown) {
+    return (
+      <ServerStatusPage
+        mode="down"
+        errorStatus={serverDown.status}
+        errorMessage={serverDown.message}
+        errorPath={serverDown.path || '/api/session'}
+        onRetry={retryConnection}
+      />
+    );
+  }
+
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/register" element={<Register />} />
       <Route path="/admin/login" element={<AdminLogin />} />
+      <Route path="/status" element={<ServerStatusPage preview onRetry={retryConnection} />} />
 
       {/* Direct judge & workspace access without forcing sign-in */}
       <Route element={<RequireSession />}>
