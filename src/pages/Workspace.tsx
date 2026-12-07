@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { useAuth } from '../state/auth';
 import { buildDraft, buildQuestionRows, completenessLabel } from '../lib/format';
-import { parseChatExport } from '../lib/chatParser';
 import type {
   Analysis,
   DraftState,
@@ -65,8 +64,6 @@ export default function Workspace() {
   const [questions, setQuestions] = useState<QuestionRow[] | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
   const [pane, setPane] = useState<'A' | 'B' | 'C'>('A');
-  const [importMode, setImportMode] = useState<'text' | 'chat'>('text');
-  const [unticked, setUnticked] = useState<Record<number, boolean>>({});
   const [personFilter, setPersonFilter] = useState('All');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ id: string; target: 'card' | 'hl' } | null>(null);
@@ -142,19 +139,6 @@ export default function Workspace() {
       loadProjectMeta(next.project_id);
     }
   }
-
-  const parsed = useMemo(
-    () => (importMode === 'chat' ? parseChatExport(text) : { ok: false, format: 'plain' as const, messages: [] }),
-    [importMode, text]
-  );
-
-  const selectedMessages = parsed.messages
-    .filter((_, index) => !unticked[index])
-    .map((m) => ({
-      sender: m.sender,
-      time: m.date ? `${m.date} ${m.time}` : m.time,
-      text: m.text,
-    }));
 
   const createProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,8 +266,7 @@ export default function Workspace() {
   };
 
   const analyze = async () => {
-    if (analyzing) return;
-    if (importMode === 'chat' ? !parsed.ok || selectedMessages.length === 0 : !text.trim()) return;
+    if (analyzing || !text.trim()) return;
     setError(null);
     setNotice(null);
     setAnalyzing(true);
@@ -293,10 +276,7 @@ export default function Workspace() {
     timerRef.current = window.setInterval(() => setElapsed((v) => v + 1), 1000);
     try {
       const projMeta = manualProject && projectId ? { project_id: projectId } : undefined;
-      const res =
-        importMode === 'chat' && parsed.ok
-          ? await api.analyze('', channel, true, controller.signal, selectedMessages, text, projMeta)
-          : await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
+      const res = await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
       applyAnalysis(res.analysis);
       if (res.analysis.ai_status === 'not_analysed_yet') {
         setNotice(
@@ -446,9 +426,7 @@ export default function Workspace() {
 
   if (!user) return null;
 
-  const canAnalyze =
-    !analyzing &&
-    (importMode === 'chat' ? parsed.ok && selectedMessages.length > 0 : !!text.trim());
+  const canAnalyze = !analyzing && !!text.trim();
 
   const activeProjectId = projectId || analysis?.project_id || '';
   const sq = searchQuery.trim().toLowerCase();
@@ -779,28 +757,13 @@ export default function Workspace() {
                   {c}
                 </button>
               ))}
-              <button
-                type="button"
-                className={`channel ${importMode === 'chat' ? 'channel-active' : ''}`}
-                onClick={() => {
-                  setUnticked({});
-                  setPersonFilter('All');
-                  setImportMode((mode) => (mode === 'chat' ? 'text' : 'chat'));
-                }}
-              >
-                WhatsApp / Slack import
-              </button>
             </div>
 
             <textarea
               className="message-input"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder={
-                importMode === 'chat'
-                  ? 'Paste WhatsApp export or Slack thread lines here, then untick any messages to exclude…'
-                  : "Paste the client's WhatsApp, Slack or email message here…"
-              }
+              placeholder="Paste the client's WhatsApp, Slack or email message here…"
               maxLength={meta?.max_chars || 20000}
             />
 
@@ -808,37 +771,6 @@ export default function Workspace() {
               {text.length}/{meta?.max_chars || 20000} chars · quota {meta?.quota_used ?? 0}/
               {meta?.daily_quota ?? 30} today
             </div>
-
-            {importMode === 'chat' ? (
-              parsed.ok ? (
-                <div className="wa-preview">
-                  <p className="note-line mono">
-                    Parsed {parsed.messages.length} {parsed.format} message(s). Untick any you want to leave out.
-                  </p>
-                  {parsed.messages.map((message, index) => (
-                    <label key={index} className="wa-row">
-                      <input
-                        type="checkbox"
-                        checked={!unticked[index]}
-                        onChange={(e) =>
-                          setUnticked((prev) => ({ ...prev, [index]: !e.target.checked }))
-                        }
-                      />
-                      <span className="mono wa-time">
-                        {message.date ? `${message.date} ` : ''}
-                        {message.time}
-                      </span>
-                      <span className="wa-sender">{message.sender}</span>
-                      <span className="wa-text">{message.text}</span>
-                    </label>
-                  ))}
-                </div>
-              ) : (
-                <p className="warn-line">
-                  Could not parse as WhatsApp or Slack export — text will be analyzed as plain text.
-                </p>
-              )
-            ) : null}
 
             <div className="intake-actions">
               <button type="button" className="btn btn-accent" disabled={!canAnalyze} onClick={analyze}>
