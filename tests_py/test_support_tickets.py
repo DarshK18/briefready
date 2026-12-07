@@ -161,3 +161,64 @@ def test_support_ticket_lifecycle_per_user_unique_id_and_admin_resolution(isolat
         matched = next(t for t in refreshed_a if t["id"] == t1["id"])
         assert matched["status"] == "resolved"
         assert matched["admin_response"] == "Fixed stale approval state on channel switch."
+
+
+def test_support_chatbot_distinct_replies_and_chat_session_persistence(isolated_env):
+    with TestClient(app) as client_a, TestClient(app) as client_b:
+        sa = client_a.get("/api/session").json()
+        ca = sa["csrf"]
+
+        r1 = client_a.post(
+            "/api/support/chat",
+            headers={"x-csrf-token": ca},
+            json={"message": "Why did outreach return 409 error after I edited email?", "ticket_type": ""},
+        )
+        assert r1.status_code == 200
+        d1 = r1.json()
+
+        r2 = client_a.post(
+            "/api/support/chat",
+            headers={"x-csrf-token": ca},
+            json={"message": "How do I export project JSON and markdown brief?", "ticket_type": ""},
+        )
+        assert r2.status_code == 200
+        d2 = r2.json()
+
+        assert d1["reply"] != d2["reply"]
+        assert d1["suggested_type"] == "outreach_delivery"
+        assert d2["suggested_type"] == "export_data"
+
+        # Save & persist help chat session server-side per user
+        put_res = client_a.put(
+            "/api/support/chats/chat_demo_1",
+            headers={"x-csrf-token": ca},
+            json={
+                "title": "Outreach 409 issue",
+                "ticket_type": "outreach_delivery",
+                "priority": "high",
+                "subject": "409 check",
+                "last_problem": "409 error",
+                "messages": [{"role": "user", "text": "409 error"}],
+            },
+        )
+        assert put_res.status_code == 200
+
+        list_a = client_a.get("/api/support/chats").json()["chats"]
+        assert len(list_a) == 1
+        assert list_a[0]["id"] == "chat_demo_1"
+        assert list_a[0]["title"] == "Outreach 409 issue"
+
+        # Tenant isolation: User B does not see User A's chat and cannot overwrite it
+        sb = client_b.get("/api/session").json()
+        assert client_b.get("/api/support/chats").json()["chats"] == []
+        forbid = client_b.put(
+            "/api/support/chats/chat_demo_1",
+            headers={"x-csrf-token": sb["csrf"]},
+            json={"title": "Hijack", "messages": []},
+        )
+        assert forbid.status_code == 403
+
+        del_res = client_a.delete("/api/support/chats/chat_demo_1", headers={"x-csrf-token": ca})
+        assert del_res.status_code == 200
+        assert client_a.get("/api/support/chats").json()["chats"] == []
+

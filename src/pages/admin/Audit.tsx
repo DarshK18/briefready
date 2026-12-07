@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import { subscribeRealtime } from '../../lib/realtime';
 import { AdminNav } from '../../components/AdminNav';
 import { Panel } from '../../components/Panel';
 import { ErrorLine } from '../../components/ui';
@@ -11,10 +12,25 @@ export default function AdminAudit() {
   const [rows, setRows] = useState<AuditEntry[]>([]);
 
   useEffect(() => {
-    api.admin
-      .audit()
-      .then((res) => setRows(res.entries))
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the audit log.'));
+    let alive = true;
+    const refresh = () => {
+      api.admin
+        .audit()
+        .then((res) => {
+          if (alive) setRows(res.entries);
+        })
+        .catch((e) => {
+          if (alive) setError(e instanceof Error ? e.message : 'Could not load the audit log.');
+        });
+    };
+    refresh();
+    const unsub = subscribeRealtime(['*'], refresh);
+    const poll = window.setInterval(refresh, 8000);
+    return () => {
+      alive = false;
+      unsub();
+      window.clearInterval(poll);
+    };
   }, []);
 
   return (

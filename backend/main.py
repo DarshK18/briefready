@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import json
 import re
@@ -11,7 +12,7 @@ from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from .analyzer import count_usage, shape_snapshot, run_analysis
@@ -93,8 +94,35 @@ from .support_service import (
 )
 
 
+_EVENT_LOOP: asyncio.AbstractEventLoop | None = None
+_SSE_SUBSCRIBERS: set[asyncio.Queue[str]] = set()
+
+
+def _queue_put_nowait(q: asyncio.Queue[str], payload: str) -> None:
+    try:
+        if q.full():
+            q.get_nowait()
+        q.put_nowait(payload)
+    except Exception:
+        pass
+
+
+def publish_realtime_event(kind: str, extra: dict[str, Any] | None = None) -> None:
+    """Broadcast lightweight invalidation events to connected SSE clients cleanly from sync or async handlers."""
+    if not _SSE_SUBSCRIBERS or _EVENT_LOOP is None or _EVENT_LOOP.is_closed():
+        return
+    payload = json.dumps({"kind": kind, "at": utc_now_iso(), **(extra or {})})
+    for q in list(_SSE_SUBSCRIBERS):
+        try:
+            _EVENT_LOOP.call_soon_threadsafe(_queue_put_nowait, q, payload)
+        except Exception:
+            pass
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    global _EVENT_LOOP
+    _EVENT_LOOP = asyncio.get_running_loop()
     get_connection()
     ensure_admin_seed()
     get_config()
@@ -103,6 +131,8 @@ async def lifespan(_app: FastAPI):
     except Exception:
         pass
     yield
+    _EVENT_LOOP = None
+    _SSE_SUBSCRIBERS.clear()
 
 
 app = FastAPI(title="BriefReady API", version="2.0.0", lifespan=lifespan)
@@ -240,6 +270,16 @@ class AdminTicketUpdateBody(BaseModel):
     status: str | None = None
     priority: str | None = None
     admin_response: str | None = None
+
+
+class SupportChatSessionBody(BaseModel):
+    title: str = "New chat"
+    ticket_type: str = "analysis_bug"
+    priority: str = "high"
+    subject: str = ""
+    last_problem: str = ""
+    messages: list[dict[str, Any]] = Field(default_factory=list)
+    updated_at: str = ""
 
 
 # --------------------------------------------------------------------------- health & meta
@@ -767,7 +807,7 @@ def list_or_get_analyses(request: Request, id: str | None = Query(default=None))
 async def analyze_route(body: AnalyzeBody, request: Request) -> dict[str, Any]:
     sess, user = require_user(request)
     assert_csrf(request, sess)
-    return await run_analysis(
+    res = await run_analysis(
         user=user,
         text=body.text,
         channel=body.channel,
@@ -779,6 +819,8 @@ async def analyze_route(body: AnalyzeBody, request: Request) -> dict[str, Any]:
         client_name=body.client_name,
         date_received=body.date_received,
     )
+    publish_realtime_event("analysis.created", {"user_id": user["id"]})
+    return res
 
 
 @app.post("/api/snapshots/{snapshot_id}/review")
@@ -1595,7 +1637,130 @@ async def admin_delete_user(request: Request) -> dict[str, bool]:
     return {"ok": True}
 
 
-# --------------------------------------------------------------------------- support chatbot & ticket routes
+# --------------------------------------------------------------------------- realtime SSE & support chatbot / ticket routes
+@app.get("/api/events")
+async def realtime_events(request: Request) -> StreamingResponse:
+    require_user(request)
+    global _EVENT_LOOP
+    if _EVENT_LOOP is None or _EVENT_LOOP.is_closed():
+        _EVENT_LOOP = asyncio.get_running_loop()
+    q: asyncio.Queue[str] = asyncio.Queue(maxsize=64)
+    _SSE_SUBSCRIBERS.add(q)
+
+    async def stream():
+        try:
+            yield 'retry: 2000\nevent: ready\ndata: {"ok":true}\n\n'
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    msg = await asyncio.wait_for(q.get(), timeout=20.0)
+                    yield f"event: update\ndata: {msg}\n\n"
+                except TimeoutError:
+                    yield ": keepalive\n\n"
+        except asyncio.CancelledError:
+            pass
+        finally:
+            _SSE_SUBSCRIBERS.discard(q)
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/support/chats")
+def list_support_chats(request: Request) -> dict[str, Any]:
+    _sess, user = require_user(request)
+    with db_tx() as conn:
+        rows = conn.execute(
+            "SELECT * FROM support_chat_sessions WHERE user_id = ? ORDER BY updated_at DESC LIMIT 40",
+            (user["id"],),
+        ).fetchall()
+    chats: list[dict[str, Any]] = []
+    for r in rows:
+        try:
+            msgs = json.loads(r["messages_json"] or "[]")
+        except Exception:
+            msgs = []
+        chats.append(
+            {
+                "id": r["id"],
+                "title": r["title"],
+                "ticketType": r["ticket_type"],
+                "priority": r["priority"],
+                "subject": r["subject"],
+                "lastProblem": r["last_problem"],
+                "messages": msgs if isinstance(msgs, list) else [],
+                "updatedAt": r["updated_at"],
+            }
+        )
+    return {"chats": chats}
+
+
+@app.put("/api/support/chats/{chat_id}")
+def upsert_support_chat(chat_id: str, body: SupportChatSessionBody, request: Request) -> dict[str, Any]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    clean_id = re.sub(r"[^A-Za-z0-9_\-]", "", chat_id)[:80]
+    if not clean_id:
+        raise HTTPException(status_code=400, detail="Invalid chat session id.")
+    t_type = body.ticket_type if body.ticket_type in TICKET_TYPE_MAP else "analysis_bug"
+    prio = body.priority if body.priority in TICKET_PRIORITIES else "high"
+    now = utc_now_iso()
+    updated_at = body.updated_at.strip()[:40] or now
+    msgs = list(body.messages or [])[-60:]
+    with db_tx() as conn:
+        existing = conn.execute(
+            "SELECT user_id, created_at FROM support_chat_sessions WHERE id = ?",
+            (clean_id,),
+        ).fetchone()
+        if existing and existing["user_id"] != user["id"]:
+            raise HTTPException(status_code=403, detail="Forbidden.")
+        created_at = existing["created_at"] if existing else now
+        conn.execute(
+            """
+            INSERT INTO support_chat_sessions (
+                id, user_id, title, ticket_type, priority, subject, last_problem, messages_json, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+                title = excluded.title,
+                ticket_type = excluded.ticket_type,
+                priority = excluded.priority,
+                subject = excluded.subject,
+                last_problem = excluded.last_problem,
+                messages_json = excluded.messages_json,
+                updated_at = excluded.updated_at
+            """,
+            (
+                clean_id,
+                user["id"],
+                (body.title or "New chat").strip()[:120] or "New chat",
+                t_type,
+                prio,
+                (body.subject or "").strip()[:140],
+                (body.last_problem or "").strip()[:2000],
+                json.dumps(msgs),
+                created_at,
+                updated_at,
+            ),
+        )
+    return {"ok": True, "id": clean_id}
+
+
+@app.delete("/api/support/chats/{chat_id}")
+def delete_support_chat(chat_id: str, request: Request) -> dict[str, bool]:
+    sess, user = require_user(request)
+    assert_csrf(request, sess)
+    with db_tx() as conn:
+        conn.execute(
+            "DELETE FROM support_chat_sessions WHERE id = ? AND user_id = ?",
+            (chat_id, user["id"]),
+        )
+    return {"ok": True}
+
+
 @app.get("/api/support/meta")
 def support_meta(request: Request) -> dict[str, Any]:
     require_user(request)
@@ -1624,6 +1789,7 @@ async def support_chat(body: SupportChatBody, request: Request, response: Respon
         requested_type=req_type,
         api_key=effective_api_key(cfg),
         model=cfg["gemini"]["model"],
+        chat_transcript=body.chat_transcript,
     )
 
     created_ticket: dict[str, Any] | None = None
@@ -1671,6 +1837,7 @@ async def support_chat(body: SupportChatBody, request: Request, response: Respon
             ).fetchone()
         created_ticket = shape_ticket(row)
         write_audit(user["id"], user["email"], "support.ticket_created", f"{code} ({resolved_type})")
+        publish_realtime_event("ticket.created", {"ticket_code": code, "user_id": user["id"]})
         response.status_code = 201
 
     return {
@@ -1761,6 +1928,7 @@ def create_support_ticket(body: SupportTicketCreateBody, request: Request) -> di
         ).fetchone()
 
     write_audit(user["id"], user["email"], "support.ticket_created", f"{code} ({ticket_type})")
+    publish_realtime_event("ticket.created", {"ticket_code": code, "user_id": user["id"]})
     return {"ticket": shape_ticket(row)}
 
 
@@ -1861,6 +2029,7 @@ def admin_update_ticket(body: AdminTicketUpdateBody, request: Request) -> dict[s
 
     shaped = shape_ticket(row)
     write_audit(actor["id"], actor["email"], "admin.ticket_updated", f"{shaped['ticket_code']} -> {next_status}")
+    publish_realtime_event("ticket.updated", {"ticket_code": shaped["ticket_code"], "status": next_status})
     return {"ticket": shaped}
 
 

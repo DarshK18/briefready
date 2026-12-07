@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { emitRealtimeLocal, subscribeRealtime } from '../lib/realtime';
 import { useAuth } from '../state/auth';
 import { buildDraft, buildQuestionRows, completenessLabel } from '../lib/format';
 import type {
@@ -26,15 +27,43 @@ const CHANNELS = ['WhatsApp', 'Slack', 'Email'];
 
 const clampPanel = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
+interface SavedWorkspaceState {
+  snapshotId?: string;
+  projectId?: string;
+  channel?: string;
+  text?: string;
+}
+
+function readWsState(key: string): SavedWorkspaceState {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    return parsed && typeof parsed === 'object' ? (parsed as SavedWorkspaceState) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeWsState(key: string, patch: SavedWorkspaceState) {
+  try {
+    const curr = readWsState(key);
+    localStorage.setItem(key, JSON.stringify({ ...curr, ...patch }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 export default function Workspace() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
+  const wsKey = `br_ws_state_${user?.id || 'guest'}`;
 
   const [meta, setMeta] = useState<Meta | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [projectId, setProjectId] = useState<string>('');
+  const [projectId, setProjectId] = useState<string>(() => readWsState(wsKey).projectId || '');
   const [manualProject, setManualProject] = useState(false);
   const [projectSnapshots, setProjectSnapshots] = useState<Analysis[]>([]);
   const [reviewLogs, setReviewLogs] = useState<ReviewLogEntry[]>([]);
@@ -53,8 +82,10 @@ export default function Workspace() {
   const [setupModel, setSetupModel] = useState('gemini-3.5-flash-lite');
   const [savingKey, setSavingKey] = useState(false);
 
-  const [channel, setChannel] = useState<string>(user?.default_channel || 'WhatsApp');
-  const [text, setText] = useState('');
+  const [channel, setChannel] = useState<string>(
+    () => readWsState(wsKey).channel || user?.default_channel || 'WhatsApp'
+  );
+  const [text, setText] = useState(() => readWsState(wsKey).text || '');
   const [analyzing, setAnalyzing] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -77,21 +108,87 @@ export default function Workspace() {
   const timerRef = useRef<number | null>(null);
   const copyStartRef = useRef<number | null>(null);
   const timedRef = useRef<string | null>(null);
+  const restoredOnceRef = useRef(false);
 
-  const refreshLists = () => {
-    api.meta()
-      .then((m) => {
-        setMeta(m);
-        if (m.api_key?.model) setSetupModel(m.api_key.model);
+  const loadProjectMeta = useCallback((pid?: string) => {
+    if (!pid) {
+      setProjectSnapshots([]);
+      setReviewLogs([]);
+      return;
+    }
+    api.projects
+      .detail(pid)
+      .then((res) => {
+        setProjectSnapshots(res.snapshots);
+        setReviewLogs(res.review_logs);
       })
-      .catch(() => setMeta(null));
-    api.listAnalyses().then((r) => setHistory(r.analyses)).catch(() => setHistory([]));
-    api.projects.list().then((r) => setProjects(r.projects)).catch(() => setProjects([]));
-  };
+      .catch(() => {});
+  }, []);
+
+  const applyAnalysis = useCallback(
+    (next: Analysis) => {
+      copyStartRef.current = Date.now();
+      timedRef.current = null;
+      setAnalysis(next);
+      setDraft(buildDraft(next));
+      setQuestions(buildQuestionRows(next));
+      setText(next.original_text);
+      setChannel(next.channel);
+      setFilter('All');
+      setActiveId(null);
+      setFocus(null);
+      if (next.project_id) {
+        setProjectId(next.project_id);
+        loadProjectMeta(next.project_id);
+      }
+      writeWsState(wsKey, {
+        snapshotId: next.id,
+        projectId: next.project_id || '',
+        channel: next.channel,
+        text: next.original_text,
+      });
+    },
+    [loadProjectMeta, wsKey]
+  );
+
+  const refreshLists = useCallback(
+    (restoreActive = false) => {
+      api.meta()
+        .then((m) => {
+          setMeta(m);
+          if (m.api_key?.model) setSetupModel(m.api_key.model);
+        })
+        .catch(() => setMeta(null));
+      api.projects.list().then((r) => setProjects(r.projects)).catch(() => setProjects([]));
+      api
+        .listAnalyses()
+        .then((r) => {
+          setHistory(r.analyses);
+          if (restoreActive && !restoredOnceRef.current && r.analyses.length > 0) {
+            restoredOnceRef.current = true;
+            const saved = readWsState(wsKey);
+            const targetId =
+              saved.snapshotId && r.analyses.some((a) => a.id === saved.snapshotId)
+                ? saved.snapshotId
+                : r.analyses[0].id;
+            api
+              .getAnalysis(targetId)
+              .then((res) => applyAnalysis(res.analysis))
+              .catch(() => {});
+          }
+        })
+        .catch(() => setHistory([]));
+    },
+    [applyAnalysis, wsKey]
+  );
 
   useEffect(() => {
-    refreshLists();
-  }, []);
+    refreshLists(true);
+    const unsub = subscribeRealtime(['analysis.created', 'snapshot.reviewed', 'outreach.updated'], () => {
+      refreshLists(false);
+    });
+    return unsub;
+  }, [refreshLists]);
 
   useEffect(() => {
     if (!focus) return;
@@ -107,38 +204,6 @@ export default function Workspace() {
   }
 
   useEffect(() => () => stopTimer(), []);
-
-  function loadProjectMeta(pid?: string) {
-    if (!pid) {
-      setProjectSnapshots([]);
-      setReviewLogs([]);
-      return;
-    }
-    api.projects
-      .detail(pid)
-      .then((res) => {
-        setProjectSnapshots(res.snapshots);
-        setReviewLogs(res.review_logs);
-      })
-      .catch(() => {});
-  }
-
-  function applyAnalysis(next: Analysis) {
-    copyStartRef.current = Date.now();
-    timedRef.current = null;
-    setAnalysis(next);
-    setDraft(buildDraft(next));
-    setQuestions(buildQuestionRows(next));
-    setText(next.original_text);
-    setChannel(next.channel);
-    setFilter('All');
-    setActiveId(null);
-    setFocus(null);
-    if (next.project_id) {
-      setProjectId(next.project_id);
-      loadProjectMeta(next.project_id);
-    }
-  }
 
   const createProject = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -241,6 +306,7 @@ export default function Workspace() {
         setAnalysis(null);
         setDraft(null);
         setQuestions(null);
+        writeWsState(wsKey, { snapshotId: '', projectId: '' });
       }
       refreshLists();
       toast.show('Project and its vectors deleted');
@@ -278,6 +344,7 @@ export default function Workspace() {
       const projMeta = manualProject && projectId ? { project_id: projectId } : undefined;
       const res = await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
       applyAnalysis(res.analysis);
+      emitRealtimeLocal('analysis.created');
       if (res.analysis.ai_status === 'not_analysed_yet') {
         setNotice(
           res.analysis.ai_error ||
@@ -332,6 +399,7 @@ export default function Workspace() {
       setAnalysis(res.analysis);
       setDraft(buildDraft(res.analysis));
       loadProjectMeta(res.analysis.project_id);
+      emitRealtimeLocal('snapshot.reviewed');
       toast.show(`Review logged (${payload.action})`);
     } catch (e) {
       toast.show(e instanceof Error ? e.message : 'Could not update review.');
@@ -380,6 +448,7 @@ export default function Workspace() {
     try {
       const res = await api.getAnalysis(id);
       applyAnalysis(res.analysis);
+      emitRealtimeLocal('analysis.created');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not open that analysis.');
     }
@@ -752,7 +821,10 @@ export default function Workspace() {
                   key={c}
                   type="button"
                   className={`channel ${channel === c ? 'channel-active' : ''}`}
-                  onClick={() => setChannel(c)}
+                  onClick={() => {
+                    setChannel(c);
+                    writeWsState(wsKey, { channel: c });
+                  }}
                 >
                   {c}
                 </button>
@@ -762,7 +834,11 @@ export default function Workspace() {
             <textarea
               className="message-input"
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setText(next);
+                writeWsState(wsKey, { text: next });
+              }}
               placeholder="Paste the client's WhatsApp, Slack or email message here…"
               maxLength={meta?.max_chars || 20000}
             />

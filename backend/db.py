@@ -247,6 +247,21 @@ def _create_schema(conn: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_support_tickets_user ON support_tickets(user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_support_tickets_status ON support_tickets(status, updated_at DESC);
+
+        CREATE TABLE IF NOT EXISTS support_chat_sessions (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            ticket_type TEXT NOT NULL DEFAULT 'analysis_bug',
+            priority TEXT NOT NULL DEFAULT 'high',
+            subject TEXT NOT NULL DEFAULT '',
+            last_problem TEXT NOT NULL DEFAULT '',
+            messages_json TEXT NOT NULL DEFAULT '[]',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_support_chats_user ON support_chat_sessions(user_id, updated_at DESC);
         """
     )
     conn.commit()

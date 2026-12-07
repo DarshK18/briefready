@@ -13,12 +13,24 @@ import type {
   ProjectSummary,
   QuestionRow,
   ReviewLogEntry,
+  SupportChatTurn,
   SupportMeta,
   SupportTicket,
   TicketPriority,
   TicketStatus,
   User,
 } from './types';
+
+export interface SavedHelpChat {
+  id: string;
+  title: string;
+  ticketType: string;
+  priority: TicketPriority;
+  subject: string;
+  lastProblem: string;
+  messages: SupportChatTurn[];
+  updatedAt: string;
+}
 
 export class ApiError extends Error {
   status: number;
@@ -343,6 +355,22 @@ export const api = {
 
   support: {
     meta: () => request<SupportMeta>('/api/support/meta'),
+    listChats: () => request<{ chats: SavedHelpChat[] }>('/api/support/chats'),
+    saveChat: (chat: SavedHelpChat) =>
+      request<{ ok: boolean; id: string }>(`/api/support/chats/${encodeURIComponent(chat.id)}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: chat.title,
+          ticket_type: chat.ticketType,
+          priority: chat.priority,
+          subject: chat.subject,
+          last_problem: chat.lastProblem,
+          messages: chat.messages,
+          updated_at: chat.updatedAt,
+        }),
+      }),
+    deleteChat: (chatId: string) =>
+      request<{ ok: boolean }>(`/api/support/chats/${encodeURIComponent(chatId)}`, { method: 'DELETE' }),
     chat: (payload: {
       message: string;
       ticket_type?: string;

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../lib/api';
+import { emitRealtimeLocal, subscribeRealtime } from '../../lib/realtime';
 import { AdminNav } from '../../components/AdminNav';
 import { Panel } from '../../components/Panel';
 import { ErrorLine, LoadingLine, NoteLine } from '../../components/ui';
@@ -31,31 +32,56 @@ export default function AdminTickets() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const loadTickets = (opts?: { status?: string; ticket_type?: string; q?: string }) => {
-    setError(null);
-    api.admin
-      .tickets({
-        status: opts?.status ?? statusFilter,
-        ticket_type: opts?.ticket_type ?? typeFilter,
-        q: opts?.q ?? search,
-      })
-      .then((res) => {
-        setTickets(res.tickets);
-        setCounts(res.counts);
-        if (res.ticket_types?.length) setTypes(res.ticket_types);
-        if (res.tickets.length) {
-          const match = selected ? res.tickets.find((t) => t.id === selected.id) : res.tickets[0];
-          const active = match || res.tickets[0];
-          setSelected(active);
-          setNextStatus(active.status);
-          setNextPriority(active.priority);
-          setResponseNote(active.admin_response || '');
-        } else {
-          setSelected(null);
-        }
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load tickets.'));
-  };
+  const selectedIdRef = useRef<string | null>(null);
+  const dirtyNoteRef = useRef(false);
+  const filtersRef = useRef({ status: '', ticket_type: '', q: '' });
+
+  const loadTickets = useCallback(
+    (opts?: { status?: string; ticket_type?: string; q?: string; quiet?: boolean }) => {
+      if (!opts?.quiet) setError(null);
+      const nextStatusFilter = opts?.status ?? filtersRef.current.status;
+      const nextTypeFilter = opts?.ticket_type ?? filtersRef.current.ticket_type;
+      const nextSearch = opts?.q ?? filtersRef.current.q;
+
+      api.admin
+        .tickets({
+          status: nextStatusFilter,
+          ticket_type: nextTypeFilter,
+          q: nextSearch,
+        })
+        .then((res) => {
+          setTickets(res.tickets);
+          setCounts(res.counts);
+          if (res.ticket_types?.length) setTypes(res.ticket_types);
+          if (res.tickets.length) {
+            const match = selectedIdRef.current
+              ? res.tickets.find((t) => t.id === selectedIdRef.current)
+              : res.tickets[0];
+            const active = match || res.tickets[0];
+            const changedSelection = selectedIdRef.current !== active.id;
+            selectedIdRef.current = active.id;
+            setSelected(active);
+            if (changedSelection || !dirtyNoteRef.current) {
+              setNextStatus(active.status);
+              setNextPriority(active.priority);
+              setResponseNote(active.admin_response || '');
+              dirtyNoteRef.current = false;
+            }
+          } else {
+            selectedIdRef.current = null;
+            setSelected(null);
+          }
+        })
+        .catch((e) => {
+          if (!opts?.quiet) setError(e instanceof Error ? e.message : 'Could not load tickets.');
+        });
+    },
+    []
+  );
+
+  useEffect(() => {
+    filtersRef.current = { status: statusFilter, ticket_type: typeFilter, q: search };
+  }, [statusFilter, typeFilter, search]);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +94,7 @@ export default function AdminTickets() {
         if (res.ticket_types?.length) setTypes(res.ticket_types);
         if (res.tickets.length) {
           const first = res.tickets[0];
+          selectedIdRef.current = first.id;
           setSelected(first);
           setNextStatus(first.status);
           setNextPriority(first.priority);
@@ -77,12 +104,24 @@ export default function AdminTickets() {
       .catch((e) => {
         if (!cancelled) setError(e instanceof Error ? e.message : 'Could not load tickets.');
       });
+
+    const unsub = subscribeRealtime(['ticket.created', 'ticket.updated', '*'], () => {
+      if (!cancelled) loadTickets({ quiet: true });
+    });
+    const poll = window.setInterval(() => {
+      if (!cancelled) loadTickets({ quiet: true });
+    }, 5000);
+
     return () => {
       cancelled = true;
+      unsub();
+      window.clearInterval(poll);
     };
-  }, []);
+  }, [loadTickets]);
 
   const pickTicket = (t: SupportTicket) => {
+    selectedIdRef.current = t.id;
+    dirtyNoteRef.current = false;
     setSelected(t);
     setNextStatus(t.status);
     setNextPriority(t.priority);
@@ -104,12 +143,15 @@ export default function AdminTickets() {
         priority: nextPriority,
         admin_response: responseNote,
       });
+      dirtyNoteRef.current = false;
+      selectedIdRef.current = res.ticket.id;
       setSelected(res.ticket);
       setNextStatus(res.ticket.status);
       setNextPriority(res.ticket.priority);
       setResponseNote(res.ticket.admin_response || '');
       setNotice(`Updated ${res.ticket.ticket_code} → ${res.ticket.status}`);
-      loadTickets();
+      emitRealtimeLocal('ticket.updated');
+      loadTickets({ quiet: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not update ticket.');
     } finally {
@@ -291,7 +333,10 @@ export default function AdminTickets() {
                       className="help-input"
                       placeholder="Write developer fix / resolution details (required to resolve or close ticket)..."
                       value={responseNote}
-                      onChange={(e) => setResponseNote(e.target.value)}
+                      onChange={(e) => {
+                        dirtyNoteRef.current = true;
+                        setResponseNote(e.target.value);
+                      }}
                     />
 
                     <div className="outreach-actions">

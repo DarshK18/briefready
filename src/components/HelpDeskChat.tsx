@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { api } from '../lib/api';
+import { useCallback, useEffect, useState } from 'react';
+import { api, type SavedHelpChat } from '../lib/api';
+import { emitRealtimeLocal, subscribeRealtime } from '../lib/realtime';
 import { useAuth } from '../state/auth';
 import type {
   SupportChatTurn,
@@ -20,25 +21,17 @@ const FALLBACK_TYPES: SupportTicketType[] = [
 
 const STARTER_TURN: SupportChatTurn = {
   role: 'system',
-  text: 'BriefReady Help Assistant — describe your issue or select a problem type below to raise a support ticket.',
+  text: 'BriefReady Help Assistant — describe your question or issue below. Select a problem type if you want to raise a support ticket.',
 };
 
-interface HelpChatSession {
-  id: string;
-  title: string;
-  ticketType: string;
-  priority: TicketPriority;
-  subject: string;
-  lastProblem: string;
-  messages: SupportChatTurn[];
-  updatedAt: string;
-}
+const GLOBAL_CHAT_KEY = 'br_help_chat_sessions_v2';
+const ACTIVE_CHAT_KEY = 'br_help_active_chat_id_v2';
 
 function makeChatId(): string {
   return `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function createFreshSession(ticketType = 'analysis_bug', priority: TicketPriority = 'high'): HelpChatSession {
+function createFreshSession(ticketType = 'analysis_bug', priority: TicketPriority = 'high'): SavedHelpChat {
   return {
     id: makeChatId(),
     title: 'New chat',
@@ -51,25 +44,64 @@ function createFreshSession(ticketType = 'analysis_bug', priority: TicketPriorit
   };
 }
 
-function readStoredSessions(storageKey: string): HelpChatSession[] {
+function parseChatArray(raw: string | null): SavedHelpChat[] {
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(storageKey);
-    if (!raw) return [createFreshSession()];
     const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed) || parsed.length === 0) return [createFreshSession()];
-    const clean = parsed.filter(
-      (s): s is HelpChatSession =>
-        Boolean(s && typeof s === 'object' && typeof (s as HelpChatSession).id === 'string' && Array.isArray((s as HelpChatSession).messages))
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (s): s is SavedHelpChat =>
+        Boolean(
+          s &&
+            typeof s === 'object' &&
+            typeof (s as SavedHelpChat).id === 'string' &&
+            Array.isArray((s as SavedHelpChat).messages)
+        )
     );
-    return clean.length ? clean : [createFreshSession()];
   } catch {
-    return [createFreshSession()];
+    return [];
   }
 }
 
-function writeStoredSessions(storageKey: string, sessions: HelpChatSession[]) {
+function mergeChatLists(primary: SavedHelpChat[], secondary: SavedHelpChat[]): SavedHelpChat[] {
+  const byId = new Map<string, SavedHelpChat>();
+  for (const item of [...secondary, ...primary]) {
+    const prev = byId.get(item.id);
+    if (!prev || item.updatedAt > prev.updatedAt || item.messages.length > prev.messages.length) {
+      byId.set(item.id, item);
+    }
+  }
+  const all = Array.from(byId.values()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // Avoid piling up multiple empty untouched "New chat" stubs when real history exists
+  const nonEmpty = all.filter((c) => c.messages.length > 1 || c.title !== 'New chat');
+  const emptyNewest = all.find((c) => c.messages.length <= 1 && c.title === 'New chat');
+  const result = emptyNewest && (!nonEmpty.length || emptyNewest.id === all[0]?.id)
+    ? [emptyNewest, ...nonEmpty]
+    : nonEmpty.length
+      ? nonEmpty
+      : [createFreshSession()];
+  return result.slice(0, 40);
+}
+
+function loadInitialChatState(legacyKey: string): { sessions: SavedHelpChat[]; activeId: string } {
+  const globalList = parseChatArray(localStorage.getItem(GLOBAL_CHAT_KEY));
+  const legacyList = parseChatArray(localStorage.getItem(legacyKey));
+  const merged = mergeChatLists(globalList, legacyList);
+  const savedActive = localStorage.getItem(ACTIVE_CHAT_KEY);
+  const validActive = merged.find((s) => s.id === savedActive)?.id || merged[0].id;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(sessions.slice(0, 30)));
+    localStorage.setItem(GLOBAL_CHAT_KEY, JSON.stringify(merged));
+    localStorage.setItem(ACTIVE_CHAT_KEY, validActive);
+  } catch {
+    // Ignore storage quota errors
+  }
+  return { sessions: merged, activeId: validActive };
+}
+
+function persistChatState(sessions: SavedHelpChat[], activeId: string) {
+  try {
+    localStorage.setItem(GLOBAL_CHAT_KEY, JSON.stringify(sessions.slice(0, 40)));
+    localStorage.setItem(ACTIVE_CHAT_KEY, activeId);
   } catch {
     // Ignore storage quota errors
   }
@@ -77,19 +109,20 @@ function writeStoredSessions(storageKey: string, sessions: HelpChatSession[]) {
 
 export function HelpDeskChat() {
   const { user } = useAuth();
-  const storageKey = `br_help_chat_history_${user?.id || 'guest'}`;
-  return <HelpDeskChatInner key={storageKey} storageKey={storageKey} />;
+  const legacyKey = `br_help_chat_history_${user?.id || 'guest'}`;
+  return <HelpDeskChatInner userId={user?.id || 'guest'} legacyKey={legacyKey} />;
 }
 
-function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
+function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: string }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'chat' | 'tickets'>('chat');
   const [showHistory, setShowHistory] = useState(false);
   const [types, setTypes] = useState<SupportTicketType[]>(FALLBACK_TYPES);
-  const [sessions, setSessions] = useState<HelpChatSession[]>(() => readStoredSessions(storageKey));
-  const [activeChatId, setActiveChatId] = useState<string>(() => readStoredSessions(storageKey)[0].id);
+  const [typePickedManually, setTypePickedManually] = useState(false);
+  const [chatState, setChatState] = useState(() => loadInitialChatState(legacyKey));
+  const sessions = chatState.sessions;
+  const activeChat = sessions.find((s) => s.id === chatState.activeId) || sessions[0];
 
-  const activeChat = sessions.find((s) => s.id === activeChatId) || sessions[0];
   const ticketType = activeChat.ticketType;
   const priority = activeChat.priority;
   const subject = activeChat.subject;
@@ -101,9 +134,40 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const refreshTickets = useCallback(() => {
+    api.support
+      .listTickets()
+      .then((res) => setTickets(res.tickets || []))
+      .catch(() => {});
+  }, []);
+
+  // Load server-persisted chat sessions & tickets for this user on mount / user switch
   useEffect(() => {
-    writeStoredSessions(storageKey, sessions);
-  }, [sessions, storageKey]);
+    let cancelled = false;
+    api.support
+      .listChats()
+      .then((res) => {
+        if (cancelled || !res.chats?.length) return;
+        setChatState((prev) => {
+          const merged = mergeChatLists(prev.sessions, res.chats);
+          const nextActive = merged.find((s) => s.id === prev.activeId)?.id || merged[0].id;
+          persistChatState(merged, nextActive);
+          return { sessions: merged, activeId: nextActive };
+        });
+      })
+      .catch(() => {});
+
+    api.support
+      .listTickets()
+      .then((res) => {
+        if (!cancelled) setTickets(res.tickets || []);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   useEffect(() => {
     if (!open) return;
@@ -111,33 +175,69 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
     api.support
       .meta()
       .then((res) => {
-        if (!cancelled && res.ticket_types?.length) {
-          setTypes(res.ticket_types);
-        }
+        if (!cancelled && res.ticket_types?.length) setTypes(res.ticket_types);
       })
       .catch(() => {});
-    api.support
-      .listTickets()
-      .then((res) => {
-        if (!cancelled) setTickets(res.tickets || []);
-      })
-      .catch(() => {});
+    refreshTickets();
     return () => {
       cancelled = true;
     };
-  }, [open]);
+  }, [open, refreshTickets]);
 
-  const patchActiveSession = (updater: (curr: HelpChatSession) => HelpChatSession) => {
-    setSessions((prev) => {
-      const updated = prev.map((s) => (s.id === activeChat.id ? updater(s) : s));
-      return [...updated].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // Real-time ticket updates from /admin/tickets or other tabs (even when drawer is closed)
+  useEffect(() => {
+    const unsub = subscribeRealtime(['ticket.updated', 'ticket.created', '*'], () => {
+      refreshTickets();
+    });
+    const poll = window.setInterval(() => {
+      if (open) refreshTickets();
+    }, 5000);
+    return () => {
+      unsub();
+      window.clearInterval(poll);
+    };
+  }, [open, refreshTickets]);
+
+  const updateSessions = (
+    updater: (curr: { sessions: SavedHelpChat[]; activeId: string }) => {
+      sessions: SavedHelpChat[];
+      activeId: string;
+    },
+    syncChat?: SavedHelpChat
+  ) => {
+    setChatState((prev) => {
+      const next = updater(prev);
+      persistChatState(next.sessions, next.activeId);
+      const target = syncChat || next.sessions.find((s) => s.id === next.activeId);
+      if (target && target.messages.length > 1) {
+        api.support.saveChat(target).catch(() => {});
+      }
+      return next;
+    });
+  };
+
+  const patchActiveSession = (updater: (curr: SavedHelpChat) => SavedHelpChat, persistRemote = false) => {
+    setChatState((prev) => {
+      const current = prev.sessions.find((s) => s.id === prev.activeId) || prev.sessions[0];
+      const updatedItem = updater(current);
+      const nextSessions = prev.sessions
+        .map((s) => (s.id === current.id ? updatedItem : s))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+      persistChatState(nextSessions, updatedItem.id);
+      if (persistRemote && updatedItem.messages.length > 1) {
+        api.support.saveChat(updatedItem).catch(() => {});
+      }
+      return { sessions: nextSessions, activeId: updatedItem.id };
     });
   };
 
   const handleNewChat = () => {
     const fresh = createFreshSession();
-    setSessions((prev) => [fresh, ...prev].slice(0, 30));
-    setActiveChatId(fresh.id);
+    updateSessions((prev) => ({
+      sessions: [fresh, ...prev.sessions.filter((s) => s.messages.length > 1 || s.title !== 'New chat')].slice(0, 40),
+      activeId: fresh.id,
+    }));
+    setTypePickedManually(false);
     setInput('');
     setError(null);
     setShowHistory(false);
@@ -145,24 +245,25 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
   };
 
   const handleSelectSession = (id: string) => {
-    setActiveChatId(id);
+    updateSessions((prev) => ({ ...prev, activeId: id }));
+    setTypePickedManually(false);
     setError(null);
     setShowHistory(false);
     setTab('chat');
   };
 
   const handleDeleteSession = (id: string) => {
-    setSessions((prev) => {
-      const remaining = prev.filter((s) => s.id !== id);
+    api.support.deleteChat(id).catch(() => {});
+    updateSessions((prev) => {
+      const remaining = prev.sessions.filter((s) => s.id !== id);
       const nextList = remaining.length ? remaining : [createFreshSession()];
-      if (id === activeChat.id) {
-        setActiveChatId(nextList[0].id);
-      }
-      return nextList;
+      const nextActive = prev.activeId === id ? nextList[0].id : prev.activeId;
+      return { sessions: nextList, activeId: nextActive };
     });
   };
 
   const onSelectType = (nextType: string) => {
+    setTypePickedManually(true);
     const meta = types.find((t) => t.value === nextType);
     patchActiveSession((curr) => ({
       ...curr,
@@ -183,18 +284,21 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
         ? clean.slice(0, 48) + (clean.length > 48 ? '…' : '')
         : activeChat.title;
 
-    patchActiveSession((curr) => ({
-      ...curr,
-      title: autoTitle,
-      messages: nextHistory,
-      updatedAt: nowIso,
-    }));
+    patchActiveSession(
+      (curr) => ({
+        ...curr,
+        title: autoTitle,
+        messages: nextHistory,
+        updatedAt: nowIso,
+      }),
+      true
+    );
     setInput('');
 
     try {
       const res = await api.support.chat({
         message: clean,
-        ticket_type: ticketType,
+        ticket_type: typePickedManually || autoRaise ? ticketType : '',
         auto_raise: autoRaise,
         chat_transcript: nextHistory,
       });
@@ -207,28 +311,36 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
       if (res.ticket) {
         added.push({
           role: 'system',
-          text: `Ticket created: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Our developer/admin team can review and resolve it now.`,
+          text: `Ticket created: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Developer/admin panel updates live.`,
         });
         setTickets((prev) => [res.ticket!, ...prev]);
+        emitRealtimeLocal('ticket.created');
         nextSubject = '';
         nextLastProblem = '';
       }
-      patchActiveSession((curr) => ({
-        ...curr,
-        ticketType: res.suggested_type && !curr.ticketType ? res.suggested_type : curr.ticketType,
-        subject: nextSubject,
-        lastProblem: nextLastProblem,
-        messages: [...nextHistory, ...added],
-        updatedAt: new Date().toISOString(),
-      }));
+      patchActiveSession(
+        (curr) => ({
+          ...curr,
+          ticketType: typePickedManually ? curr.ticketType : res.suggested_type || curr.ticketType,
+          priority: typePickedManually ? curr.priority : res.suggested_priority || curr.priority,
+          subject: nextSubject,
+          lastProblem: nextLastProblem,
+          messages: [...nextHistory, ...added],
+          updatedAt: new Date().toISOString(),
+        }),
+        true
+      );
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Unable to send message.';
       setError(msg);
-      patchActiveSession((curr) => ({
-        ...curr,
-        messages: [...nextHistory, { role: 'guardrail', text: msg, at: new Date().toISOString() }],
-        updatedAt: new Date().toISOString(),
-      }));
+      patchActiveSession(
+        (curr) => ({
+          ...curr,
+          messages: [...nextHistory, { role: 'guardrail', text: msg, at: new Date().toISOString() }],
+          updatedAt: new Date().toISOString(),
+        }),
+        true
+      );
     } finally {
       setBusy(false);
     }
@@ -252,20 +364,24 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
         chat_transcript: messages,
       });
       setTickets((prev) => [res.ticket, ...prev]);
+      emitRealtimeLocal('ticket.created');
       setInput('');
-      patchActiveSession((curr) => ({
-        ...curr,
-        subject: '',
-        lastProblem: '',
-        messages: [
-          ...curr.messages,
-          {
-            role: 'system',
-            text: `Ticket raised: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Track status under My Tickets.`,
-          },
-        ],
-        updatedAt: new Date().toISOString(),
-      }));
+      patchActiveSession(
+        (curr) => ({
+          ...curr,
+          subject: '',
+          lastProblem: '',
+          messages: [
+            ...curr.messages,
+            {
+              role: 'system',
+              text: `Ticket raised: ${res.ticket.ticket_code} (${res.ticket.ticket_type_label} · ${res.ticket.priority}). Track status live under My Tickets.`,
+            },
+          ],
+          updatedAt: new Date().toISOString(),
+        }),
+        true
+      );
       setTab('tickets');
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not create ticket.';
@@ -381,9 +497,10 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
                   className="input input-narrow"
                   aria-label="Ticket priority"
                   value={priority}
-                  onChange={(e) =>
-                    patchActiveSession((curr) => ({ ...curr, priority: e.target.value as TicketPriority }))
-                  }
+                  onChange={(e) => {
+                    setTypePickedManually(true);
+                    patchActiveSession((curr) => ({ ...curr, priority: e.target.value as TicketPriority }));
+                  }}
                 >
                   <option value="low">low</option>
                   <option value="medium">medium</option>
@@ -420,7 +537,7 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
 
               <textarea
                 className="help-input"
-                placeholder="Describe the error or problem you faced (e.g. 'Cannot export JSON' or 'Login fails with 401')..."
+                placeholder="Ask a BriefReady question or describe an issue (e.g. 'Why did outreach return 409?')..."
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -438,7 +555,7 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
                   disabled={busy || !input.trim()}
                   onClick={() => void sendMessage(false)}
                 >
-                  {busy ? 'Checking…' : 'Ask Help Bot'}
+                  {busy ? 'Thinking…' : 'Ask Help Bot'}
                 </button>
                 <button
                   type="button"
@@ -492,7 +609,7 @@ function HelpDeskChatInner({ storageKey }: { storageKey: string }) {
                 ))
               ) : (
                 <p className="empty-note mono">
-                  No tickets raised yet. Report a BriefReady problem in Issue Chat to generate a tracked ticket ID.
+                  No tickets raised yet. Raise a ticket from Issue Chat and track live admin updates here.
                 </p>
               )}
             </div>

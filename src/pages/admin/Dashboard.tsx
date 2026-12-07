@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../lib/api';
+import { subscribeRealtime } from '../../lib/realtime';
 import { AdminNav } from '../../components/AdminNav';
 import { Panel } from '../../components/Panel';
 import { ErrorLine, LoadingLine } from '../../components/ui';
@@ -17,10 +18,25 @@ export default function AdminDashboard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.admin
-      .stats()
-      .then(setStats)
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load stats.'));
+    let alive = true;
+    const refresh = () => {
+      api.admin
+        .stats()
+        .then((next) => {
+          if (alive) setStats(next);
+        })
+        .catch((e) => {
+          if (alive) setError(e instanceof Error ? e.message : 'Could not load stats.');
+        });
+    };
+    refresh();
+    const unsub = subscribeRealtime(['ticket.created', 'ticket.updated', 'analysis.created', '*'], refresh);
+    const poll = window.setInterval(refresh, 5000);
+    return () => {
+      alive = false;
+      unsub();
+      window.clearInterval(poll);
+    };
   }, []);
 
   return (
