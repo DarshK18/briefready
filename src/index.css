@@ -12,19 +12,19 @@
   --muted: #64748b;
   --hair: #decad7;
   --border-strong: #0f172a;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(37, 99, 235, 0.14);
-  --pink: #ec4899;
-  --pink-hover: #db2777;
-  --pink-soft: rgba(236, 72, 153, 0.12);
-  --pink-border: rgba(236, 72, 153, 0.45);
+  --accent: #f386a1;
+  --accent-hover: #f6a3ba;
+  --accent-ink: #1e1e1e;
+  --accent-soft: rgba(243, 134, 161, 0.2);
+  --pink: #f386a1;
+  --pink-hover: #f6a3ba;
+  --pink-soft: rgba(243, 134, 161, 0.2);
+  --pink-border: rgba(243, 134, 161, 0.5);
   --confirmed: #03aa5c;
   --confirmed-soft: transparent;
-  --unclear: #2563eb;
-  --unclear-soft: rgba(37, 99, 235, 0.18);
-  --unclear-ink: #0f172a;
+  --unclear: #f386a1;
+  --unclear-soft: rgba(243, 134, 161, 0.35);
+  --unclear-ink: #1e1e1e;
   --missing: #b42318;
   --missing-soft: rgba(180, 35, 24, 0.12);
   --note-ink: #7a4f00;
@@ -51,19 +51,19 @@
   --muted: #94a3b8;
   --hair: #334155;
   --border-strong: #475569;
-  --accent: #3b82f6;
-  --accent-hover: #60a5fa;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(59, 130, 246, 0.22);
-  --pink: #f472b6;
-  --pink-hover: #f9a8d4;
-  --pink-soft: rgba(244, 114, 182, 0.14);
-  --pink-border: rgba(244, 114, 182, 0.42);
+  --accent: #f386a1;
+  --accent-hover: #f6a3ba;
+  --accent-ink: #1e1e1e;
+  --accent-soft: rgba(243, 134, 161, 0.22);
+  --pink: #f386a1;
+  --pink-hover: #f6a3ba;
+  --pink-soft: rgba(243, 134, 161, 0.22);
+  --pink-border: rgba(243, 134, 161, 0.5);
   --confirmed: #03aa5c;
   --confirmed-soft: rgba(3, 170, 92, 0.14);
-  --unclear: #60a5fa;
-  --unclear-soft: rgba(59, 130, 246, 0.28);
-  --unclear-ink: #f8fafc;
+  --unclear: #f386a1;
+  --unclear-soft: rgba(243, 134, 161, 0.32);
+  --unclear-ink: #1e1e1e;
   --missing: #e05246;
   --missing-soft: rgba(224, 82, 70, 0.18);
   --note-ink: #eab308;
@@ -442,7 +442,7 @@ textarea:focus {
 
 .judge-cred-head {
   font-weight: 700;
-  color: var(--pink-hover);
+  color: var(--ink);
   margin-bottom: 4px;
   text-transform: uppercase;
   font-size: 10.5px;
@@ -2172,7 +2172,7 @@ body.panel-resizing {
 }
 
 .hl-search {
-  background: rgba(59, 130, 246, 0.35);
+  background: rgba(243, 134, 161, 0.45);
   color: inherit;
   padding: 0 2px;
   outline: 1px solid var(--accent);

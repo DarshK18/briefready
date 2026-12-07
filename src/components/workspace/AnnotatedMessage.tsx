@@ -59,7 +59,7 @@ export function Legend() {
   return (
     <p className="legend mono">
       <span className="legend-confirmed">green underline</span> = confirmed quote ·{' '}
-      <span className="legend-unclear">blue highlight</span> = unclear quote · plain = not quoted
+      <span className="legend-unclear">pink highlight</span> = unclear quote · plain = not quoted
     </p>
   );
 }
