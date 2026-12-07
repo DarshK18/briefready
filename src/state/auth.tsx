@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react';
 import type { User } from '../lib/types';
 import { ApiError, api, isServerDownError, type ServerOutageDetail } from '../lib/api';
+import { resetRealtimeConnection } from '../lib/realtime';
 
 interface AuthValue {
   user: User | null;
@@ -114,8 +115,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback((next: User) => setUser(next), []);
-  const signOut = useCallback(() => setUser(null), []);
+  const signIn = useCallback((next: User) => {
+    setUser(next);
+    resetRealtimeConnection();
+  }, []);
+  const signOut = useCallback(() => {
+    setUser(null);
+    resetRealtimeConnection();
+  }, []);
 
   return (
     <AuthContext.Provider value={{ user, loading, serverDown, retryConnection, signIn, setUser, signOut }}>

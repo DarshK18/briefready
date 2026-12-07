@@ -109,11 +109,27 @@ export function ProfilePage({ variant }: { variant: 'user' | 'admin' }) {
     }
   };
 
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* ignore */
+    }
+    api.setAuth(null, null);
+    signOut();
+    navigate('/login');
+  };
+
   return (
     <div className="screen">
       <div className="screen-head mono">
         <span>{variant === 'admin' ? '/admin/profile' : '/profile'}</span>
-        <Link to="/app">← back to workspace</Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Link to="/app">← back to workspace</Link>
+          <button type="button" className="btn btn-small" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
       </div>
 
       <div className="screen-grid">
@@ -158,9 +174,14 @@ export function ProfilePage({ variant }: { variant: 'user' | 'admin' }) {
             </Field>
             <ErrorLine message={profileError} />
             <NoteLine message={profileNote} />
-            <button className="btn btn-accent" type="submit">
-              Save profile
-            </button>
+            <div className="outreach-actions">
+              <button className="btn btn-accent" type="submit">
+                Save profile
+              </button>
+              <button className="btn" type="button" onClick={handleLogout}>
+                Logout
+              </button>
+            </div>
           </form>
         </Panel>
 

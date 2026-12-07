@@ -263,3 +263,46 @@ def test_support_bot_never_leaks_internal_ticket_template_placeholders(isolated_
         assert "<SEQ>" not in reply
         assert "Darshan@" not in reply
 
+
+def test_guest_to_registered_account_isolates_chat_history_and_logout(isolated_env):
+    with TestClient(app) as client:
+        guest_sess = client.get("/api/session").json()
+        assert guest_sess["user"]["is_guest"] is True
+        g_csrf = guest_sess["csrf"]
+
+        # Guest saves a help chat session
+        put_guest = client.put(
+            "/api/support/chats/guest_chat_1",
+            headers={"x-csrf-token": g_csrf},
+            json={
+                "title": "Guest chat issue",
+                "ticket_type": "ui_glitch",
+                "priority": "pending",
+                "subject": "Guest UI",
+                "last_problem": "Guest button glitch",
+                "messages": [{"role": "user", "text": "Guest button glitch"}],
+            },
+        )
+        assert put_guest.status_code == 200
+        assert len(client.get("/api/support/chats").json()["chats"]) == 1
+
+        # Guest registers a brand new account -> isolated session, is_guest False, ZERO guest chats inherited
+        reg = client.post(
+            "/api/auth/register",
+            json={"name": "Alice Test", "email": "alice.test@example.com", "password": "Password123"},
+        )
+        assert reg.status_code == 201
+        reg_data = reg.json()
+        assert reg_data["user"]["is_guest"] is False
+        assert reg_data["user"]["id"] != guest_sess["user"]["id"]
+        assert client.get("/api/support/chats").json()["chats"] == []
+
+        # Registered user can log out cleanly and obtain a fresh session on next /api/session
+        out = client.post("/api/auth/logout", headers={"x-csrf-token": reg_data["csrf"]})
+        assert out.status_code == 200
+        assert out.json()["ok"] is True
+        after_out = client.get("/api/session").json()
+        assert after_out["user"]["is_guest"] is True
+        assert after_out["user"]["id"] != reg_data["user"]["id"]
+
+

@@ -81,6 +81,16 @@ export function emitRealtimeLocal(kind: RealtimeKind) {
   }
 }
 
+export function resetRealtimeConnection() {
+  if (source) {
+    source.close();
+    source = null;
+  }
+  if (listeners.size > 0) {
+    ensureStarted();
+  }
+}
+
 export function subscribeRealtime(
   kinds: RealtimeKind[],
   onUpdate: (kind: RealtimeKind) => void

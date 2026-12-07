@@ -55,6 +55,11 @@ function writeWsState(key: string, patch: SavedWorkspaceState) {
 }
 
 export default function Workspace() {
+  const { user } = useAuth();
+  return <WorkspaceInner key={user?.id || 'guest'} />;
+}
+
+function WorkspaceInner() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();

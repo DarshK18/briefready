@@ -1,4 +1,6 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { useAuth } from '../state/auth';
 
 const LINKS = [
   { to: '/admin', label: 'Dashboard' },
@@ -12,6 +14,20 @@ const LINKS = [
 
 export function AdminNav() {
   const { pathname } = useLocation();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* ignore */
+    }
+    api.setAuth(null, null);
+    signOut();
+    navigate('/admin/login');
+  };
+
   return (
     <div className="screen-head mono">
       <nav className="admin-nav">
@@ -25,7 +41,12 @@ export function AdminNav() {
           </Link>
         ))}
       </nav>
-      <Link to="/app">← workspace</Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Link to="/app">← workspace</Link>
+        <button type="button" className="btn btn-small" onClick={handleLogout}>
+          Logout
+        </button>
+      </div>
     </div>
   );
 }

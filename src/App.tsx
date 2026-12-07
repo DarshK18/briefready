@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from './state/auth';
 import { ServerStatusPage } from './components/ServerStatusPage';
@@ -24,7 +25,20 @@ function Loading() {
 function RequireSession() {
   const { user, loading, retryConnection } = useAuth();
   const { pathname } = useLocation();
-  if (loading) return <Loading />;
+  const [restoreDone, setRestoreDone] = useState(false);
+
+  useEffect(() => {
+    if (user || loading || restoreDone) return;
+    let cancelled = false;
+    void retryConnection().finally(() => {
+      if (!cancelled) setRestoreDone(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, loading, restoreDone, retryConnection]);
+
+  if (loading || (!user && !restoreDone)) return <Loading />;
   if (!user) {
     return (
       <ServerStatusPage

@@ -70,6 +70,12 @@ export function TopBar({
         {theme === 'dark' ? 'Light' : 'Dark'}
       </button>
 
+      {!user.is_guest ? (
+        <button type="button" className="theme-btn topbar-logout-btn" onClick={onSignOut}>
+          Logout
+        </button>
+      ) : null}
+
       <details className="menu">
         <summary className="menu-summary">{user.name}</summary>
         <div className="menu-list">

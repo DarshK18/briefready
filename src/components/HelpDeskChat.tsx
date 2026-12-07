@@ -24,8 +24,15 @@ const STARTER_TURN: SupportChatTurn = {
   text: 'BriefReady Help Assistant — describe your question or issue below. Select a problem type if you want to raise a support ticket.',
 };
 
-const GLOBAL_CHAT_KEY = 'br_help_chat_sessions_v2';
-const ACTIVE_CHAT_KEY = 'br_help_active_chat_id_v2';
+const STATUS_LABELS: Record<string, string> = {
+  open: 'Open',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+};
+
+const chatSessionsKey = (userId: string) => `br_help_chat_sessions_u_${userId}`;
+const chatActiveKey = (userId: string) => `br_help_active_chat_u_${userId}`;
 
 function makeChatId(): string {
   return `chat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
@@ -83,25 +90,34 @@ function mergeChatLists(primary: SavedHelpChat[], secondary: SavedHelpChat[]): S
   return result.slice(0, 40);
 }
 
-function loadInitialChatState(legacyKey: string): { sessions: SavedHelpChat[]; activeId: string } {
-  const globalList = parseChatArray(localStorage.getItem(GLOBAL_CHAT_KEY));
+function loadInitialChatState(userId: string, legacyKey: string): { sessions: SavedHelpChat[]; activeId: string } {
+  const sKey = chatSessionsKey(userId);
+  const aKey = chatActiveKey(userId);
+  // Remove pre-fix unscoped keys so guest history never bleeds into registered accounts
+  try {
+    localStorage.removeItem('br_help_chat_sessions_v2');
+    localStorage.removeItem('br_help_active_chat_id_v2');
+  } catch {
+    // Ignore storage access errors
+  }
+  const userList = parseChatArray(localStorage.getItem(sKey));
   const legacyList = parseChatArray(localStorage.getItem(legacyKey));
-  const merged = mergeChatLists(globalList, legacyList);
-  const savedActive = localStorage.getItem(ACTIVE_CHAT_KEY);
+  const merged = mergeChatLists(userList, legacyList);
+  const savedActive = localStorage.getItem(aKey);
   const validActive = merged.find((s) => s.id === savedActive)?.id || merged[0].id;
   try {
-    localStorage.setItem(GLOBAL_CHAT_KEY, JSON.stringify(merged));
-    localStorage.setItem(ACTIVE_CHAT_KEY, validActive);
+    localStorage.setItem(sKey, JSON.stringify(merged));
+    localStorage.setItem(aKey, validActive);
   } catch {
     // Ignore storage quota errors
   }
   return { sessions: merged, activeId: validActive };
 }
 
-function persistChatState(sessions: SavedHelpChat[], activeId: string) {
+function persistChatState(userId: string, sessions: SavedHelpChat[], activeId: string) {
   try {
-    localStorage.setItem(GLOBAL_CHAT_KEY, JSON.stringify(sessions.slice(0, 40)));
-    localStorage.setItem(ACTIVE_CHAT_KEY, activeId);
+    localStorage.setItem(chatSessionsKey(userId), JSON.stringify(sessions.slice(0, 40)));
+    localStorage.setItem(chatActiveKey(userId), activeId);
   } catch {
     // Ignore storage quota errors
   }
@@ -109,8 +125,9 @@ function persistChatState(sessions: SavedHelpChat[], activeId: string) {
 
 export function HelpDeskChat() {
   const { user } = useAuth();
-  const legacyKey = `br_help_chat_history_${user?.id || 'guest'}`;
-  return <HelpDeskChatInner userId={user?.id || 'guest'} legacyKey={legacyKey} />;
+  const userId = user?.id || 'guest';
+  const legacyKey = `br_help_chat_history_${userId}`;
+  return <HelpDeskChatInner key={userId} userId={userId} legacyKey={legacyKey} />;
 }
 
 function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: string }) {
@@ -119,7 +136,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   const [showHistory, setShowHistory] = useState(false);
   const [types, setTypes] = useState<SupportTicketType[]>(FALLBACK_TYPES);
   const [typePickedManually, setTypePickedManually] = useState(false);
-  const [chatState, setChatState] = useState(() => loadInitialChatState(legacyKey));
+  const [chatState, setChatState] = useState(() => loadInitialChatState(userId, legacyKey));
   const sessions = chatState.sessions;
   const activeChat = sessions.find((s) => s.id === chatState.activeId) || sessions[0];
 
@@ -150,7 +167,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
         setChatState((prev) => {
           const merged = mergeChatLists(prev.sessions, res.chats);
           const nextActive = merged.find((s) => s.id === prev.activeId)?.id || merged[0].id;
-          persistChatState(merged, nextActive);
+          persistChatState(userId, merged, nextActive);
           return { sessions: merged, activeId: nextActive };
         });
       })
@@ -206,7 +223,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   ) => {
     setChatState((prev) => {
       const next = updater(prev);
-      persistChatState(next.sessions, next.activeId);
+      persistChatState(userId, next.sessions, next.activeId);
       const target = syncChat || next.sessions.find((s) => s.id === next.activeId);
       if (target && target.messages.length > 1) {
         api.support.saveChat(target).catch(() => {});
@@ -222,7 +239,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
       const nextSessions = prev.sessions
         .map((s) => (s.id === current.id ? updatedItem : s))
         .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      persistChatState(nextSessions, updatedItem.id);
+      persistChatState(userId, nextSessions, updatedItem.id);
       if (persistRemote && updatedItem.messages.length > 1) {
         api.support.saveChat(updatedItem).catch(() => {});
       }
@@ -426,7 +443,10 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
             <button
               type="button"
               className={`tab ${tab === 'tickets' ? 'tab-active' : ''}`}
-              onClick={() => setTab('tickets')}
+              onClick={() => {
+                setTab('tickets');
+                refreshTickets();
+              }}
             >
               My Tickets ({tickets.length})
             </button>
@@ -570,7 +590,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                               : 'badge-MISSING'
                         }`}
                       >
-                        {t.status}
+                        {STATUS_LABELS[t.status] || t.status}
                       </span>
                       <span className="card-srs">{t.ticket_type_label}</span>
                       {t.priority && t.priority !== 'pending' ? (

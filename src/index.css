@@ -2017,6 +2017,11 @@ body.panel-resizing {
   margin-left: 0;
 }
 
+.topbar-logout-btn {
+  margin-left: 0;
+  border-color: var(--pink);
+}
+
 .menu {
   margin-left: 0;
 }

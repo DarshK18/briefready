@@ -21,6 +21,13 @@ const PRIORITY_LABELS: Record<TicketPriority, string> = {
   critical: 'Critical',
 };
 
+const STATUS_LABELS: Record<TicketStatus, string> = {
+  open: 'Open',
+  in_progress: 'In Progress',
+  resolved: 'Resolved',
+  closed: 'Closed',
+};
+
 export default function AdminTickets() {
   const [tickets, setTickets] = useState<SupportTicket[] | null>(null);
   const [counts, setCounts] = useState<Record<TicketStatus, number>>({
@@ -42,7 +49,7 @@ export default function AdminTickets() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const selectedIdRef = useRef<string | null>(null);
-  const dirtyNoteRef = useRef(false);
+  const dirtyFormRef = useRef(false);
   const filtersRef = useRef({ status: '', ticket_type: '', q: '' });
 
   const loadTickets = useCallback(
@@ -70,11 +77,11 @@ export default function AdminTickets() {
             const changedSelection = selectedIdRef.current !== active.id;
             selectedIdRef.current = active.id;
             setSelected(active);
-            if (changedSelection || !dirtyNoteRef.current) {
+            if (changedSelection || !dirtyFormRef.current) {
               setNextStatus(active.status);
               setNextPriority(active.priority);
               setResponseNote(active.admin_response || '');
-              dirtyNoteRef.current = false;
+              dirtyFormRef.current = false;
             }
           } else {
             selectedIdRef.current = null;
@@ -130,7 +137,7 @@ export default function AdminTickets() {
 
   const pickTicket = (t: SupportTicket) => {
     selectedIdRef.current = t.id;
-    dirtyNoteRef.current = false;
+    dirtyFormRef.current = false;
     setSelected(t);
     setNextStatus(t.status);
     setNextPriority(t.priority);
@@ -139,26 +146,25 @@ export default function AdminTickets() {
     setError(null);
   };
 
-  const saveTicket = async (overrideStatus?: TicketStatus) => {
+  const saveTicket = async () => {
     if (!selected || busy) return;
-    const statusToSave = overrideStatus ?? nextStatus;
     setError(null);
     setNotice(null);
     setBusy(true);
     try {
       const res = await api.admin.updateTicket({
         id: selected.id,
-        status: statusToSave,
+        status: nextStatus,
         priority: nextPriority,
         admin_response: responseNote,
       });
-      dirtyNoteRef.current = false;
+      dirtyFormRef.current = false;
       selectedIdRef.current = res.ticket.id;
       setSelected(res.ticket);
       setNextStatus(res.ticket.status);
       setNextPriority(res.ticket.priority);
       setResponseNote(res.ticket.admin_response || '');
-      setNotice(`Updated ${res.ticket.ticket_code} → ${res.ticket.status}`);
+      setNotice(`Updated ${res.ticket.ticket_code} → ${STATUS_LABELS[res.ticket.status] || res.ticket.status}`);
       emitRealtimeLocal('ticket.updated');
       loadTickets({ quiet: true });
     } catch (e) {
@@ -209,10 +215,10 @@ export default function AdminTickets() {
               }}
             >
               <option value="">All statuses</option>
-              <option value="open">open</option>
-              <option value="in_progress">in_progress</option>
-              <option value="resolved">resolved</option>
-              <option value="closed">closed</option>
+              <option value="open">Open</option>
+              <option value="in_progress">In Progress</option>
+              <option value="resolved">Resolved</option>
+              <option value="closed">Closed</option>
             </select>
             <select
               className="input"
@@ -260,7 +266,7 @@ export default function AdminTickets() {
                                 : 'badge-MISSING'
                           }`}
                         >
-                          {t.status}
+                          {STATUS_LABELS[t.status] || t.status}
                         </span>
                         <span className="card-srs mono">{PRIORITY_LABELS[t.priority] || t.priority}</span>
                       </div>
@@ -316,12 +322,15 @@ export default function AdminTickets() {
                       <select
                         className="input input-narrow"
                         value={nextStatus}
-                        onChange={(e) => setNextStatus(e.target.value as TicketStatus)}
+                        onChange={(e) => {
+                          dirtyFormRef.current = true;
+                          setNextStatus(e.target.value as TicketStatus);
+                        }}
                       >
-                        <option value="open">open</option>
-                        <option value="in_progress">in_progress</option>
-                        <option value="resolved">resolved</option>
-                        <option value="closed">closed</option>
+                        <option value="open">Open</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="closed">Closed</option>
                       </select>
                       <label className="mono" style={{ fontSize: 11.5 }}>
                         Problem level (Admin)
@@ -329,7 +338,10 @@ export default function AdminTickets() {
                       <select
                         className="input input-narrow"
                         value={nextPriority}
-                        onChange={(e) => setNextPriority(e.target.value as TicketPriority)}
+                        onChange={(e) => {
+                          dirtyFormRef.current = true;
+                          setNextPriority(e.target.value as TicketPriority);
+                        }}
                       >
                         <option value="pending">Pending review</option>
                         <option value="medium">Medium</option>
@@ -342,10 +354,10 @@ export default function AdminTickets() {
 
                     <textarea
                       className="help-input"
-                      placeholder="Write developer fix / resolution details (required to resolve or close ticket)..."
+                      placeholder="Write progress update or resolution note (required when status is Resolved or Closed)..."
                       value={responseNote}
                       onChange={(e) => {
-                        dirtyNoteRef.current = true;
+                        dirtyFormRef.current = true;
                         setResponseNote(e.target.value);
                       }}
                     />
@@ -353,19 +365,11 @@ export default function AdminTickets() {
                     <div className="outreach-actions">
                       <button
                         type="button"
-                        className="btn"
+                        className="btn btn-accent"
                         disabled={busy}
                         onClick={() => void saveTicket()}
                       >
-                        {busy ? 'Saving…' : 'Save Update'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-accent"
-                        disabled={busy}
-                        onClick={() => void saveTicket('resolved')}
-                      >
-                        Solve &amp; Mark Resolved
+                        {busy ? 'Saving…' : 'Save Changes'}
                       </button>
                     </div>
                   </div>
