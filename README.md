@@ -185,8 +185,8 @@ sequenceDiagram
   Backend-->>User: Verify hash == approved text_hash -> SMTP / Slack / wa.me / mailto
 
   User->>UI: Ask Help Bot -> Click Raise Support Ticket
-  UI->>Guard: POST /api/support/chat (block off-topic/injection; sanitize templates)
-  Guard->>Backend: Allocate unique per-user code & priority='pending'
+  UI->>Guard: POST /api/support/chat (block off-topic & sanitize replies)
+  Guard->>Backend: Allocate unique per-user code with priority pending
   Backend-->>SSE: emit ticket.created -> live update Admin queue & count
   Admin->>Backend: Choose Status (Open/In Progress/Resolved/Closed) & Level -> Save Changes
   Backend-->>SSE: emit ticket.updated -> live update My Tickets in User Drawer
