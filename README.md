@@ -10,8 +10,8 @@
 [![React 19](https://img.shields.io/badge/React-19-f386a1?style=flat-square&logo=react&logoColor=111114)](package.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-111114?style=flat-square&logo=typescript&logoColor=f386a1)](tsconfig.json)
 [![SQLite + Qdrant](https://img.shields.io/badge/Storage-SQLite%20(15%20tables)%20%2B%20Qdrant-03aa5c?style=flat-square)](backend/db.py)
-[![Gemini 2-Pass](https://img.shields.io/badge/AI-Gemini%202--Pass%20%2B%20MiniLM-f386a1?style=flat-square)](backend/analyzer.py)
-[![Tests](https://img.shields.io/badge/Pytest-42%20Passing-03aa5c?style=flat-square)](tests_py)
+[![Gemini + Mistral + Groq](https://img.shields.io/badge/AI-Mistral%20%7C%20Gemini%202--Pass%20%2B%20MiniLM-f386a1?style=flat-square)](backend/gemini_client.py)
+[![Tests](https://img.shields.io/badge/Pytest-44%20Passing-03aa5c?style=flat-square)](tests_py)
 
 <p>
   <strong>BriefReady turns messy client messages into an evidence-linked brief you can quote from.</strong><br />
@@ -119,6 +119,12 @@ BriefReady opens directly into an isolated **3-pane side-by-side workspace** (`h
 
 ### Key Capabilities &amp; Latest Fixes
 
+- **Multi-Provider AI (`Mistral` + `Gemini` + `Groq`) & Numeric Quote Verification:**
+  - Supports **Mistral** (`MISTRAL_API_KEY`, `mistral-small-latest`), **Gemini** (`GEMINI_API_KEY`), and **Groq** fallback (`GROQ_API_KEY`) via [`backend/gemini_client.py`](backend/gemini_client.py), with an inline **Add AI reading pass** checkbox (`Ctrl+Enter` shortcut) and **`numbers_match_quote()`** guarding against hallucinated numbers.
+- **Browser Document Attachment (`PDF / DOCX / TXT / MD`) & 1-Click Example Chips (`Workspace.tsx`):**
+  - Attach `.pdf` (up to 30 pages / 5 MB), `.docx`, `.txt`, or `.md` directly inside Pane A (`src/lib/extractFile.ts`), clear drafts cleanly, or test in 1 click using quick example chips (including the 12-point **Bakery ordering website** brief).
+- **Brief Readiness Card, 12 Decision-Area Coverage Chips & `3-Col Board` View (`Triage.tsx`):**
+  - Interactive **Brief readiness** bar with clickable decision-area coverage chips (`Deliverable`, `Pages & scope`, `Deadline`, `Budget`, `Platform & gateway`, `Audience & scale`, `Content & assets`, `Design direction`, `Definition of done`, `Revisions`, `Hosting & domain`, `Payment terms`) and a switcher between **`By Dimension`** and a side-by-side **`3-Col Board`**, plus **10-gap deep scope auditing** (`detect_extended_scope_gaps()`).
 - **Structured Review &amp; Editable Brief (Pane B + Pane C):**
   - **Variable Extracted Items (`Triage.tsx`):** Dynamically lists extracted clauses (e.g., 8, 9, or 12+ depending on client input) with inline summary editing and a 4-state status dropdown (`Confirmed`, `Unclear`, `Missing`, `Needs manual check`), plus full `Edit / override`, `Reject`, and `Save term` actions.
   - **8-Point Decision Checklist (`DraftPanel.tsx`):** Tracks `Pages / Screens`, `Features`, `Content &amp; Assets`, `Responsibilities`, `Deadline`, `Budget`, `Hosting &amp; Domain`, and `Definition of Done` with instant status dropdowns synchronized with your review items.
@@ -354,7 +360,7 @@ All supported environment variables live in [`.env.example`](.env.example) and [
 ## Testing, Linting &amp; Evaluation
 
 ```bash
-# Run all 42 automated Python tests across guardrails, rules, admin reset, API workflow & support tickets
+# Run all 44 automated Python tests across guardrails, rules, admin reset, API workflow & support tickets
 npm test
 # or: uv run --no-sync pytest -v
 

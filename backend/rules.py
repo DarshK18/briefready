@@ -61,7 +61,76 @@ VAGUE_PATTERNS: list[tuple[str, re.Pattern[str], str, str]] = [
         "Target Audience & Scale",
         "Broad scale claim lacks concrete concurrent-user or launch-tier requirements.",
     ),
+    (
+        "outside_context",
+        re.compile(
+            r"\b(?:as\s+discussed(?:\s+earlier)?|as\s+we\s+discussed|as\s+usual|the\s+usual|"
+            r"same\s+as\s+(?:last\s+time|before|always|usual)|like\s+last\s+time|"
+            r"you\s+know\s+what\s+i\s+mean|you\s+know\s+the\s+drill|as\s+agreed)\b",
+            re.I,
+        ),
+        "Deliverables & Pages",
+        "Refers to outside conversation/context missing from this message; spell out details explicitly.",
+    ),
+    (
+        "comparison_no_baseline",
+        re.compile(
+            r"\b(?:better|faster|cheaper|easier|cleaner|nicer|prettier|lighter|simpler|more\s+modern|more\s+professional)\s+than\s+(?:it|this|that|now|before|currently)\b|"
+            r"\b(?:better|faster|cheaper|easier|cleaner|nicer)\s+than\s+the\s+(?:current|existing|old)\b",
+            re.I,
+        ),
+        "Definition of Done",
+        "Comparison gives no concrete benchmark metric or current baseline.",
+    ),
+    (
+        "conditional_later",
+        re.compile(
+            r"\b(?:if\s+(?:the\s+)?budget\s+allows?|maybe\s+later|phase\s*2\s+later|later\s+if\s+budget)\b",
+            re.I,
+        ),
+        "Core Features & Functionality",
+        "Conditional / phase-2 feature scope is unsettled and needs explicit Phase 1 include/exclude sign-off.",
+    ),
 ]
+
+BRAND_REFERENCE_RE = re.compile(
+    r"\b(?:[Ll]ike|[Ss]imilar to|[Aa]s good as|[Cc]lone of|[Jj]ust like|[Ss]ame as|[Ii]nspired by)\s+(?:the\s+)?(?:[A-Z][a-zA-Z0-9.]*(?:\s+[A-Z][a-zA-Z0-9.]*)?)"
+)
+
+_MONTH_NUM: dict[str, int] = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6,
+    "jul": 7, "july": 7, "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+
+
+def _days_in_month(month: int, year: int | None) -> int:
+    if month == 2:
+        if year is None:
+            return 29
+        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+        return 29 if leap else 28
+    return 30 if month in (4, 6, 9, 11) else 31
+
+
+def _is_impossible_calendar_date(quote: str) -> bool:
+    """Return True for impossible calendar dates like 31 February 2027."""
+    m1 = re.search(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?([a-z]+)\b(?:\s*,?\s*(\d{4}))?", quote, re.I)
+    if m1 and m1.group(2).lower() in _MONTH_NUM:
+        day = int(m1.group(1))
+        month = _MONTH_NUM[m1.group(2).lower()]
+        year = int(m1.group(3)) if m1.group(3) else None
+        if day < 1 or day > _days_in_month(month, year):
+            return True
+    m2 = re.search(r"\b([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:\s*,?\s*(\d{4}))?", quote, re.I)
+    if m2 and m2.group(1).lower() in _MONTH_NUM:
+        month = _MONTH_NUM[m2.group(1).lower()]
+        day = int(m2.group(2))
+        year = int(m2.group(3)) if m2.group(3) else None
+        if day < 1 or day > _days_in_month(month, year):
+            return True
+    return False
 
 _RANGE_UPPER = (
     r"(?:\s*(?:to|-|–|or|up\s+to)\s*"
@@ -200,6 +269,19 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
                 kind="constraint",
             )
 
+    for match in BRAND_REFERENCE_RE.finditer(text):
+        term = match.group(0).strip()
+        add_item(
+            status="UNCLEAR",
+            dimension="Deliverables & Pages",
+            statement=f"Reference to another brand/product: '{term}'",
+            span_start=match.start(),
+            span_end=match.end(),
+            reason="Naming a product/brand does not specify which layout, features, or workflow to copy.",
+            vague_term=term,
+            kind="goal",
+        )
+
     # 2. Concrete budgets (ignore in-app business rule figures like COD limits or loyalty points)
     for match in BUDGET_RE.finditer(text):
         s_start, s_end = _sentence_bounds(text, match.start())
@@ -222,6 +304,18 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         if HEADER_DATE_LINE_RE.match(_line_at(text, match.start())):
             continue
         val = match.group(0).strip()
+        if _is_impossible_calendar_date(val):
+            add_item(
+                status="UNCLEAR",
+                dimension="Budget & Timeline",
+                statement=f"Impossible calendar date: {val}",
+                span_start=match.start(),
+                span_end=match.end(),
+                reason="This date does not exist on the calendar and cannot be a valid deadline.",
+                vague_term=val,
+                kind="constraint",
+            )
+            continue
         has_year = bool(re.search(r"\b\d{4}\b|\b\d+\s+(?:days?|weeks?|months?)\b", val, re.I))
         add_item(
             status="CONFIRMED" if has_year else "UNCLEAR",
@@ -300,7 +394,7 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         (
             re.compile(
                 r"\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|gpay|cash\s+on\s+delivery|"
-                r"credit\s+card|debit\s+card|net\s*banking|wallets?|payment\s+(?:by|via|gateway|methods?)|no\s+online\s+payments?|no\s+user\s+login)\b",
+                r"credit\s+card|debit\s+card|net\s*banking|wallets?|payment\s+(?:by|via|gateway|methods?)|no\s+online\s+payments?|no\s+user\s+login|(?:do\s+)?not\s+need\s+user\s+login)\b",
                 re.I,
             ),
             "Core Features & Functionality",
@@ -310,9 +404,10 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         ),
         (
             re.compile(
-                r"\b(?:photo\s+upload|file\s+upload|appointment\s+booking|table\s+booking|order\s+tracking|"
+                r"\b(?:photo\s+upload|file\s+upload|upload\s+(?:a\s+)?(?:photo|photos|image|images|picture|pictures|file|files)|"
+                r"appointment\s+booking|table\s+booking|order\s+tracking|"
                 r"admin\s+(?:panel|dashboard)|otp\s+login|role[- ]based|search\s+and\s+filter|"
-                r"whatsapp\s+(?:alerts?|notifications?)|email\s+notifications?|sms\s+alerts?|inventory\s+management|loyalty)\b",
+                r"whatsapp\s+(?:alerts?|notifications?)|email\s+notifications?|sms\s+alerts?|inventory\s+management|update\s+daily\s+stock|loyalty)\b",
                 re.I,
             ),
             "Core Features & Functionality",
@@ -322,8 +417,8 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         ),
         (
             re.compile(
-                r"\b(?:provide|supply|upload|create|write|handle|manage)\b.{0,35}\b(?:photos?|images?|pictures?|banners?|videos?|logo|copy|copywriting|descriptions?|catalog(?:ue)?|maintenance|updates?)\b|"
-                r"\b(?:we|client|team|bakery|designer|brother|staff)\s+will\s+(?:provide|supply|write|create|handle|manage)\b",
+                r"\b(?:provide|supply|design|create|write|handle|manage)\b.{0,35}\b(?:product\s+photos?|banners?|videos?|logo|copy|copywriting|descriptions?|catalog(?:ue)?|maintenance|updates?)\b|"
+                r"\b(?:we|our\s+\w+\s*team|client|team|bakery|designer|brother|staff)\s+will\s+(?:provide|supply|write|create|handle|manage)\b",
                 re.I,
             ),
             "Content & Assets Ownership",
@@ -334,12 +429,13 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
         (
             re.compile(
                 r"\b(?:aws|gcp|google\s+cloud|azure|vercel|netlify|railway|heroku|digitalocean|cloudflare|"
-                r"shopify|wordpress|webflow|own\s+domain|already\s+own\s+(?:the\s+)?(?:domain|hosting)|hosting\s+(?:on|via|provided))\b",
+                r"shopify|wordpress|webflow|own\s+domain|already\s+own\s+(?:the\s+)?(?:domain|hosting)|"
+                r"hosting\s+(?:on|via|provided)|load\s+in\s+under\s+\d+\s*(?:sec|seconds?|s)\b|delivery\s+within\s+\d+\s*(?:km|miles?))\b",
                 re.I,
             ),
             "Technical Constraints & Hosting",
-            "Hosting or domain preference stated",
-            "Infrastructure, platform, or domain constraint specified.",
+            "Platform, performance, or operational constraint stated",
+            "Infrastructure, latency, delivery radius, or platform constraint specified.",
             "non_functional",
         ),
         (
@@ -362,13 +458,16 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
             sent = text[s_start:s_end].strip()
             if not sent:
                 continue
-            # Avoid duplicating same sentence already extracted under same dimension as CONFIRMED
+            # Avoid duplicating same sentence already extracted as an exclusion or same status+dim CONFIRMED
             if any(
                 it["status"] == "CONFIRMED"
-                and it["dimension"] == dim
                 and it.get("range")
                 and it["range"]["start"] == s_start
                 and it["range"]["end"] == s_end
+                and (
+                    it["dimension"] == dim
+                    or "out of scope" in sent.lower()
+                )
                 for it in items
             ):
                 continue
@@ -388,23 +487,31 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
 
 def _has_settled_deadline(lower_text: str, confirmed_blob: str, raw_text: str) -> bool:
     """Return True only when a concrete calendar launch date (with year) is specified."""
-    for match in DATE_RE.finditer(raw_text):
-        line_txt = _line_at(raw_text, match.start())
-        if HEADER_DATE_LINE_RE.match(line_txt):
+    launch_sentences: list[str] = []
+    for line in raw_text.splitlines():
+        if HEADER_DATE_LINE_RE.match(line):
             continue
-        if re.search(
-            r"\b(?:support|warranty|credit|trial|catalog(?:ue)?|photos?|bios?|shared?\s+by|provide)\b",
-            line_txt,
-            re.I,
-        ) and not re.search(r"\b(?:go[- ]live|launch\s+date|launch\s+on|deadline)\b", line_txt, re.I):
-            continue
+        for sent in re.split(r"[.!?]+", line):
+            clean = sent.strip()
+            if not clean:
+                continue
+            if re.search(
+                r"\b(?:support|warranty|credit|trial|catalog(?:ue)?|photos?|bios?|shared?\s+by|provide)\b",
+                clean,
+                re.I,
+            ) and not re.search(r"\b(?:go[- ]live|target\s+launch|launch|deadline)\b", clean, re.I):
+                continue
+            launch_sentences.append(clean)
+    non_header_text = "\n".join(launch_sentences)
+
+    for match in DATE_RE.finditer(non_header_text):
         val = match.group(0)
-        if re.search(r"\b\d{4}\b", val):
+        if re.search(r"\b\d{4}\b", val) and not _is_impossible_calendar_date(val):
             return True
     if re.search(
         r"\b(?:q[1-4]\s*20\d{2}|20\d{2}-\d{2}-\d{2}|"
         r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s+20\d{2})\b",
-        lower_text,
+        non_header_text.lower(),
     ):
         return True
     return bool(
@@ -686,14 +793,20 @@ def detect_missing_baseline_gaps(
             question_text="How many revision rounds, device/browser checks, and acceptance criteria mark launch completion?",
         )
 
-    # 8. Target Audience, User Roles & Usage Scale
+    # 8. Target Audience, User Roles & Usage Scale (do not count deferred conditional "later" languages as settled)
+    non_cond_text = re.sub(
+        r"[^.\n]*(?:if\s+(?:the\s+)?budget\s+allows?|maybe\s+later|phase\s*2)[^.\n]*",
+        " ",
+        lower,
+        flags=re.I,
+    )
     has_audience = bool(
         re.search(
             r"\b(?:target\s+audience|audience|end[- ]?users?|customers?|clients?|patients?|doctors?|dealers?|"
             r"distributors?|students?|teachers?|employees?|staff|buyers?|sellers?|merchants?|b2b|b2c|"
             r"\d+\s+(?:users?|customers?|dealers?|patients?|beds?|flats?|outlets?|branches?|stores?|employees?)|"
             r"english|hindi|marathi|languages?|multilingual|traffic|concurrent)\b",
-            lower,
+            non_cond_text,
         )
         or any(i.get("dimension") == "Target Audience & Scale" for i in existing_items)
     )
@@ -739,4 +852,188 @@ def detect_missing_baseline_gaps(
         )
 
     return gaps
+
+
+def detect_extended_scope_gaps(
+    text: str,
+    existing_items: list[dict[str, Any]],
+    dims: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Deep SRS/freelance scoping audit (stack/gateway, design kit, commercial milestones, store rules, revisions)."""
+    enabled_dims = {d["name"] for d in dims if d.get("enabled", True)}
+    lower = text.lower()
+    missing_blob = " ".join(
+        f"{i.get('statement') or ''} {i.get('unsettled_decision') or ''}"
+        for i in existing_items
+        if i.get("status") == "MISSING"
+    ).lower()
+
+    gaps: list[dict[str, Any]] = []
+    next_idx = len(existing_items) + 1
+
+    def maybe_add(
+        tag: str,
+        dimension: str,
+        dup_re: str,
+        statement: str,
+        unsettled: str,
+        dev_note: str,
+        srs_section: str,
+        priority: str,
+        question_text: str,
+    ) -> None:
+        nonlocal next_idx
+        if dimension not in enabled_dims:
+            return
+        if re.search(dup_re, missing_blob, re.I):
+            return
+        gaps.append(
+            _make_missing_item(
+                item_id=f"ext_{tag}_{next_idx}",
+                dimension=dimension,
+                statement=statement,
+                unsettled=unsettled,
+                dev_note=dev_note,
+                srs_section=srs_section,
+                priority=priority,
+                question_text=question_text,
+            )
+        )
+        next_idx += 1
+
+    # 1. Platform / Tech stack & UPI/gateway integration partner
+    has_stack = bool(
+        re.search(
+            r"\b(?:wordpress|shopify|wix|squarespace|webflow|react|next\.?js|vue|angular|django|flask|laravel|php|custom\s+build)\b",
+            lower,
+        )
+    )
+    mentions_upi_or_card = bool(re.search(r"\b(?:upi|credit\s+card|debit\s+card|online\s+pay)\b", lower))
+    has_gateway = bool(re.search(r"\b(?:razorpay|stripe|paypal|cashfree|payu|phonepe\s+pg|bharatpe|instamojo)\b", lower))
+    if not has_stack or (mentions_upi_or_card and not has_gateway):
+        maybe_add(
+            tag="platform_gateway",
+            dimension="Technical Constraints & Hosting",
+            dup_re=r"\b(?:platform|framework|cms|payment\s+gateway|razorpay|stack)\b",
+            statement="Preferred platform/stack and payment gateway provider are not chosen",
+            unsettled="Platform / stack & payment gateway provider",
+            dev_note="Choosing WordPress/Shopify vs custom stack and which UPI gateway (Razorpay, Cashfree, PhonePe) affects integration & fees.",
+            srs_section="External Interfaces",
+            priority="P1" if mentions_upi_or_card and not has_gateway else "P2",
+            question_text="Do you prefer a platform like Shopify/WordPress or a custom build, and which UPI payment gateway (e.g., Razorpay, Cashfree, PhonePe) do you have/prefer?",
+        )
+
+    # 2. Design direction, brand kit & visual references (even if banners mentioned!)
+    is_design_project = bool(
+        re.search(r"\b(?:website|web|site|store|shop|portal|app|banners?|ui|design|redesign|landing)\b", lower)
+    )
+    has_design_refs = bool(
+        re.search(
+            r"\b(?:figma|mock-?ups?|wireframes?|brand\s+(?:kit|colours?|colors?|guidelines?)|style\s+guide|colour\s+palette|color\s+palette|fonts?|reference\s+(?:sites?|links?|urls?)|https?://)\b",
+            lower,
+        )
+    )
+    if is_design_project and not has_design_refs:
+        maybe_add(
+            tag="design_direction",
+            dimension="Deliverables & Pages",
+            dup_re=r"\b(?:design\s+direction|brand\s+kit|colours|colors|style\s+guide|visual\s+reference)\b",
+            statement="Design direction, brand colours/logo assets, and reference websites are not provided",
+            unsettled="Design direction & brand guidelines",
+            dev_note="No colours, typography, existing logo files, or example websites are provided for the UI and banners.",
+            srs_section="External Interfaces",
+            priority="P2",
+            question_text="Do you already have a logo, brand colour palette/fonts, or 2-3 reference websites whose look you want us to follow?",
+        )
+
+    # 3. E-commerce / Bakery ordering rules (catalog size, delivery charges/slots, custom order lead time & refunds)
+    is_store_project = bool(
+        re.search(
+            r"\b(?:ordering\s+website|online\s+store|e-?commerce|bakery|checkout|cart|daily\s+stock|custom\s+orders?|delivery\s+within)\b",
+            lower,
+        )
+    )
+    if is_store_project:
+        has_catalog_count = bool(re.search(r"\b\d+\s+(?:products?|items?|cakes?|skus?|categories)\b", lower))
+        has_delivery_terms = bool(
+            re.search(r"\b(?:delivery\s+(?:fee|charge|charges|slots?|timing|window)|minimum\s+order|refund|cancellation)\b", lower)
+        )
+        if not has_catalog_count or not has_delivery_terms:
+            maybe_add(
+                tag="store_ops",
+                dimension="Core Features & Functionality",
+                dup_re=r"\b(?:catalog|sku|delivery\s+fee|refund|cancellation|custom\s+order)\b",
+                statement="Store catalog size, delivery fees/time slots, custom-order pricing/lead time & cancellation rules omitted",
+                unsettled="Catalog size, delivery charges & refund policy",
+                dev_note="Online ordering requires menu/SKU count, delivery fee/slot windows, custom cake quote workflow, and cancellation/refund terms.",
+                srs_section="Functional",
+                priority="P1",
+                question_text="How many initial products/cakes are in the catalog, what are your delivery fees/time slots within 10 km, how are custom uploaded cake prices quoted, and what is your cancellation/refund rule?",
+            )
+
+    # 4. Commercial builder payment terms & final sign-off approver
+    has_commercial_terms = bool(
+        re.search(r"\b(?:milestone|advance|upfront|deposit|50%|payment\s+schedule|gst|invoicing|final\s+approver|who\s+approves)\b", lower)
+    )
+    if not has_commercial_terms:
+        maybe_add(
+            tag="commercial_terms",
+            dimension="Budget & Timeline",
+            dup_re=r"\b(?:milestone|advance|deposit|payment\s+terms|approver|sign[- ]off\s+owner)\b",
+            statement="Agency payment schedule (advance/milestones) and final sign-off approver are not stated",
+            unsettled="Commercial payment milestones & stage approver",
+            dev_note="Project advance/milestone schedule, GST billing expectations, and who approves designs/deliverables should be agreed before starting.",
+            srs_section="Other",
+            priority="P2",
+            question_text="How should project milestone payments be structured (e.g., advance, beta, launch), does the budget include GST, and who will give final approval at each stage?",
+        )
+
+    # 5. Revision rounds (if existing DoD gap didn't call out revisions explicitly or revisions aren't mentioned)
+    if not re.search(r"\b(?:revisions?|rounds?\s+of)\b", lower) and not re.search(r"\brevision", missing_blob):
+        maybe_add(
+            tag="revisions",
+            dimension="Definition of Done",
+            dup_re=r"\brevision",
+            statement="Included design & feature revision rounds are not specified",
+            unsettled="Revision rounds limit",
+            dev_note="Unspecified revision rounds often cause unbounded banner and UI rework after initial delivery.",
+            srs_section="Other",
+            priority="P2",
+            question_text="How many rounds of design and banner revisions should be included before launch?",
+        )
+
+    # 6. Redesign request missing link to current product
+    if re.search(r"\b(?:redesign|revamp|rework|upgrade|moderni[sz]e)\b", lower) and not re.search(
+        r"https?://|\bwww\.|\bcurrent\s+(?:site|website|app)\b",
+        lower,
+    ):
+        maybe_add(
+            tag="redesign_link",
+            dimension="Technical Constraints & Hosting",
+            dup_re=r"\b(?:current\s+site|existing\s+site|redesign\s+link)\b",
+            statement="Existing website/app link for redesign is not shared",
+            unsettled="Current version link & pain points",
+            dev_note="Upgrading an existing property requires inspecting the current URL, content structure, and traffic baseline.",
+            srs_section="Overall Description",
+            priority="P1",
+            question_text="Can you share the link to your current website/app and note what needs to improve?",
+        )
+
+    # 7. Scale, daily orders & multi-language Phase-1 clarity (when client asks conditional Hindi or operational admin flow without scale)
+    has_scale_numbers = bool(re.search(r"\b\d+\s*(?:orders?/day|daily\s+orders?|concurrent|visitors?|users?/month|req/s)\b", lower))
+    if not has_scale_numbers and not re.search(r"\b(?:traffic|volume|scale|daily\s+orders?)\b", missing_blob):
+        maybe_add(
+            tag="scale_volume",
+            dimension="Target Audience & Scale",
+            dup_re=r"\b(?:scale|traffic|volume|daily\s+orders?)\b",
+            statement="Expected daily order volume, concurrent traffic, and Phase 1 vs Hindi language rollout scope are unsettled",
+            unsettled="Order volume, concurrent traffic & language roadmap",
+            dev_note="Estimated daily orders and whether Hindi UI belongs in Phase 1 or Phase 2 determine architecture and budget headroom.",
+            srs_section="Non-functional",
+            priority="P2",
+            question_text="Roughly how many daily orders and concurrent visitors do you expect, and should any secondary language be scoped for Phase 1 or Phase 2?",
+        )
+
+    return gaps
+
 

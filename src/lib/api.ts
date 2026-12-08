@@ -227,11 +227,15 @@ export const api = {
   deleteAccount: (confirm_email: string) =>
     request<{ ok: boolean }>('/api/profile', { method: 'DELETE', body: JSON.stringify({ confirm_email }) }),
 
-  setupGemini: (api_key: string, model: string) =>
-    post<{ ok: boolean; api_key: { source: string; configured: boolean; model?: string } }>('/api/setup/gemini', {
-      api_key,
-      model,
-    }),
+  setupGemini: (api_key: string, model: string, provider = '') =>
+    post<{ ok: boolean; api_key: { source: string; configured: boolean; model?: string; provider?: string } }>(
+      '/api/setup/gemini',
+      {
+        api_key,
+        model,
+        provider,
+      }
+    ),
 
   projects: {
     list: () => request<{ projects: ProjectSummary[] }>('/api/projects'),
@@ -262,11 +266,12 @@ export const api = {
     signal?: AbortSignal,
     messages?: { sender: string; time: string; text: string }[],
     sourceExport?: string,
-    projectMeta?: { project_id?: string; project_name?: string; client_name?: string; date_received?: string }
+    projectMeta?: { project_id?: string; project_name?: string; client_name?: string; date_received?: string },
+    useAi = true
   ) =>
     post<AnalyzeResponse>(
       '/api/analyze',
-      { text, channel, consent, messages, source_export: sourceExport, ...projectMeta },
+      { text, channel, consent, messages, source_export: sourceExport, use_ai: useAi, ...projectMeta },
       signal
     ),
 

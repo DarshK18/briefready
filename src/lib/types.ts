@@ -118,6 +118,7 @@ export interface Analysis {
   unknown_terms?: UnknownTerm[];
   minilm_mode?: string;
   conflicts?: ConflictFlag[];
+  ai_provider?: string;
   read_only?: boolean;
 }
 
@@ -157,7 +158,7 @@ export interface Meta {
   max_chars: number;
   daily_quota: number;
   quota_used: number;
-  api_key: { source: string; configured: boolean; model?: string };
+  api_key: { source: string; configured: boolean; model?: string; provider?: string };
   capabilities?: {
     minilm?: { model: string; mode: string; vector_dim: number };
     smtp_configured?: boolean;

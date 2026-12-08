@@ -2943,22 +2943,29 @@ body.panel-resizing {
 
 .extracted-card-top {
   display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.extracted-card-controls {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 6px;
   flex-wrap: wrap;
 }
 
 .extracted-summary-input {
-  flex: 1 1 170px;
-  min-width: 120px;
+  width: 100%;
   font-weight: 600;
   font-size: 12.5px;
-  padding: 5px 8px;
+  padding: 6px 8px;
 }
 
 .extracted-status-select {
   width: auto;
-  min-width: 126px;
+  min-width: 132px;
   font-size: 12px;
   padding: 4px 6px;
 }
@@ -3196,5 +3203,169 @@ body.panel-resizing {
 /* Ensure scrollable workspace panes keep bottom outreach controls clear of floating Help dock */
 .pane .panel-body {
   padding-bottom: 88px;
+}
+
+/* ---------------- OpenBriefly-inspired Readiness Meter, Coverage Chips, 3-Col Board & Examples */
+
+.readiness-summary-card {
+  border: 1px solid var(--pink-border);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.readiness-top-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.readiness-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-right: 8px;
+}
+
+.readiness-pct {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.readiness-bar {
+  margin-top: 7px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--hair);
+  overflow: hidden;
+}
+
+.readiness-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.coverage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.coverage-chip {
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+.coverage-chip:hover {
+  border-color: var(--accent);
+  color: var(--ink);
+}
+
+.coverage-chip-settled {
+  border-color: var(--confirmed);
+  color: var(--confirmed);
+  background: var(--confirmed-soft);
+}
+
+.coverage-chip-open {
+  border-color: var(--pink-border);
+  color: var(--ink);
+}
+
+.view-mode-switch {
+  display: flex;
+  gap: 4px;
+}
+
+.triage-board-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+
+.triage-board-col {
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px;
+  max-height: 540px;
+  overflow-y: auto;
+}
+
+.triage-board-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.triage-board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.intake-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 6px 0 8px;
+}
+
+.ai-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.examples-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.example-chip {
+  border-radius: 999px;
+  border: 1px solid var(--pink-border);
+  background: var(--pink-soft);
+  color: var(--ink);
+  padding: 2px 9px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.example-chip:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.card,
+.compact-drawer {
+  border-radius: 8px;
 }
 

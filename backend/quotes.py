@@ -2,7 +2,58 @@
 
 from __future__ import annotations
 
+import math
+import re
 from typing import Any
+
+
+_NUMBER_UNIT_MULT: dict[str, float] = {
+    "k": 1e3,
+    "thousand": 1e3,
+    "lakh": 1e5,
+    "lakhs": 1e5,
+    "lac": 1e5,
+    "lacs": 1e5,
+    "crore": 1e7,
+    "crores": 1e7,
+    "m": 1e6,
+    "million": 1e6,
+}
+_NUM_TOKEN_RE = re.compile(
+    r"(?<![A-Za-z0-9])(\d[\d,]*(?:\.\d+)?)\s?(k|thousand|lakhs?|lacs?|crores?|m|million)?\b",
+    re.I,
+)
+
+
+def _extract_number_tokens(text: str) -> set[str]:
+    tokens: set[str] = set()
+    for match in _NUM_TOKEN_RE.finditer(text or ""):
+        raw = match.group(1).replace(",", "")
+        tokens.add(raw)
+        if "." in raw:
+            stripped = raw.rstrip("0").rstrip(".")
+            if stripped:
+                tokens.add(stripped)
+        unit = (match.group(2) or "").lower()
+        if unit and unit in _NUMBER_UNIT_MULT:
+            try:
+                val = float(raw) * _NUMBER_UNIT_MULT[unit]
+                if math.isfinite(val):
+                    tokens.add(str(int(round(val))))
+            except ValueError:
+                pass
+    return tokens
+
+
+def numbers_match_quote(statement: str | None, quote: str | None) -> bool:
+    """Return True when every numeric quantity in an AI statement appears in its quoted source."""
+    if not statement or not quote:
+        return True
+    stmt_nums = _extract_number_tokens(statement)
+    if not stmt_nums:
+        return True
+    quote_nums = _extract_number_tokens(quote)
+    return all(num in quote_nums for num in stmt_nums)
 
 
 def build_index(text: str) -> tuple[str, list[int]]:

@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from .chat_import import combine_messages, detect_conflicts, source_for_range
-from .config import CHANNELS, ITEM_KINDS, SRS_SECTIONS, STATUSES, effective_api_key
+from .config import CHANNELS, ITEM_KINDS, SRS_SECTIONS, STATUSES, effective_api_key, resolve_ai_target
 from .db import db_tx, get_config, new_id, utc_midnight_iso, utc_now_iso, write_audit
 from .embeddings import (
     index_snapshot_vectors,
@@ -33,8 +33,8 @@ from .guardrails import (
     scan_items_for_secrets,
     validate_input_text,
 )
-from .quotes import build_segments, compute_readiness, verify_quote
-from .rules import detect_missing_baseline_gaps, extract_rule_findings
+from .quotes import build_segments, compute_readiness, numbers_match_quote, verify_quote
+from .rules import detect_extended_scope_gaps, detect_missing_baseline_gaps, extract_rule_findings
 
 
 _TITLE_STOPWORDS = {
@@ -252,7 +252,10 @@ def normalize_items(
                 quote = original_text[found["start"] : found["end"]]
                 rng = found
                 quote_verified = True
-                if status == "UNCLEAR":
+                if status == "CONFIRMED" and not numbers_match_quote(statement, quote):
+                    status = "UNCLEAR"
+                    dev_note = "Numeric values in statement do not match verbatim quote"
+                elif status == "UNCLEAR":
                     vt = entry.get("vague_term").strip() if isinstance(entry.get("vague_term"), str) else ""
                     if vt and vt.lower() in quote.lower():
                         vague_term = vt
@@ -444,6 +447,7 @@ def shape_snapshot(row: dict[str, Any], project: dict[str, Any] | None = None) -
         "minilm_mode": result.get("minilm_mode", "fallback"),
         "conflicts": result.get("conflicts", []),
         "ai_error": result.get("ai_error"),
+        "ai_provider": result.get("ai_provider"),
         "read_only": False,
     }
 
@@ -541,6 +545,7 @@ async def run_analysis(
     project_name: str | None = None,
     client_name: str | None = None,
     date_received: str | None = None,
+    use_ai: bool = True,
 ) -> dict[str, Any]:
     if consent is not True:
         raise HTTPException(status_code=400, detail="Tick the consent box before analyzing.")
@@ -591,7 +596,7 @@ async def run_analysis(
     glossary_sig = sha256_hex(json.dumps(glossary, sort_keys=True))
 
     request_sha256 = sha256_hex(analyzed_text)
-    cache_hash = sha256_hex(f"r6\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
+    cache_hash = sha256_hex(f"r7\n{int(bool(use_ai))}\n{cfg['version']}\n{glossary_sig}\n{analyzed_text}")
 
     # Verify or resolve project ownership
     project_row: dict[str, Any] | None = None
@@ -646,7 +651,10 @@ async def run_analysis(
     model_input_text = redaction.redacted_text
     rules_hint_block = _rules_block(rules_data, minilm_data, history_hits)
 
-    api_key = effective_api_key(cfg)
+    ai_target = resolve_ai_target(cfg)
+    api_key = ai_target["api_key"] if ai_target["api_key"] else effective_api_key(cfg)
+    ai_provider = ai_target["provider"]
+    ai_model = ai_target["model"] or cfg["gemini"]["model"]
     ai_status = "analysed"
     ai_error: str | None = None
     gemini_calls = 0
@@ -657,9 +665,14 @@ async def run_analysis(
     items: list[dict[str, Any]] = []
     questions: list[dict[str, Any]] = []
 
-    if not api_key:
+    if not use_ai:
         ai_status = "not_analysed_yet"
-        ai_error = "No Gemini API key configured. Showing deterministic rules + MiniLM results (AI not analysed yet)."
+        ai_provider = "rules"
+        ai_error = "AI reading pass is turned off — showing deterministic rules & scope gap audit."
+    elif not api_key:
+        ai_status = "not_analysed_yet"
+        ai_provider = "rules"
+        ai_error = "No AI API key configured (Gemini/Mistral/Groq). Showing deterministic rules + MiniLM results."
     else:
         per_call_timeout = float(min(int(cfg["gemini"]["timeout_seconds"]), 18))
         stated: list[dict[str, Any]] = []
@@ -667,7 +680,8 @@ async def run_analysis(
             call1 = await generate_json_with_retry(
                 retries=1,
                 api_key=api_key,
-                model=cfg["gemini"]["model"],
+                model=ai_model,
+                provider=ai_provider,
                 system_instruction=cfg["analyst_instructions"],
                 contents=[
                     {"role": "user", "parts": [{"text": call_one_content(model_input_text, glossary, rules_hint_block)}]}
@@ -689,7 +703,8 @@ async def run_analysis(
                 call2 = await generate_json_with_retry(
                     retries=1,
                     api_key=api_key,
-                    model=cfg["gemini"]["model"],
+                    model=ai_model,
+                    provider=ai_provider,
                     system_instruction=cfg.get("discovery_instructions") or cfg["analyst_instructions"],
                     contents=[
                         {
@@ -763,6 +778,7 @@ async def run_analysis(
             kept = _merge_rules_vague_items(kept, rules_data, analyzed_text)
             kept = _merge_rules_confirmed_facts(kept, rules_data)
             kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
+            kept.extend(detect_extended_scope_gaps(analyzed_text, kept, dims))
             covered_dims = {i.get("dimension") for i in kept if i.get("dimension")}
             for dim in dims:
                 d_name = dim["name"]
@@ -818,6 +834,7 @@ async def run_analysis(
             for it in rules_data.get("items", [])
         ]
         kept_fallback.extend(detect_missing_baseline_gaps(analyzed_text, kept_fallback, dims))
+        kept_fallback.extend(detect_extended_scope_gaps(analyzed_text, kept_fallback, dims))
         present_dims = {i["dimension"] for i in kept_fallback}
         for dim in dims:
             if dim["name"] not in present_dims:
@@ -935,6 +952,7 @@ async def run_analysis(
             "minilm_mode": minilm_data.get("mode", "fallback"),
             "conflicts": conflicts,
             "ai_error": ai_error,
+            "ai_provider": ai_provider,
         }
 
         snap_row = {

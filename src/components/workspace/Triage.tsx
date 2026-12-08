@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { Analysis, AnalysisItem, Status } from '../../lib/types';
-import { inferItemCategorySlug, srsRank, STATUS_DISPLAY_LABEL } from '../../lib/format';
+import {
+  deriveDecisionAreaCoverage,
+  inferItemCategorySlug,
+  srsRank,
+  STATUS_DISPLAY_LABEL,
+} from '../../lib/format';
 
 export type Filter = 'All' | Status;
 
@@ -27,6 +32,7 @@ export function Triage({
   onPersonFilter,
   onAddToGlossary,
   onReviewItem,
+  onSearchTag,
   searchQuery = '',
 }: {
   analysis: Analysis;
@@ -47,11 +53,17 @@ export function Triage({
       reason?: string;
     }
   ) => Promise<void>;
+  onSearchTag?: (keyword: string) => void;
   searchQuery?: string;
 }) {
   const [timelineMode, setTimelineMode] = useState(false);
+  const [boardView, setBoardView] = useState(false);
 
   const counts = analysis.counts;
+  const totalItems = analysis.items.length;
+  const settledItems = counts.confirmed;
+  const readyPct = typeof analysis.ready === 'number' ? analysis.ready : 0;
+  const coverageAreas = deriveDecisionAreaCoverage(analysis);
   const manualCount =
     counts.manual_check ?? analysis.items.filter((i) => i.status === 'MANUAL_CHECK').length;
   const filters: { key: Filter; label: string; count: number }[] = [
@@ -124,11 +136,73 @@ export function Triage({
         </div>
       ) : null}
 
+      <div className="readiness-summary-card">
+        <div className="readiness-top-row">
+          <div>
+            <span className="mono readiness-label">Brief readiness</span>
+            <strong className="readiness-pct mono">{readyPct}%</strong>
+          </div>
+          <span className="mono muted" style={{ fontSize: 11 }}>
+            {settledItems} of {totalItems} points need no follow-up
+          </span>
+        </div>
+        <div
+          className="readiness-bar"
+          role="progressbar"
+          aria-valuenow={readyPct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Brief readiness percentage"
+        >
+          <div className="readiness-bar-fill" style={{ width: `${Math.min(100, Math.max(0, readyPct))}%` }} />
+        </div>
+        {coverageAreas.length ? (
+          <div className="coverage-chips">
+            {coverageAreas.map((area) => (
+              <button
+                key={area.key}
+                type="button"
+                className={`coverage-chip ${area.status === 'settled' ? 'coverage-chip-settled' : 'coverage-chip-open'}`}
+                onClick={() => {
+                  onFilter(area.status === 'open' ? 'All' : 'CONFIRMED');
+                  onSearchTag?.(area.searchHint);
+                }}
+                title={
+                  area.status === 'settled'
+                    ? `${area.label}: confirmed`
+                    : `${area.label}: ${area.openCount} open item(s) — click to inspect`
+                }
+              >
+                {area.status === 'settled' ? '✓' : '•'} {area.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div className="mono muted" style={{ fontSize: 10.5, marginTop: 6 }}>
+          {analysis.ai_status === 'analysed'
+            ? `AI pass (${analysis.ai_provider || 'AI'}, ${analysis.passes}x) verified quotes · rules audit active`
+            : `Rules & 10-gap audit active (${analysis.ai_provider || 'rules-only'})`}
+        </div>
+      </div>
+
       <div className="extracted-items-head">
         <span className="extracted-items-title">Extracted Items ({analysis.items.length})</span>
-        <span className="mono muted" style={{ fontSize: 11 }}>
-          Editable — check summaries against quotes
-        </span>
+        <div className="view-mode-switch">
+          <button
+            type="button"
+            className={`btn btn-small ${!boardView ? 'btn-accent' : ''}`}
+            onClick={() => setBoardView(false)}
+          >
+            By Dimension
+          </button>
+          <button
+            type="button"
+            className={`btn btn-small ${boardView ? 'btn-accent' : ''}`}
+            onClick={() => setBoardView(true)}
+          >
+            3-Col Board
+          </button>
+        </div>
       </div>
 
       {people.length > 0 ? (
@@ -170,7 +244,43 @@ export function Triage({
         ))}
       </div>
 
-      {timelineMode && people.length ? (
+      {boardView ? (
+        <div className="triage-board-grid">
+          {(['CONFIRMED', 'UNCLEAR', 'MISSING'] as Status[]).map((colStatus) => {
+            const colItems = filteredItems.filter((i) =>
+              colStatus === 'UNCLEAR'
+                ? i.status === 'UNCLEAR' || i.status === 'MANUAL_CHECK'
+                : i.status === colStatus
+            );
+            return (
+              <div key={colStatus} className={`triage-board-col triage-board-${colStatus}`}>
+                <div className="triage-board-col-head">
+                  <span className={`badge badge-${colStatus}`}>{STATUS_DISPLAY_LABEL[colStatus]}</span>
+                  <span className="mono muted" style={{ fontSize: 11 }}>
+                    {colItems.length}
+                  </span>
+                </div>
+                <div className="triage-board-list">
+                  {colItems.length ? (
+                    colItems.map((item) => (
+                      <TriageCard
+                        key={item.id}
+                        item={item}
+                        active={activeId === item.id}
+                        onSelect={onSelect}
+                        onAddToGlossary={onAddToGlossary}
+                        onReviewItem={onReviewItem}
+                      />
+                    ))
+                  ) : (
+                    <p className="dimension-empty mono">— empty —</p>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : timelineMode && people.length ? (
         <div>
           {(personFilter && personFilter !== 'All' ? [personFilter] : people).map((person) => {
             const personItems = visible
@@ -429,25 +539,27 @@ function TriageCardInner({
             }}
           />
         ) : (
-          <span className="card-statement" style={{ flex: 1 }}>
+          <span className="card-statement" style={{ flex: '1 1 100%' }}>
             {displaySummary}
           </span>
         )}
-        <span className={`badge badge-${item.status}`}>{statusBadgeIcon(item.status)}</span>
-        {onReviewItem ? (
-          <select
-            className="input input-narrow extracted-status-select"
-            aria-label="Item review status"
-            value={item.status}
-            disabled={busy}
-            onChange={(e) => void handleQuickStatusChange(e.target.value as Status)}
-          >
-            <option value="CONFIRMED">Confirmed</option>
-            <option value="UNCLEAR">Unclear</option>
-            <option value="MISSING">Missing</option>
-            <option value="MANUAL_CHECK">Needs manual check</option>
-          </select>
-        ) : null}
+        <div className="extracted-card-controls">
+          <span className={`badge badge-${item.status}`}>{statusBadgeIcon(item.status)}</span>
+          {onReviewItem ? (
+            <select
+              className="input input-narrow extracted-status-select"
+              aria-label="Item review status"
+              value={item.status}
+              disabled={busy}
+              onChange={(e) => void handleQuickStatusChange(e.target.value as Status)}
+            >
+              <option value="CONFIRMED">Confirmed</option>
+              <option value="UNCLEAR">Unclear</option>
+              <option value="MISSING">Missing</option>
+              <option value="MANUAL_CHECK">Needs manual check</option>
+            </select>
+          ) : null}
+        </div>
       </div>
 
       <div className="card-head" style={{ marginTop: 6 }}>

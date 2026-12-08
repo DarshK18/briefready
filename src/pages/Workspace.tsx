@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
+import { extractDocumentFile } from '../lib/extractFile';
 import { emitRealtimeLocal, subscribeRealtime } from '../lib/realtime';
 import { useAuth } from '../state/auth';
 import { buildDraft, buildQuestionRows, completenessLabel } from '../lib/format';
@@ -24,6 +25,54 @@ import { HelpDeskChat } from '../components/HelpDeskChat';
 import { ErrorLine, NoteLine } from '../components/ui';
 
 const CHANNELS = ['WhatsApp', 'Slack', 'Email'];
+
+const QUICK_EXAMPLES: { id: string; title: string; channel: string; text: string }[] = [
+  {
+    id: 'bakery_order',
+    title: 'Bakery ordering website',
+    channel: 'Email',
+    text: `REQUIREMENT NOTE - BAKERY ORDERING WEBSITE
+From: Owner, Crumb and Co Bakery (Baner, Pune)
+Date: 3 December 2026
+
+1. We do NOT need user login or customer accounts.
+2. Cash on delivery is not required. Payment by UPI only.
+3. If the budget allows, we would like a Hindi version later.
+4. We will provide the product photos. Please design the banners.
+5. Customers can upload a photo of their cake design for custom orders.
+6. Our bakery team will update daily stock from an admin panel.
+7. Delivery within 10 km of our Baner shop.
+8. The site should load in under 3 seconds on a 4G phone.
+9. Budget: maximum INR 1,50,000.
+10. Launch after Ganesh Chaturthi.
+11. Out of scope: mobile app and loyalty program.
+12. Cake photos shown on the site must be the real cakes we bake.`,
+  },
+  {
+    id: 'modern_quick',
+    title: 'Modern website, quickly',
+    channel: 'WhatsApp',
+    text: 'Hi! Build a modern website quickly for our small business. Needs Contact + Services and should feel clean and affordable.',
+  },
+  {
+    id: 'dental_site',
+    title: 'Dental clinic booking',
+    channel: 'WhatsApp',
+    text: 'Hi, I need a dental clinic booking website quickly. It should have 4 pages: Home, Services, Doctors, Contact. I will provide clinic photos. Payments by card and UPI. Budget is INR 2 lakh.',
+  },
+  {
+    id: 'service_hinglish',
+    title: 'Service app (Hinglish)',
+    channel: 'WhatsApp',
+    text: 'Namaste, we need a service tracking app jaldi. Photo upload for before and after work. Payments by card and UPI. Kal tak ek rough estimate bhej dena.',
+  },
+  {
+    id: 'saas_mvp',
+    title: 'SaaS MVP (Slack)',
+    channel: 'Slack',
+    text: 'Hey, we are building a SaaS MVP like Notion and need it ASAP. Clean dashboard, team invites, and analytics from Postgres. Launch in 3 weeks.',
+  },
+];
 
 const clampPanel = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
@@ -84,8 +133,15 @@ function WorkspaceInner() {
   const [editProjDate, setEditProjDate] = useState('');
 
   const [setupKey, setSetupKey] = useState('');
-  const [setupModel, setSetupModel] = useState('gemini-3.5-flash-lite');
+  const [setupProvider, setSetupProvider] = useState<'gemini' | 'mistral' | 'groq'>('mistral');
+  const [setupModel, setSetupModel] = useState('mistral-small-latest');
   const [savingKey, setSavingKey] = useState(false);
+
+  const [useAi, setUseAi] = useState(true);
+  const [attaching, setAttaching] = useState(false);
+  const [attachNote, setAttachNote] = useState<string | null>(null);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [channel, setChannel] = useState<string>(
     () => readWsState(wsKey).channel || user?.default_channel || 'WhatsApp'
@@ -325,15 +381,60 @@ function WorkspaceInner() {
     setSavingKey(true);
     setError(null);
     try {
-      await api.setupGemini(setupKey, setupModel);
+      await api.setupGemini(setupKey, setupModel, setupProvider);
       setSetupKey('');
       refreshLists();
-      toast.show('Gemini key/model configured server-side');
+      toast.show(`${setupProvider} key/model configured server-side`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not configure Gemini.');
+      setError(err instanceof Error ? err.message : 'Could not configure AI key.');
     } finally {
       setSavingKey(false);
     }
+  };
+
+  const handleAttachFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAttachError(null);
+    setAttachNote(null);
+    const maxChars = meta?.max_chars || 20000;
+    const prefix = `${text.trim() ? '\n\n' : ''}--- Attached: ${file.name} ---\n`;
+    const room = maxChars - text.length - prefix.length;
+    if (room <= 40) {
+      setAttachError(`Message already near ${maxChars.toLocaleString()} char limit.`);
+      return;
+    }
+    setAttaching(true);
+    try {
+      const parsed = await extractDocumentFile(file, room);
+      const next = `${text}${prefix}${parsed.text}`;
+      setText(next);
+      writeWsState(wsKey, { text: next });
+      const notes = [`Attached ${parsed.name} (${parsed.text.length} chars).`];
+      if (parsed.pageCapped && parsed.totalPages) {
+        notes.push(`Read first 30 of ${parsed.totalPages} PDF pages.`);
+      }
+      if (parsed.truncated) {
+        notes.push(`Trimmed to fit ${maxChars.toLocaleString()} char cap.`);
+      }
+      setAttachNote(notes.join(' '));
+      toast.show(`Extracted text from ${parsed.name}`);
+    } catch (err) {
+      setAttachError(err instanceof Error ? err.message : 'Could not read attached document.');
+    } finally {
+      setAttaching(false);
+    }
+  };
+
+  const clearIntake = () => {
+    abortRef.current?.abort();
+    setText('');
+    setError(null);
+    setNotice(null);
+    setAttachError(null);
+    setAttachNote(null);
+    writeWsState(wsKey, { text: '' });
   };
 
   const analyze = async () => {
@@ -352,19 +453,19 @@ function WorkspaceInner() {
     }, 60000);
     try {
       const projMeta = manualProject && projectId ? { project_id: projectId } : undefined;
-      const res = await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
+      const res = await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta, useAi);
       applyAnalysis(res.analysis);
       emitRealtimeLocal('analysis.created');
       if (res.analysis.ai_status === 'not_analysed_yet') {
         setNotice(
           res.analysis.ai_error ||
-            'AI not analysed yet — showing deterministic rules and MiniLM matches.'
+            'AI not analysed yet — showing deterministic rules and gap audit.'
         );
       } else {
         setNotice(
           res.from_cache
             ? 'Served from cache — same message, glossary and config version.'
-            : `Analyzed in ${res.passes} pass${res.passes === 1 ? '' : 'es'} · quota ${res.quota.used}/${res.quota.limit} today.`
+            : `Analyzed (${res.analysis.ai_provider || 'AI'}) in ${res.passes} pass${res.passes === 1 ? '' : 'es'} · quota ${res.quota.used}/${res.quota.limit} today.`
         );
       }
       refreshLists();
@@ -854,46 +955,137 @@ function WorkspaceInner() {
                 setText(next);
                 writeWsState(wsKey, { text: next });
               }}
-              placeholder="Paste the client's WhatsApp, Slack or email message here…"
+              onKeyDown={(e) => {
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && canAnalyze) {
+                  e.preventDefault();
+                  void analyze();
+                }
+              }}
+              placeholder="Paste the client's WhatsApp, Slack or email message, or attach a PDF / DOCX / TXT file… (Ctrl+Enter to analyze)"
               maxLength={meta?.max_chars || 20000}
             />
 
-            <div className="intake-meta mono">
-              {text.length}/{meta?.max_chars || 20000} chars · quota {meta?.quota_used ?? 0}/
-              {meta?.daily_quota ?? 30} today
+            <div className="intake-meta-row">
+              <span className="intake-meta mono" style={{ margin: 0 }}>
+                {text.length}/{meta?.max_chars || 20000} chars · quota {meta?.quota_used ?? 0}/
+                {meta?.daily_quota ?? 30} today
+              </span>
+              <label className="ai-toggle-label mono">
+                <input
+                  type="checkbox"
+                  checked={useAi}
+                  onChange={(e) => setUseAi(e.target.checked)}
+                />
+                Add AI reading pass ({meta?.api_key?.provider && meta.api_key.provider !== 'none' ? meta.api_key.provider : 'Mistral/Gemini'})
+              </label>
             </div>
 
             <div className="intake-actions">
               <button type="button" className="btn btn-accent" disabled={!canAnalyze} onClick={analyze}>
                 Analyze Request
               </button>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={analyzing || (!text && !attachNote)}
+                onClick={clearIntake}
+              >
+                Clear
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt,.md"
+                className="sr-only"
+                onChange={handleAttachFile}
+              />
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={attaching || analyzing}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {attaching ? 'Reading file…' : 'Attach PDF / doc'}
+              </button>
               {analyzing ? (
                 <>
                   <span className="loading-line mono">Analyzing… {elapsed}s</span>
-                  <button type="button" className="btn" onClick={cancel}>
+                  <button type="button" className="btn btn-small" onClick={cancel}>
                     Cancel
                   </button>
                 </>
               ) : null}
             </div>
 
+            {attachError ? <ErrorLine message={attachError} /> : null}
+            {attachNote ? <NoteLine message={attachNote} /> : null}
+
+            <div className="examples-bar">
+              <span className="mono muted" style={{ fontSize: 10.5 }}>
+                Try example:
+              </span>
+              {QUICK_EXAMPLES.map((ex) => (
+                <button
+                  key={ex.id}
+                  type="button"
+                  className="example-chip"
+                  disabled={analyzing}
+                  onClick={() => {
+                    setChannel(ex.channel);
+                    setText(ex.text);
+                    setAttachError(null);
+                    setAttachNote(null);
+                    writeWsState(wsKey, { channel: ex.channel, text: ex.text });
+                  }}
+                >
+                  {ex.title}
+                </button>
+              ))}
+            </div>
+
             <div className="intake-status">
               {meta && !meta.api_key.configured ? (
                 <div className="warn-line">
                   <div>
-                    No Gemini API key configured. Analysis runs deterministic rules + MiniLM (`not analysed yet` for AI), or enter a key below:
+                    No AI API key configured. Rules + extended 10-gap audit still run offline, or configure Mistral / Gemini / Groq below:
                   </div>
                   <form onSubmit={saveQuickGeminiSetup} className="outreach-controls" style={{ marginTop: 6 }}>
+                    <select
+                      className="input input-narrow mono"
+                      style={{ width: 106 }}
+                      value={setupProvider}
+                      onChange={(e) => {
+                        const nextP = e.target.value as 'mistral' | 'gemini' | 'groq';
+                        setSetupProvider(nextP);
+                        setSetupModel(
+                          nextP === 'mistral'
+                            ? 'mistral-small-latest'
+                            : nextP === 'groq'
+                              ? 'openai/gpt-oss-120b'
+                              : 'gemini-3.5-flash-lite'
+                        );
+                      }}
+                    >
+                      <option value="mistral">Mistral</option>
+                      <option value="gemini">Gemini</option>
+                      <option value="groq">Groq</option>
+                    </select>
                     <input
                       className="input"
                       type="password"
-                      placeholder="GEMINI_API_KEY"
+                      placeholder={
+                        setupProvider === 'mistral'
+                          ? 'MISTRAL_API_KEY'
+                          : setupProvider === 'groq'
+                            ? 'GROQ_API_KEY'
+                            : 'GEMINI_API_KEY'
+                      }
                       value={setupKey}
                       onChange={(e) => setSetupKey(e.target.value)}
                     />
                     <input
                       className="input input-narrow mono"
-                      placeholder="Model (e.g. gemini-flash-latest)"
+                      placeholder="Model id"
                       value={setupModel}
                       onChange={(e) => setSetupModel(e.target.value)}
                     />
@@ -1012,6 +1204,10 @@ function WorkspaceInner() {
                   onPersonFilter={setPersonFilter}
                   onAddToGlossary={(term, meaning, status) => void addToGlossary(term, meaning, status)}
                   onReviewItem={handleReviewItem}
+                  onSearchTag={(kw) => {
+                    setSearchInput(kw);
+                    setSearchQuery(kw);
+                  }}
                   searchQuery={searchQuery}
                 />
                 {reviewLogs.length ? (

@@ -5,7 +5,6 @@ import type {
   Analysis,
   DecisionChecklistItem,
   DraftState,
-  Priority,
   QuestionRow,
   Status,
   StructuredBriefFields,
@@ -16,6 +15,8 @@ import {
   copyText,
   deriveDecisionChecklist,
   deriveStructuredBrief,
+  downloadMarkdownFile,
+  fullBriefAndQuestionsMarkdown,
   localId,
   questionsToText,
   STATUS_DISPLAY_LABEL,
@@ -23,8 +24,6 @@ import {
   UNRESOLVED,
 } from '../../lib/format';
 import { api } from '../../lib/api';
-
-const PRIORITY_ORDER: Record<Priority, number> = { P1: 0, P2: 1, P3: 2 };
 
 function checklistStatusBadge(status: Status): string {
   if (status === 'CONFIRMED') return '✓ Confirmed';
@@ -104,6 +103,16 @@ export function DraftPanel({
     else onCopyFail(text);
   };
 
+  const downloadFullMd = () => {
+    onCopyAction();
+    const slug = (draft.title || 'project-brief')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'project-brief';
+    downloadMarkdownFile(`${slug}.md`, fullBriefAndQuestionsMarkdown(draft, questions, analysis.ready));
+    onToast('Downloaded full brief (.md)');
+  };
+
   const updateChecklistStatus = (key: string, nextStatus: Status) => {
     const nextChecklist: DecisionChecklistItem[] = decisionChecklist.map((c) =>
       c.key === key ? { ...c, status: nextStatus } : c
@@ -143,6 +152,9 @@ export function DraftPanel({
         <div className="sr-header-actions">
           <button type="button" className="btn btn-small" onClick={() => void copyBriefQuick()}>
             Copy brief
+          </button>
+          <button type="button" className="btn btn-small" onClick={downloadFullMd}>
+            Download .md
           </button>
           <button
             type="button"
@@ -671,7 +683,7 @@ function QuestionsTab({
   onCopyAction: () => void;
   searchQuery?: string;
 }) {
-  const [format, setFormat] = useState<'concise' | 'structured'>('concise');
+  const [format, setFormat] = useState<'concise' | 'structured' | 'email'>('concise');
 
   const copy = async () => {
     onCopyAction();
@@ -682,6 +694,15 @@ function QuestionsTab({
 
   const update = (id: string, patch: Partial<QuestionRow>) => {
     setQuestions(questions.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  };
+
+  const moveQuestionRow = (id: string, delta: -1 | 1) => {
+    const idx = questions.findIndex((r) => r.id === id);
+    const nextIdx = idx + delta;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= questions.length) return;
+    const copyList = [...questions];
+    [copyList[idx], copyList[nextIdx]] = [copyList[nextIdx], copyList[idx]];
+    setQuestions(copyList);
   };
 
   const getLinkedItemId = (row: QuestionRow): string => {
@@ -755,7 +776,6 @@ function QuestionsTab({
 
   const q = searchQuery.trim().toLowerCase();
   const visibleQuestions = [...questions]
-    .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
     .filter(
       (row) =>
         !q ||
@@ -773,9 +793,10 @@ function QuestionsTab({
         </h4>
         <div className="q-controls" style={{ marginBottom: 0 }}>
           <label className="mono">reply format</label>
-          <select value={format} onChange={(e) => setFormat(e.target.value as 'concise' | 'structured')}>
+          <select value={format} onChange={(e) => setFormat(e.target.value as 'concise' | 'structured' | 'email')}>
             <option value="concise">WhatsApp / Slack (concise)</option>
-            <option value="structured">Email (structured)</option>
+            <option value="structured">Email (structured P1/P2/P3)</option>
+            <option value="email">Client follow-up message</option>
           </select>
         </div>
       </div>
@@ -813,6 +834,24 @@ function QuestionsTab({
                     onClick={() => confirmFromQuestion(row)}
                   >
                     {isRowConfirmed(row) ? 'Confirmed ✓' : 'Confirm'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    title="Move up"
+                    aria-label={`Move question ${idx + 1} up`}
+                    onClick={() => moveQuestionRow(row.id, -1)}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    title="Move down"
+                    aria-label={`Move question ${idx + 1} down`}
+                    onClick={() => moveQuestionRow(row.id, 1)}
+                  >
+                    ↓
                   </button>
                   <button
                     type="button"

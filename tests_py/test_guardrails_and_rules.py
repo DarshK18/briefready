@@ -25,8 +25,8 @@ from backend.guardrails import (
     scan_items_for_secrets,
     validate_input_text,
 )
-from backend.quotes import verify_quote
-from backend.rules import detect_missing_baseline_gaps, extract_rule_findings
+from backend.quotes import numbers_match_quote, verify_quote
+from backend.rules import detect_extended_scope_gaps, detect_missing_baseline_gaps, extract_rule_findings
 
 
 def test_empty_and_one_word_inputs_rejected():
@@ -366,3 +366,51 @@ def test_f4_nonempty_one_line_reasons_enforced_across_all_three_states():
         note = it.get("dev_note") or ""
         assert note.strip(), f"Empty dev_note for {it['id']} ({it['status']})"
         assert "\n" not in note and "  " not in note
+
+
+def test_bakery_prompt_surfaces_deep_missing_gaps_and_number_guard():
+    bakery_note = (
+        "REQUIREMENT NOTE - BAKERY ORDERING WEBSITE\n"
+        "From: Owner, Crumb and Co Bakery (Baner, Pune)\n"
+        "Date: 3 December 2026\n\n"
+        "1. We do NOT need user login or customer accounts.\n"
+        "2. Cash on delivery is not required. Payment by UPI only.\n"
+        "3. If the budget allows, we would like a Hindi version later.\n"
+        "4. We will provide the product photos. Please design the banners.\n"
+        "5. Customers can upload a photo of their cake design for custom orders.\n"
+        "6. Our bakery team will update daily stock from an admin panel.\n"
+        "7. Delivery within 10 km of our Baner shop.\n"
+        "8. The site should load in under 3 seconds on a 4G phone.\n"
+        "9. Budget: maximum INR 1,50,000.\n"
+        "10. Launch after Ganesh Chaturthi.\n"
+        "11. Out of scope: mobile app and loyalty program.\n"
+        "12. Cake photos shown on the site must be the real cakes we bake."
+    )
+    findings = extract_rule_findings(bakery_note)["items"]
+    gaps = detect_missing_baseline_gaps(bakery_note, findings, SEED_DIMENSIONS)
+    ext_gaps = detect_extended_scope_gaps(bakery_note, [*findings, *gaps], SEED_DIMENSIONS)
+    all_missing = [*gaps, *ext_gaps]
+
+    assert len(all_missing) >= 9
+    missing_text = " ".join(m["statement"].lower() for m in all_missing)
+    assert "deadline" in missing_text
+    assert "pages" in missing_text
+    assert "platform" in missing_text or "gateway" in missing_text
+    assert "design direction" in missing_text
+    assert "written copy" in missing_text
+    assert "catalog" in missing_text or "delivery fees" in missing_text
+    assert "hosting" in missing_text
+
+    # Customer upload belongs under Core Features & Functionality, NOT Content & Assets Ownership
+    upload_item = next(i for i in findings if "upload a photo" in (i.get("quote") or "").lower())
+    assert upload_item["dimension"] == "Core Features & Functionality"
+
+    # Numeric consistency check prevents AI from altering figures despite a valid quote
+    assert numbers_match_quote("Budget ceiling INR 1,50,000", "Budget: maximum INR 1,50,000.") is True
+    assert numbers_match_quote("Budget ceiling INR 3,00,000", "Budget: maximum INR 1,50,000.") is False
+
+    # Impossible calendar date & outside context caught as UNCLEAR
+    edge = extract_rule_findings("Launch by 31 February 2027, website like Zomato as discussed earlier.")
+    assert any(i["status"] == "UNCLEAR" and "31 February 2027" in i["statement"] for i in edge["items"])
+    assert any(i["status"] == "UNCLEAR" and "Zomato" in i["statement"] for i in edge["items"])
+    assert any(i["status"] == "UNCLEAR" and "as discussed" in (i.get("vague_term") or "").lower() for i in edge["items"])

@@ -46,19 +46,71 @@ export const STRUCTURED_BRIEF_FIELDS: { key: keyof StructuredBriefFields; label:
   { key: 'additional_notes', label: 'Additional Notes', openable: false, multiline: true },
 ];
 
+export interface DecisionAreaCoverage {
+  key: string;
+  label: string;
+  status: 'settled' | 'open';
+  openCount: number;
+  searchHint: string;
+}
+
+const COVERAGE_AREAS: { key: string; label: string; slugs: string[]; keywordRe: RegExp; searchHint: string }[] = [
+  { key: 'deliverable', label: 'Deliverable', slugs: ['deliverable'], keywordRe: /\b(?:deliverable|website|platform|out\s+of\s+scope)\b/i, searchHint: 'deliverable' },
+  { key: 'scope', label: 'Pages & scope', slugs: ['pages', 'features'], keywordRe: /\b(?:pages?|screens?|features?|workflow|upload|cart|store|catalog|admin\s+panel|loyalty)\b/i, searchHint: 'pages' },
+  { key: 'deadline', label: 'Deadline', slugs: ['deadline'], keywordRe: /\b(?:deadline|launch|timeline|date|calendar|milestone|quickly|asap|jaldi|kal)\b/i, searchHint: 'deadline' },
+  { key: 'budget', label: 'Budget', slugs: ['budget'], keywordRe: /\b(?:budget|inr|lakh|crore|\$|pricing|cost|milestone|approver)\b/i, searchHint: 'budget' },
+  { key: 'platform', label: 'Platform & gateway', slugs: ['hosting'], keywordRe: /\b(?:platform|stack|cms|wordpress|shopify|razorpay|cashfree|payment\s+gateway|framework)\b/i, searchHint: 'platform' },
+  { key: 'audience', label: 'Audience & scale', slugs: ['responsibilities'], keywordRe: /\b(?:audience|traffic|volume|daily\s+orders?|hindi|english|languages?|scale|users?)\b/i, searchHint: 'volume' },
+  { key: 'content', label: 'Content & assets', slugs: ['content_assets', 'responsibilities'], keywordRe: /\b(?:photos?|images?|copy|copywriting|content|assets?|banners?)\b/i, searchHint: 'content' },
+  { key: 'design', label: 'Design direction', slugs: ['deliverable', 'pages'], keywordRe: /\b(?:design|brand|colours?|colors?|logo|figma|mockup|modern|clean|reference)\b/i, searchHint: 'design' },
+  { key: 'dod', label: 'Definition of done', slugs: ['definition_of_done'], keywordRe: /\b(?:definition\s+of\s+done|testing|uat|qa|acceptance|seconds?\s+on|4g)\b/i, searchHint: 'definition' },
+  { key: 'revisions', label: 'Revisions', slugs: ['definition_of_done'], keywordRe: /\b(?:revisions?|rounds?\s+of)\b/i, searchHint: 'revision' },
+  { key: 'hosting', label: 'Hosting & domain', slugs: ['hosting'], keywordRe: /\b(?:host|hosting|domain|aws|cloud|ssl|deploy|maintenance)\b/i, searchHint: 'hosting' },
+  { key: 'payment_terms', label: 'Payment terms', slugs: ['budget', 'features'], keywordRe: /\b(?:payment|upi|cod|advance|milestone|gst|invoicing|refund|cancellation)\b/i, searchHint: 'payment' },
+];
+
+export function deriveDecisionAreaCoverage(analysis: Analysis): DecisionAreaCoverage[] {
+  const items = analysis.items || [];
+  const areas: DecisionAreaCoverage[] = [];
+  for (const area of COVERAGE_AREAS) {
+    const matched = items.filter((item) => {
+      const slug = inferItemCategorySlug(item);
+      const blob = `${item.statement} ${item.quote || ''} ${item.unsettled_decision || ''}`;
+      if (area.key === 'platform') return area.keywordRe.test(blob);
+      if (area.key === 'design') return area.keywordRe.test(blob);
+      if (area.key === 'revisions') return area.keywordRe.test(blob);
+      if (area.key === 'payment_terms') return area.keywordRe.test(blob);
+      if (area.key === 'audience') return area.keywordRe.test(blob) || item.dimension === 'Target Audience & Scale';
+      if (area.key === 'content') return slug === 'content_assets' || area.keywordRe.test(blob);
+      if (area.key === 'hosting') return /\b(?:host|hosting|domain|aws|cloud|ssl|deploy)\b/i.test(blob);
+      return area.slugs.includes(slug);
+    });
+    if (!matched.length) continue;
+    const openCount = matched.filter((m) => m.status !== 'CONFIRMED').length;
+    areas.push({
+      key: area.key,
+      label: area.label,
+      status: openCount > 0 ? 'open' : 'settled',
+      openCount,
+      searchHint: area.searchHint,
+    });
+  }
+  return areas;
+}
+
 export function inferItemCategorySlug(item: Partial<AnalysisItem>): string {
   // Inspect actual statement/quote/decision text FIRST so composite dimension titles
   // like "Deliverables & Pages", "Content & Assets Ownership", or "Budget & Timeline" don't skew classification.
   const blob = `${item.statement || ''} ${item.quote || ''} ${item.unsettled_decision || ''} ${item.vague_term || ''}`.toLowerCase();
   if (/\b(?:pages?|screens?|views?|sitemap|sections?)\b/.test(blob)) return 'pages';
-  if (/\b(?:budget|inr|rs\.?|lakh|lac|crore|\$|€|£|pricing\s+limit|cost\s+ceiling)\b/.test(blob)) return 'budget';
+  if (/\b(?:budget|inr|rs\.?|lakh|lac|crore|\$|€|£|pricing\s+limit|cost\s+ceiling|payment\s+schedule|milestones?|approver)\b/.test(blob)) return 'budget';
   if (/\b(?:deadline|launch\s+date|go[- ]live|timeline|calendar\s+date|weeks?|months?|asap|jaldi|kal|quickly|urgency)\b/.test(blob)) return 'deadline';
-  if (/\b(?:host|hosting|domain|aws|gcp|azure|vercel|netlify|railway|server|cloudflare|wordpress|shopify)\b/.test(blob)) return 'hosting';
-  if (/\b(?:definition\s+of\s+done|revisions?|uat|acceptance|testing|qa|sign[- ]off|post[- ]launch\s+support)\b/.test(blob)) return 'definition_of_done';
-  if (/\b(?:mainten|responsibilit|client\s+task|ongoing\s+support|administer)\b/.test(blob) || item.kind === 'client_task') return 'responsibilities';
+  if (/\b(?:host|hosting|domain|aws|gcp|azure|vercel|netlify|railway|server|cloudflare|wordpress|shopify|platform|payment\s+gateway)\b/.test(blob)) return 'hosting';
+  if (/\b(?:definition\s+of\s+done|revisions?|uat|acceptance|testing|qa|sign[- ]off|post[- ]launch\s+support|under\s+\d+\s+seconds?)\b/.test(blob)) return 'definition_of_done';
+  if (/\b(?:mainten|responsibilit|client\s+task|ongoing\s+support|administer|order\s+volume|traffic|daily\s+orders?|hindi)\b/.test(blob) || item.kind === 'client_task') return 'responsibilities';
   if (/\b(?:images?|photos?|pictures?|banners?|copy|copywriting|descriptions?|logo|content|assets)\b/.test(blob) || item.kind === 'client_content') return 'content_assets';
-  if (/\b(?:out\s+of\s+scope|platform|website|application|portal|store|deliverable)\b/.test(blob) && !/\b(?:upi|razorpay|stripe|login|upload|booking|cod|payment)\b/.test(blob)) return 'deliverable';
-  if (/\b(?:features?|workflows?|upi|razorpay|stripe|payment|login|upload|booking|loyalty|cod|notification|search|filter|dashboard|admin\s+panel|accounts?)\b/.test(blob) || item.kind === 'feature') return 'features';
+  if (/\b(?:out\s+of\s+scope|design\s+direction|brand\s+colou?rs?|reference\s+websites?|website|application|portal|store|deliverable)\b/.test(blob) && !/\b(?:upi|razorpay|stripe|login|upload|booking|cod|payment|catalog|refund)\b/.test(blob)) return 'deliverable';
+  if (/\b(?:features?|workflows?|upi|razorpay|stripe|payment|login|upload|booking|loyalty|cod|notification|search|filter|dashboard|admin\s+panel|accounts?|catalog|delivery|refund|cancellation)\b/.test(blob) || item.kind === 'feature') return 'features';
   const dimLow = (item.dimension || '').toLowerCase();
   if (dimLow.includes('deliverable')) return 'deliverable';
   if (dimLow.includes('feature')) return 'features';
@@ -351,7 +403,7 @@ export function briefToText(
 
 export function questionsToText(
   rows: QuestionRow[],
-  format: 'concise' | 'structured',
+  format: 'concise' | 'structured' | 'email',
   title: string
 ): string {
   const open = rows.filter((r) => r.done && r.text.trim());
@@ -361,6 +413,20 @@ export function questionsToText(
 
   if (!open.length) {
     return 'No questions selected — tick the ones you want to send to the client.';
+  }
+
+  if (format === 'email') {
+    const flat = groups.flatMap((g) => g.items);
+    const out = [
+      `Subject: Quick questions before we finalize the brief — ${title || 'client request'}`,
+      '',
+      'Thanks for the details. Before I start, I need a few answers so we both expect the same result:',
+      '',
+      ...flat.map((row, i) => `${i + 1}. ${row.text}`),
+      '',
+      'Once I have these I can send a firm brief and estimate.',
+    ];
+    return out.join('\n');
   }
 
   if (format === 'structured') {
@@ -388,6 +454,29 @@ export function questionsToText(
     out.push('');
   }
   return out.join('\n');
+}
+
+export function fullBriefAndQuestionsMarkdown(
+  draft: DraftState,
+  questions: QuestionRow[],
+  ready: number | '-'
+): string {
+  const md = briefToMarkdown(draft, ready).trim();
+  const active = questions.filter((q) => q.done && q.text.trim());
+  const qLines = active.length
+    ? active.map((q, idx) => `${idx + 1}. [${PRIORITY_LABEL[q.priority]}] ${q.text.trim()}`).join('\n')
+    : '- None remaining';
+  return `${md}\n\n## Prioritized Questions for the Client\n${qLines}\n`;
+}
+
+export function downloadMarkdownFile(filename: string, content: string): void {
+  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export function fmtDate(iso: string | null | undefined): string {

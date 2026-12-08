@@ -24,6 +24,7 @@ from .config import (
     api_key_source,
     effective_api_key,
     public_config,
+    resolve_ai_target,
 )
 from .db import (
     db_tx,
@@ -191,6 +192,7 @@ class AnalyzeBody(BaseModel):
     project_name: str | None = None
     client_name: str | None = None
     date_received: str | None = None
+    use_ai: bool = True
 
 
 class ReviewActionBody(BaseModel):
@@ -248,6 +250,7 @@ class TimingBody(BaseModel):
 class SetupGeminiBody(BaseModel):
     api_key: str = ""
     model: str = ""
+    provider: str = ""
 
 
 class SupportChatBody(BaseModel):
@@ -286,13 +289,15 @@ class SupportChatSessionBody(BaseModel):
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     cfg = get_config()
+    target = resolve_ai_target(cfg)
     return {
         "ok": True,
         "stack": "python-fastapi",
         "minilm": get_embedder_status(),
         "qdrant": "local" if not ENV.qdrant_url else "remote",
-        "gemini_configured": bool(effective_api_key(cfg)),
-        "gemini_model": cfg["gemini"]["model"],
+        "gemini_configured": bool(target["api_key"]),
+        "gemini_model": target["model"],
+        "ai_provider": target["provider"],
         "admin_configured": bool(ENV.admin_email and ENV.admin_password),
         "smtp_configured": bool(ENV.smtp_host and ENV.smtp_from),
         "slack_configured": bool(ENV.slack_bot_token or ENV.slack_webhook_url),
@@ -303,6 +308,7 @@ def health() -> dict[str, Any]:
 def get_meta(request: Request) -> dict[str, Any]:
     _sess, user = require_user(request)
     cfg = get_config()
+    target = resolve_ai_target(cfg)
     used = count_usage(user["id"], "run")
     return {
         "dimensions": [d["name"] for d in cfg["dimensions"] if d.get("enabled")],
@@ -311,9 +317,10 @@ def get_meta(request: Request) -> dict[str, Any]:
         "daily_quota": cfg["daily_quota"],
         "quota_used": used,
         "api_key": {
-            "source": api_key_source(cfg),
-            "configured": bool(effective_api_key(cfg)),
-            "model": cfg["gemini"]["model"],
+            "source": target["source"],
+            "configured": bool(target["api_key"]),
+            "model": target["model"],
+            "provider": target["provider"],
         },
         "capabilities": {
             "minilm": get_embedder_status(),
@@ -325,12 +332,12 @@ def get_meta(request: Request) -> dict[str, Any]:
 
 @app.post("/api/setup/gemini")
 def setup_gemini(body: SetupGeminiBody, request: Request) -> dict[str, Any]:
-    """Allow setting a server-side Gemini key/model when none is configured yet (or by admin)."""
+    """Allow setting a server-side AI key/model (Gemini, Mistral, Groq) when none is configured yet (or by admin)."""
     sess, user = require_user(request)
     assert_csrf(request, sess)
     cfg = get_config()
     if api_key_source(cfg) != "none" and user.get("role") != "admin":
-        raise HTTPException(status_code=403, detail="Gemini API key is already configured by the server administrator.")
+        raise HTTPException(status_code=403, detail="AI API key is already configured by the server administrator.")
 
     next_cfg = copy.deepcopy(cfg)
     next_cfg.pop("version", None)
@@ -338,16 +345,22 @@ def setup_gemini(body: SetupGeminiBody, request: Request) -> dict[str, Any]:
         next_cfg["gemini_api_key"] = body.api_key.strip()
     if body.model.strip():
         next_cfg["gemini"]["model"] = body.model.strip()
+    elif body.provider.strip().lower() == "mistral" and "gemini" in next_cfg["gemini"]["model"].lower():
+        next_cfg["gemini"]["model"] = ENV.mistral_model
+    elif body.provider.strip().lower() == "groq" and "gemini" in next_cfg["gemini"]["model"].lower():
+        next_cfg["gemini"]["model"] = ENV.groq_model
     try:
         saved = save_config(next_cfg, user["id"], user["email"], "config.gemini_setup")
     except ValueError as err:
         raise HTTPException(status_code=400, detail=str(err))
+    target = resolve_ai_target(saved)
     return {
         "ok": True,
         "api_key": {
-            "source": api_key_source(saved),
-            "configured": bool(effective_api_key(saved)),
-            "model": saved["gemini"]["model"],
+            "source": target["source"],
+            "configured": bool(target["api_key"]),
+            "model": target["model"],
+            "provider": target["provider"],
         },
     }
 
@@ -818,6 +831,7 @@ async def analyze_route(body: AnalyzeBody, request: Request) -> dict[str, Any]:
         project_name=body.project_name,
         client_name=body.client_name,
         date_received=body.date_received,
+        use_ai=body.use_ai,
     )
     publish_realtime_event("analysis.created", {"user_id": user["id"]})
     return res
@@ -1236,9 +1250,10 @@ async def generate_outreach_draft(body: OutreachDraftBody, request: Request) -> 
     result = json.loads(snap["result_json"]) if snap["result_json"] else {}
     saved_questions = json.loads(snap["questions_json"]) if snap["questions_json"] else None
     cfg = get_config()
+    target = resolve_ai_target(cfg)
     drafted = await generate_requirements_outreach(
-        api_key=effective_api_key(cfg),
-        model=cfg["gemini"]["model"],
+        api_key=target["api_key"],
+        model=target["model"],
         title=str(snap["title"] or "Client project"),
         original_text=str(snap["original_text"] or ""),
         channel=body.channel,
@@ -1453,12 +1468,13 @@ async def admin_restore_config(request: Request) -> dict[str, Any]:
 async def admin_list_models(request: Request) -> dict[str, Any]:
     require_admin(request)
     cfg = get_config()
-    current = cfg["gemini"]["model"]
-    key = effective_api_key(cfg)
+    target = resolve_ai_target(cfg)
+    current = target["model"]
+    key = target["api_key"]
     if not key:
-        return {"models": [current], "note": "No Gemini API key configured yet."}
+        return {"models": [current], "note": "No AI API key configured yet."}
     try:
-        models = await list_gemini_models(key)
+        models = await list_gemini_models(key, provider=target["provider"])
     except Exception as exc:
         return {"models": [current], "note": f"Model list unavailable ({exc})."}
     if current not in models:
@@ -1472,13 +1488,13 @@ async def admin_check_model(request: Request) -> dict[str, Any]:
     assert_csrf(request, sess)
     body = await request.json()
     model = str(body.get("model") or "").strip()
-    if not model or len(model) > 80 or not re.match(r"^[a-zA-Z0-9.\-_]+$", model):
+    if not model or len(model) > 80 or not re.match(r"^[a-zA-Z0-9.\-_/]+$", model):
         raise HTTPException(status_code=400, detail="Choose a valid model id.")
     cfg = get_config()
-    key = effective_api_key(cfg)
-    if not key:
-        return {"ok": False, "status": 0, "message": "no Gemini API key is configured"}
-    return await check_gemini_model(key, model)
+    target = resolve_ai_target(cfg)
+    if not target["api_key"]:
+        return {"ok": False, "status": 0, "message": "no AI API key is configured"}
+    return await check_gemini_model(target["api_key"], model, provider=target["provider"])
 
 
 @app.post("/api/admin/sessions")
@@ -1787,11 +1803,12 @@ async def support_chat(body: SupportChatBody, request: Request, response: Respon
 
     req_type = body.ticket_type.strip() if body.ticket_type and body.ticket_type.strip() in TICKET_TYPE_MAP else None
     cfg = get_config()
+    target = resolve_ai_target(cfg)
     chat_res = await generate_support_chat_reply(
         message=clean_msg,
         requested_type=req_type,
-        api_key=effective_api_key(cfg),
-        model=cfg["gemini"]["model"],
+        api_key=target["api_key"],
+        model=target["model"],
         chat_transcript=body.chat_transcript,
     )
 

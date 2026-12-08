@@ -19,6 +19,8 @@ def isolated_env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("DATABASE_PATH", str(data_dir / "test.db"))
     monkeypatch.setenv("QDRANT_PATH", str(data_dir / "qdrant"))
     monkeypatch.setenv("GEMINI_API_KEY", "")
+    monkeypatch.setenv("MISTRAL_API_KEY", "")
+    monkeypatch.setenv("GROQ_API_KEY", "")
     monkeypatch.setenv("ADMIN_EMAIL", "admin@test.local")
     monkeypatch.setenv("ADMIN_PASSWORD", "AdminPass#2026")
     monkeypatch.setenv("SESSION_SECRET", "test-secret-pepper")

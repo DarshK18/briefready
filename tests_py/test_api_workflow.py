@@ -493,3 +493,105 @@ def test_rich_clause_extraction_manual_check_and_structured_draft_persistence(is
         fetched = client.get(f"/api/analyses?id={analysis['id']}").json()["analysis"]
         assert fetched["draft"]["decisionChecklist"][0]["status"] == "MANUAL_CHECK"
         assert fetched["draft"]["structuredBrief"]["additional_notes"] == "Verify UAT owner before kickoff."
+
+
+def test_mistral_provider_support_and_use_ai_toggle(isolated_env, monkeypatch):
+    monkeypatch.setenv("MISTRAL_API_KEY", "test-mistral-secret")
+
+    from backend.config import ENV, resolve_ai_target
+
+    target = resolve_ai_target()
+    assert target["provider"] == "mistral"
+    assert target["model"] == ENV.mistral_model
+
+    captured_urls: list[str] = []
+
+    class FakeResp:
+        is_success = True
+        status_code = 200
+
+        def __init__(self, content_obj: dict):
+            self._obj = content_obj
+
+        def json(self):
+            import json as _json
+
+            return {"choices": [{"message": {"content": _json.dumps(self._obj)}}]}
+
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, headers=None, json=None):
+            captured_urls.append(url)
+            prompt_blob = json["messages"][1]["content"]
+            if "Profile the project" in prompt_blob:
+                return FakeResp(
+                    {
+                        "profile": {"project_type": "online store", "domain": "bakery", "size": "medium"},
+                        "items": [
+                            {
+                                "id": "m1",
+                                "dimension": "Core Features & Functionality",
+                                "status": "CONFIRMED",
+                                "statement": "Payment by UPI only",
+                                "quote": "Payment by UPI only.",
+                            },
+                            {
+                                "id": "m_bad_num",
+                                "dimension": "Budget & Timeline",
+                                "status": "CONFIRMED",
+                                "statement": "Budget limit INR 9,99,999",
+                                "quote": "Budget: maximum INR 1,50,000.",
+                            },
+                        ],
+                    }
+                )
+            return FakeResp({"items": [], "completeness_note": "Mistral reviewed."})
+
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+
+        # use_ai=False skips external calls cleanly while running extended missing audit
+        rules_only = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={
+                "text": "REQUIREMENT NOTE - BAKERY ORDERING WEBSITE\nBudget: maximum INR 1,50,000.\nPayment by UPI only.",
+                "channel": "Email",
+                "consent": True,
+                "use_ai": False,
+            },
+        )
+        assert rules_only.status_code == 200
+        assert rules_only.json()["analysis"]["ai_status"] == "not_analysed_yet"
+        assert rules_only.json()["analysis"]["counts"]["missing"] >= 8
+        assert captured_urls == []
+
+        with patch("backend.gemini_client.httpx.AsyncClient", new=FakeAsyncClient):
+            res = client.post(
+                "/api/analyze",
+                headers={"x-csrf-token": csrf},
+                json={
+                    "text": "Budget: maximum INR 1,50,000.\nPayment by UPI only.\nLaunch after Ganesh Chaturthi.",
+                    "channel": "Email",
+                    "consent": True,
+                    "use_ai": True,
+                },
+            )
+        assert res.status_code == 200
+        analysis = res.json()["analysis"]
+        assert analysis["ai_status"] == "analysed"
+        assert analysis["ai_provider"] == "mistral"
+        assert any("api.mistral.ai" in u for u in captured_urls)
+        bad_item = next(i for i in analysis["items"] if "9,99,999" in i["statement"])
+        assert bad_item["status"] == "UNCLEAR"
+        assert "do not match verbatim quote" in (bad_item["dev_note"] or "")
+

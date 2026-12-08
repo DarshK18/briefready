@@ -17,6 +17,7 @@ __pycache__/
 data/
 .env
 uploads/
+haha/
 
 # Editor directories and files
 .vscode/*
@@ -29,3 +30,7 @@ uploads/
 *.sln
 *.sw?
 .vite-source-tags.js
+
+# Generated PDF output
+output/
+tmp/

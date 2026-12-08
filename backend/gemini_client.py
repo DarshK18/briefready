@@ -4,14 +4,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from typing import Any
 from urllib.parse import quote
 
 import httpx
 
-from .config import ITEM_KINDS, SRS_SECTIONS
+from .config import ENV, ITEM_KINDS, SRS_SECTIONS
 
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
+MISTRAL_CHAT_URL = "https://api.mistral.ai/v1/chat/completions"
+GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
 class GeminiError(Exception):
@@ -107,6 +110,103 @@ def _extract_text(payload: dict[str, Any]) -> str:
     return "".join(p.get("text", "") for p in parts if isinstance(p, dict)).strip()
 
 
+def _detect_provider(model: str, provider: str | None) -> str:
+    p = (provider or "auto").strip().lower()
+    if p in ("gemini", "mistral", "groq"):
+        return p
+    ml = (model or "").strip().lower()
+    if ml.startswith(("mistral", "open-mistral", "codestral", "ministral", "pixtral")):
+        return "mistral"
+    if ml.startswith(("openai/", "qwen/", "llama", "mixtral", "deepseek")):
+        return "groq"
+    return "gemini"
+
+
+def _strip_json_fences(raw_text: str) -> str:
+    txt = (raw_text or "").strip()
+    m = re.match(r"^```(?:json)?\s*(.*?)\s*```$", txt, re.S | re.I)
+    return m.group(1).strip() if m else txt
+
+
+def _contents_to_prompt_text(contents: list[dict[str, Any]]) -> str:
+    chunks: list[str] = []
+    for entry in contents or []:
+        for p in entry.get("parts") or []:
+            t = p.get("text") if isinstance(p, dict) else ""
+            if isinstance(t, str) and t.strip():
+                chunks.append(t.strip())
+    return "\n\n".join(chunks)
+
+
+async def _generate_openai_compat_json(
+    *,
+    provider: str,
+    api_key: str,
+    model: str,
+    system_instruction: str,
+    contents: list[dict[str, Any]],
+    response_schema: dict[str, Any],
+    temperature: float,
+    timeout_seconds: float,
+    max_output_tokens: int,
+) -> dict[str, Any]:
+    url = MISTRAL_CHAT_URL if provider == "mistral" else GROQ_CHAT_URL
+    label = "Mistral" if provider == "mistral" else "Groq"
+    schema_hint = json.dumps(response_schema, ensure_ascii=False)[:3000]
+    sys_prompt = (
+        f"{system_instruction}\n\n"
+        f"IMPORTANT: Respond with a single valid JSON object matching this JSON schema specification:\n{schema_hint}"
+    )
+    user_prompt = _contents_to_prompt_text(contents)
+    body = {
+        "model": model,
+        "temperature": temperature,
+        "max_tokens": min(max_output_tokens, 4096),
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": sys_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    }
+    try:
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            res = await client.post(
+                url,
+                headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                json=body,
+            )
+    except httpx.TimeoutException as exc:
+        raise GeminiError(f"{label} request timed out.", retryable=True, status_code=504) from exc
+    except httpx.HTTPError as exc:
+        raise GeminiError(f"{label} network error: {exc}", retryable=True, status_code=502) from exc
+
+    if not res.is_success:
+        detail = ""
+        try:
+            err_json = res.json()
+            msg = (err_json.get("error") or {}).get("message") or err_json.get("message")
+            if isinstance(msg, str):
+                detail = f": {msg[:180]}"
+        except Exception:
+            pass
+        retryable = res.status_code == 429 or res.status_code >= 500
+        raise GeminiError(
+            f"{label} request failed ({res.status_code}{detail}).",
+            retryable=retryable,
+            status_code=res.status_code,
+        )
+
+    payload = res.json()
+    content = (((payload.get("choices") or [{}])[0]).get("message") or {}).get("content") or ""
+    cleaned = _strip_json_fences(content)
+    if not cleaned:
+        raise GeminiError(f"{label} returned no content.", retryable=True)
+    try:
+        return json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise GeminiError(f"{label} returned malformed JSON.") from exc
+
+
 async def generate_json(
     *,
     api_key: str,
@@ -117,7 +217,21 @@ async def generate_json(
     temperature: float = 0.1,
     timeout_seconds: float = 25.0,
     max_output_tokens: int = 8192,
+    provider: str | None = None,
 ) -> dict[str, Any]:
+    active_provider = _detect_provider(model, provider)
+    if active_provider in ("mistral", "groq"):
+        return await _generate_openai_compat_json(
+            provider=active_provider,
+            api_key=api_key,
+            model=model,
+            system_instruction=system_instruction,
+            contents=contents,
+            response_schema=response_schema,
+            temperature=temperature,
+            timeout_seconds=timeout_seconds,
+            max_output_tokens=max_output_tokens,
+        )
     url = f"{GEMINI_BASE}{quote(model, safe='')}:generateContent"
     body = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
@@ -185,7 +299,11 @@ async def generate_json_with_retry(*, retries: int = 2, **kwargs: Any) -> dict[s
     raise last_err or GeminiError("Gemini request failed.")
 
 
-async def list_gemini_models(api_key: str, timeout_seconds: float = 15.0) -> list[str]:
+async def list_gemini_models(api_key: str, timeout_seconds: float = 15.0, provider: str = "gemini") -> list[str]:
+    if provider == "mistral":
+        return [ENV.mistral_model, "mistral-small-latest", "open-mistral-nemo", "mistral-large-latest"]
+    if provider == "groq":
+        return [ENV.groq_model, "openai/gpt-oss-120b", "qwen/qwen3.8-27b", "llama-3.3-70b-versatile"]
     async with httpx.AsyncClient(timeout=timeout_seconds) as client:
         res = await client.get(f"{GEMINI_BASE}?pageSize=100", headers={"x-goog-api-key": api_key})
     if not res.is_success:
@@ -208,7 +326,29 @@ async def list_gemini_models(api_key: str, timeout_seconds: float = 15.0) -> lis
     return sorted(set(models))
 
 
-async def check_gemini_model(api_key: str, model: str, timeout_seconds: float = 15.0) -> dict[str, Any]:
+async def check_gemini_model(api_key: str, model: str, timeout_seconds: float = 15.0, provider: str | None = None) -> dict[str, Any]:
+    active = _detect_provider(model, provider)
+    if active in ("mistral", "groq"):
+        url = MISTRAL_CHAT_URL if active == "mistral" else GROQ_CHAT_URL
+        try:
+            async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+                res = await client.post(
+                    url,
+                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"},
+                    json={
+                        "model": model,
+                        "temperature": 0,
+                        "max_tokens": 16,
+                        "messages": [{"role": "user", "content": "Reply with the single word: ok"}],
+                    },
+                )
+            if res.is_success:
+                return {"ok": True, "status": 200, "message": f"{active} model responded to a test call"}
+            return {"ok": False, "status": res.status_code, "message": f"{active} returned {res.status_code}."}
+        except httpx.TimeoutException:
+            return {"ok": False, "status": 0, "message": "test call timed out"}
+        except Exception:
+            return {"ok": False, "status": 0, "message": "test call failed"}
     url = f"{GEMINI_BASE}{quote(model, safe='')}:generateContent"
     try:
         async with httpx.AsyncClient(timeout=timeout_seconds) as client:

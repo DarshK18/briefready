@@ -164,6 +164,26 @@ class EnvSettings:
         return os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
 
     @property
+    def mistral_api_key(self) -> str:
+        return os.getenv("MISTRAL_API_KEY", "").strip()
+
+    @property
+    def mistral_model(self) -> str:
+        return os.getenv("MISTRAL_MODEL", "mistral-small-latest").strip() or "mistral-small-latest"
+
+    @property
+    def groq_api_key(self) -> str:
+        return os.getenv("GROQ_API_KEY", "").strip()
+
+    @property
+    def groq_model(self) -> str:
+        return os.getenv("GROQ_MODEL", "openai/gpt-oss-120b").strip() or "openai/gpt-oss-120b"
+
+    @property
+    def ai_provider(self) -> str:
+        return os.getenv("AI_PROVIDER", "auto").strip().lower() or "auto"
+
+    @property
     def minilm_model(self) -> str:
         return os.getenv(
             "MINILM_MODEL",
@@ -310,8 +330,8 @@ def validate_config(raw: dict[str, Any]) -> dict[str, Any]:
 
     g = raw.get("gemini") if isinstance(raw.get("gemini"), dict) else {}
     model = (g.get("model") or "").strip() if isinstance(g.get("model"), str) else ""
-    if not model or len(model) > 80 or not re.match(r"^[a-zA-Z0-9.\-_]+$", model):
-        raise ValueError("Gemini model is required (letters, digits, dot, dash, underscore).")
+    if not model or len(model) > 80 or not re.match(r"^[a-zA-Z0-9.\-_/]+$", model):
+        raise ValueError("AI model id is required (letters, digits, dot, slash, dash, underscore).")
 
     gemini = {
         "model": model,
@@ -376,19 +396,61 @@ def mask_key(key: str | None) -> str:
     return f"{key[:4]}••••{key[-4:]}"
 
 
-def effective_api_key(cfg: dict[str, Any] | None) -> str:
+def resolve_ai_target(cfg: dict[str, Any] | None = None) -> dict[str, str]:
+    """Resolve active AI provider, API key, source, and model across Mistral, Gemini, and Groq."""
+    cfg_key = ((cfg or {}).get("gemini_api_key") or "").strip()
+    cfg_model = str((((cfg or {}).get("gemini") or {}).get("model")) or "").strip()
+    pref = ENV.ai_provider
+
+    def _looks_mistral_model(m: str) -> bool:
+        ml = m.lower()
+        return ml.startswith(("mistral", "open-mistral", "codestral", "ministral", "pixtral"))
+
+    def _looks_groq_model(m: str) -> bool:
+        ml = m.lower()
+        return ml.startswith(("openai/", "qwen/", "llama", "mixtral", "deepseek"))
+
+    # 1. Explicit provider preference or model-prefix selection
+    if pref == "mistral" and (ENV.mistral_api_key or cfg_key):
+        key = ENV.mistral_api_key or cfg_key
+        model = cfg_model if _looks_mistral_model(cfg_model) else ENV.mistral_model
+        return {"provider": "mistral", "api_key": key, "model": model, "source": "env" if ENV.mistral_api_key else "config"}
+
+    if pref == "groq" and (ENV.groq_api_key or cfg_key):
+        key = ENV.groq_api_key or cfg_key
+        model = cfg_model if _looks_groq_model(cfg_model) else ENV.groq_model
+        return {"provider": "groq", "api_key": key, "model": model, "source": "env" if ENV.groq_api_key else "config"}
+
+    # 2. Automatic priority: explicit Gemini env/config (or Mistral model via config), then MISTRAL_API_KEY, then GROQ_API_KEY
+    if cfg_key and _looks_mistral_model(cfg_model):
+        return {"provider": "mistral", "api_key": cfg_key, "model": cfg_model, "source": "config"}
+    if cfg_key and _looks_groq_model(cfg_model):
+        return {"provider": "groq", "api_key": cfg_key, "model": cfg_model, "source": "config"}
+
+    if ENV.mistral_api_key and (pref == "auto" and not ENV.gemini_api_key and not cfg_key):
+        return {"provider": "mistral", "api_key": ENV.mistral_api_key, "model": ENV.mistral_model, "source": "env"}
+
     if ENV.gemini_api_key:
-        return ENV.gemini_api_key
-    return (cfg or {}).get("gemini_api_key") or ""
+        return {"provider": "gemini", "api_key": ENV.gemini_api_key, "model": cfg_model or ENV.gemini_model, "source": "env"}
+    if cfg_key:
+        return {"provider": "gemini", "api_key": cfg_key, "model": cfg_model or ENV.gemini_model, "source": "config"}
+    if ENV.mistral_api_key:
+        return {"provider": "mistral", "api_key": ENV.mistral_api_key, "model": ENV.mistral_model, "source": "env"}
+    if ENV.groq_api_key:
+        return {"provider": "groq", "api_key": ENV.groq_api_key, "model": ENV.groq_model, "source": "env"}
+    return {"provider": "none", "api_key": "", "model": cfg_model or ENV.gemini_model, "source": "none"}
+
+
+def effective_api_key(cfg: dict[str, Any] | None) -> str:
+    return resolve_ai_target(cfg)["api_key"]
 
 
 def api_key_source(cfg: dict[str, Any] | None) -> str:
-    if ENV.gemini_api_key:
-        return "env"
-    return "config" if (cfg or {}).get("gemini_api_key") else "none"
+    return resolve_ai_target(cfg)["source"]
 
 
 def public_config(cfg: dict[str, Any]) -> dict[str, Any]:
+    target = resolve_ai_target(cfg)
     return {
         "version": cfg["version"],
         "analyst_instructions": cfg["analyst_instructions"],
@@ -400,7 +462,9 @@ def public_config(cfg: dict[str, Any]) -> dict[str, Any]:
         "daily_quota": cfg["daily_quota"],
         "daily_send_cap": cfg.get("daily_send_cap", 20),
         "api_key": {
-            "source": api_key_source(cfg),
+            "source": target["source"],
+            "provider": target["provider"],
+            "model": target["model"],
             "masked": mask_key(cfg.get("gemini_api_key")),
         },
     }
