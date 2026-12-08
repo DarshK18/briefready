@@ -180,7 +180,7 @@ export function Triage({
         ) : null}
         <div className="mono muted" style={{ fontSize: 10.5, marginTop: 6 }}>
           {analysis.ai_status === 'analysed'
-            ? `AI pass (${analysis.ai_provider || 'AI'}, ${analysis.passes}x) verified quotes · rules audit active`
+            ? `AI pass (${analysis.ai_provider || 'AI'}${typeof analysis.passes === 'number' ? `, ${analysis.passes}x` : ''}) verified quotes · rules audit active`
             : `Rules & 10-gap audit active (${analysis.ai_provider || 'rules-only'})`}
         </div>
       </div>
