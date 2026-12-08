@@ -265,6 +265,7 @@ export function DraftPanel({
           setQuestions={setQuestions}
           onSave={() => void persistEdits({ ...draft, decisionChecklist, structuredBrief }, questions)}
           onToggleConfirm={onToggleConfirm}
+          onOpenOutreach={() => setTab('outreach')}
           saving={saving}
           onToast={onToast}
           onCopyFail={onCopyFail}
@@ -658,6 +659,7 @@ function QuestionsTab({
   setQuestions,
   onSave,
   onToggleConfirm,
+  onOpenOutreach,
   saving,
   onToast,
   onCopyFail,
@@ -677,6 +679,7 @@ function QuestionsTab({
     nextDraft: DraftState,
     nextQuestions: QuestionRow[]
   ) => Promise<void>;
+  onOpenOutreach?: () => void;
   saving: boolean;
   onToast: (message: string) => void;
   onCopyFail: (text: string) => void;
@@ -894,17 +897,12 @@ function QuestionsTab({
         <button type="button" className="btn btn-small" onClick={onSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save question edits'}
         </button>
+        {onOpenOutreach ? (
+          <button type="button" className="btn btn-small" onClick={onOpenOutreach}>
+            Open Reply Patcher / Outreach →
+          </button>
+        ) : null}
       </div>
-
-      <details className="compact-drawer" style={{ marginTop: 10 }}>
-        <summary className="compact-summary">
-          <span>Send directly via Email / WhatsApp / Slack</span>
-          <span className="compact-hint">outreach</span>
-        </summary>
-        <div className="compact-body">
-          <OutreachPanel key={analysis.id} analysis={analysis} rows={questions} />
-        </div>
-      </details>
     </div>
   );
 }

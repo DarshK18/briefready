@@ -501,6 +501,86 @@ def _merge_rules_vague_items(
     return merged
 
 
+_DEDUP_PREFIX_RE = re.compile(
+    r"^(?:stated\s+budget|explicit\s+(?:scope\s+)?exclusion\s+stated|core\s+interactive\s+feature\s+specified|"
+    r"payment\s*/\s*access\s+requirement\s+specified|content,\s*assets,\s*or\s*task\s+ownership\s+stated|"
+    r"platform,\s*performance,\s*or\s*operational\s+constraint\s+stated|unclear\s+wording)\s*:\s*",
+    re.I,
+)
+
+
+def _missing_topic_bucket(item: dict[str, Any]) -> str | None:
+    blob = f"{item.get('statement') or ''} {item.get('unsettled_decision') or ''}".lower()
+    if re.search(r"\b(?:deadline|launch\s+date|delivery\s+date|go[- ]live|calendar\s+date)\b", blob):
+        return "deadline"
+    if re.search(r"\b(?:budget|cost\s+range|price\s+ceiling)\b", blob):
+        return "budget"
+    if re.search(r"\b(?:milestone|advance|deposit|approver|payment\s+schedule|payment\s+terms)\b", blob):
+        return "commercial_milestones"
+    if re.search(r"\b(?:pages?|screens?|sitemap|deliverables\s+breakdown)\b", blob):
+        return "pages"
+    if re.search(r"\b(?:design\s+direction|brand\s+colou?rs|brand\s+guidelines|reference\s+websites)\b", blob):
+        return "design_direction"
+    if re.search(r"\b(?:platform|stack|cms|payment\s+gateway)\b", blob):
+        return "platform_gateway"
+    if re.search(r"\b(?:hosting|domain)\b", blob):
+        return "hosting"
+    if re.search(r"\b(?:written\s+copy|copywriting|product\s+descriptions|page\s+content)\b", blob):
+        return "written_copy"
+    if re.search(r"\b(?:images?|photography|photos?|visual\s+assets)\b", blob):
+        return "images"
+    if re.search(r"\b(?:revision)\b", blob):
+        return "revisions"
+    if re.search(r"\b(?:definition\s+of\s+done|testing\s+criteria|uat|acceptance)\b", blob):
+        return "dod"
+    if re.search(r"\b(?:catalog|delivery\s+fees|refund|cancellation)\b", blob):
+        return "store_ops"
+    if re.search(r"\b(?:daily\s+order\s+volume|target\s+audience|traffic|scale)\b", blob):
+        return "audience_scale"
+    return None
+
+
+def _deduplicate_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapse duplicate extracted items/gaps so each fact or missing decision occurs once."""
+    out: list[dict[str, Any]] = []
+    seen_missing_buckets: set[str] = set()
+    seen_sigs: list[tuple[str, str, set[str], str]] = []
+
+    for item in items:
+        status = str(item.get("status") or "")
+        dim = str(item.get("dimension") or "")
+        raw_stmt = _DEDUP_PREFIX_RE.sub("", str(item.get("statement") or "").strip()).lower()
+        tokens = _meaningful_tokens(raw_stmt)
+        quote_norm = " ".join(str(item.get("quote") or "").split()).strip().lower()
+
+        if status == "MISSING":
+            bucket = _missing_topic_bucket(item)
+            if bucket:
+                if bucket in seen_missing_buckets:
+                    continue
+                seen_missing_buckets.add(bucket)
+
+        is_dup = False
+        for s_status, s_dim, s_tokens, s_quote in seen_sigs:
+            if s_status != status:
+                continue
+            if quote_norm and s_quote and (quote_norm == s_quote or (s_dim == dim and (quote_norm in s_quote or s_quote in quote_norm))):
+                is_dup = True
+                break
+            if tokens and s_tokens and s_dim == dim:
+                union = len(tokens | s_tokens)
+                inter = len(tokens & s_tokens)
+                if union and (inter / union) >= 0.65:
+                    is_dup = True
+                    break
+        if is_dup:
+            continue
+
+        out.append(item)
+        seen_sigs.append((status, dim, tokens, quote_norm))
+    return out
+
+
 def _merge_rules_confirmed_facts(
     items: list[dict[str, Any]],
     rules_data: dict[str, Any],
@@ -531,6 +611,86 @@ def _merge_rules_confirmed_facts(
         clean_entry["id"] = f"rule_c_{len(merged) + 1}"
         merged.append(clean_entry)
     return merged
+
+
+_DEDUP_PREFIX_RE = re.compile(
+    r"^(?:stated\s+budget|explicit\s+(?:scope\s+)?exclusion\s+stated|core\s+interactive\s+feature\s+specified|"
+    r"payment\s*/\s*access\s+requirement\s+specified|content,\s*assets,\s*or\s*task\s+ownership\s+stated|"
+    r"platform,\s*performance,\s*or\s*operational\s+constraint\s+stated|unclear\s+wording)\s*:\s*",
+    re.I,
+)
+
+
+def _missing_topic_bucket(item: dict[str, Any]) -> str | None:
+    blob = f"{item.get('statement') or ''} {item.get('unsettled_decision') or ''}".lower()
+    if re.search(r"\b(?:deadline|launch\s+date|delivery\s+date|go[- ]live|calendar\s+date)\b", blob):
+        return "deadline"
+    if re.search(r"\b(?:budget|cost\s+range|price\s+ceiling)\b", blob):
+        return "budget"
+    if re.search(r"\b(?:milestone|advance|deposit|approver|payment\s+schedule|payment\s+terms)\b", blob):
+        return "commercial_milestones"
+    if re.search(r"\b(?:pages?|screens?|sitemap|deliverables\s+breakdown)\b", blob):
+        return "pages"
+    if re.search(r"\b(?:design\s+direction|brand\s+colou?rs|brand\s+guidelines|reference\s+websites)\b", blob):
+        return "design_direction"
+    if re.search(r"\b(?:platform|stack|cms|payment\s+gateway)\b", blob):
+        return "platform_gateway"
+    if re.search(r"\b(?:hosting|domain)\b", blob):
+        return "hosting"
+    if re.search(r"\b(?:written\s+copy|copywriting|product\s+descriptions|page\s+content)\b", blob):
+        return "written_copy"
+    if re.search(r"\b(?:images?|photography|photos?|visual\s+assets)\b", blob):
+        return "images"
+    if re.search(r"\b(?:revision)\b", blob):
+        return "revisions"
+    if re.search(r"\b(?:definition\s+of\s+done|testing\s+criteria|uat|acceptance)\b", blob):
+        return "dod"
+    if re.search(r"\b(?:catalog|delivery\s+fees|refund|cancellation)\b", blob):
+        return "store_ops"
+    if re.search(r"\b(?:daily\s+order\s+volume|target\s+audience|traffic|scale)\b", blob):
+        return "audience_scale"
+    return None
+
+
+def _deduplicate_items(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapse duplicate extracted items/gaps so each fact or missing decision occurs once."""
+    out: list[dict[str, Any]] = []
+    seen_missing_buckets: set[str] = set()
+    seen_sigs: list[tuple[str, str, set[str], str]] = []
+
+    for item in items:
+        status = str(item.get("status") or "")
+        dim = str(item.get("dimension") or "")
+        raw_stmt = _DEDUP_PREFIX_RE.sub("", str(item.get("statement") or "").strip()).lower()
+        tokens = _meaningful_tokens(raw_stmt)
+        quote_norm = " ".join(str(item.get("quote") or "").split()).strip().lower()
+
+        if status == "MISSING":
+            bucket = _missing_topic_bucket(item)
+            if bucket:
+                if bucket in seen_missing_buckets:
+                    continue
+                seen_missing_buckets.add(bucket)
+
+        is_dup = False
+        for s_status, s_dim, s_tokens, s_quote in seen_sigs:
+            if s_status != status:
+                continue
+            if quote_norm and s_quote and (quote_norm == s_quote or (s_dim == dim and (quote_norm in s_quote or s_quote in quote_norm))):
+                is_dup = True
+                break
+            if tokens and s_tokens and s_dim == dim:
+                union = len(tokens | s_tokens)
+                inter = len(tokens & s_tokens)
+                if union and (inter / union) >= 0.65:
+                    is_dup = True
+                    break
+        if is_dup:
+            continue
+
+        out.append(item)
+        seen_sigs.append((status, dim, tokens, quote_norm))
+    return out
 
 
 async def run_analysis(
@@ -779,6 +939,7 @@ async def run_analysis(
             kept = _merge_rules_confirmed_facts(kept, rules_data)
             kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
             kept.extend(detect_extended_scope_gaps(analyzed_text, kept, dims))
+            kept = _deduplicate_items(kept)
             covered_dims = {i.get("dimension") for i in kept if i.get("dimension")}
             for dim in dims:
                 d_name = dim["name"]
@@ -835,6 +996,7 @@ async def run_analysis(
         ]
         kept_fallback.extend(detect_missing_baseline_gaps(analyzed_text, kept_fallback, dims))
         kept_fallback.extend(detect_extended_scope_gaps(analyzed_text, kept_fallback, dims))
+        kept_fallback = _deduplicate_items(kept_fallback)
         present_dims = {i["dimension"] for i in kept_fallback}
         for dim in dims:
             if dim["name"] not in present_dims:

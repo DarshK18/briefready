@@ -365,7 +365,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   };
 
   const raiseExplicitTicket = async () => {
-    const desc = (input.trim() || lastProblem).trim();
+    const desc = (input.trim() || lastProblem || subject.trim()).trim();
     if (!desc || busy) {
       setError('Describe your problem in the chat box before raising a ticket.');
       return;
@@ -572,7 +572,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                 <button
                   type="button"
                   className="btn btn-small btn-accent"
-                  disabled={busy || !(input.trim() || lastProblem)}
+                  disabled={busy || !(input.trim() || lastProblem || subject.trim())}
                   onClick={() => {
                     if (input.trim()) void sendMessage(true);
                     else void raiseExplicitTicket();

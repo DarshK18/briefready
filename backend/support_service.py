@@ -496,7 +496,8 @@ async def generate_support_chat_reply(
             contents=contents,
             response_schema=_SUPPORT_REPLY_SCHEMA,
             temperature=0.3,
-            timeout_seconds=15.0,
+            retries=1,
+            timeout_seconds=12.0,
             max_output_tokens=1024,
         )
         raw_reply = scrub_secrets_in_text(
