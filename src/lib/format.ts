@@ -1,10 +1,139 @@
-import type { Analysis, DraftState, Priority, QuestionRow } from './types';
+import type {
+  Analysis,
+  AnalysisItem,
+  DecisionChecklistItem,
+  DraftState,
+  Priority,
+  QuestionRow,
+  Status,
+  StructuredBriefFields,
+} from './types';
 
 export const PRIORITY_LABEL: Record<Priority, string> = {
-  P1: 'before quoting',
-  P2: 'scope clarity',
-  P3: 'logistics',
+  P1: 'High',
+  P2: 'Medium',
+  P3: 'Low',
 };
+
+export const STATUS_DISPLAY_LABEL: Record<Status, string> = {
+  CONFIRMED: 'Confirmed',
+  UNCLEAR: 'Unclear',
+  MISSING: 'Missing',
+  MANUAL_CHECK: 'Needs manual check',
+};
+
+export const CHECKLIST_POINTS: { key: keyof Omit<StructuredBriefFields, 'deliverable' | 'additional_notes'>; label: string }[] = [
+  { key: 'pages', label: 'Pages / Screens' },
+  { key: 'features', label: 'Features' },
+  { key: 'content_assets', label: 'Content & Assets' },
+  { key: 'responsibilities', label: 'Responsibilities' },
+  { key: 'deadline', label: 'Deadline' },
+  { key: 'budget', label: 'Budget' },
+  { key: 'hosting', label: 'Hosting & Domain' },
+  { key: 'definition_of_done', label: 'Definition of Done' },
+];
+
+export const STRUCTURED_BRIEF_FIELDS: { key: keyof StructuredBriefFields; label: string; openable?: boolean; multiline?: boolean }[] = [
+  { key: 'deliverable', label: 'Deliverable', openable: true },
+  { key: 'pages', label: 'Pages / Screens', openable: true },
+  { key: 'features', label: 'Features', openable: true },
+  { key: 'content_assets', label: 'Content & Assets', openable: true },
+  { key: 'responsibilities', label: 'Responsibilities', openable: true },
+  { key: 'deadline', label: 'Deadline', openable: true },
+  { key: 'budget', label: 'Budget', openable: true },
+  { key: 'hosting', label: 'Hosting & Domain', openable: true },
+  { key: 'definition_of_done', label: 'Definition of Done', openable: true },
+  { key: 'additional_notes', label: 'Additional Notes', openable: false, multiline: true },
+];
+
+export function inferItemCategorySlug(item: Partial<AnalysisItem>): string {
+  // Inspect actual statement/quote/decision text FIRST so composite dimension titles
+  // like "Deliverables & Pages", "Content & Assets Ownership", or "Budget & Timeline" don't skew classification.
+  const blob = `${item.statement || ''} ${item.quote || ''} ${item.unsettled_decision || ''} ${item.vague_term || ''}`.toLowerCase();
+  if (/\b(?:pages?|screens?|views?|sitemap|sections?)\b/.test(blob)) return 'pages';
+  if (/\b(?:budget|inr|rs\.?|lakh|lac|crore|\$|€|£|pricing\s+limit|cost\s+ceiling)\b/.test(blob)) return 'budget';
+  if (/\b(?:deadline|launch\s+date|go[- ]live|timeline|calendar\s+date|weeks?|months?|asap|jaldi|kal|quickly|urgency)\b/.test(blob)) return 'deadline';
+  if (/\b(?:host|hosting|domain|aws|gcp|azure|vercel|netlify|railway|server|cloudflare|wordpress|shopify)\b/.test(blob)) return 'hosting';
+  if (/\b(?:definition\s+of\s+done|revisions?|uat|acceptance|testing|qa|sign[- ]off|post[- ]launch\s+support)\b/.test(blob)) return 'definition_of_done';
+  if (/\b(?:mainten|responsibilit|client\s+task|ongoing\s+support|administer)\b/.test(blob) || item.kind === 'client_task') return 'responsibilities';
+  if (/\b(?:images?|photos?|pictures?|banners?|copy|copywriting|descriptions?|logo|content|assets)\b/.test(blob) || item.kind === 'client_content') return 'content_assets';
+  if (/\b(?:out\s+of\s+scope|platform|website|application|portal|store|deliverable)\b/.test(blob) && !/\b(?:upi|razorpay|stripe|login|upload|booking|cod|payment)\b/.test(blob)) return 'deliverable';
+  if (/\b(?:features?|workflows?|upi|razorpay|stripe|payment|login|upload|booking|loyalty|cod|notification|search|filter|dashboard|admin\s+panel|accounts?)\b/.test(blob) || item.kind === 'feature') return 'features';
+  const dimLow = (item.dimension || '').toLowerCase();
+  if (dimLow.includes('deliverable')) return 'deliverable';
+  if (dimLow.includes('feature')) return 'features';
+  if (dimLow.includes('content')) return 'content_assets';
+  if (dimLow.includes('budget')) return 'budget';
+  if (dimLow.includes('technical') || dimLow.includes('host')) return 'hosting';
+  if (dimLow.includes('done')) return 'definition_of_done';
+  if (dimLow.includes('audience')) return 'responsibilities';
+  return 'features';
+}
+
+export function deriveDecisionChecklist(analysis: Analysis): DecisionChecklistItem[] {
+  const existingMap = new Map<string, Status>(
+    (analysis.draft?.decisionChecklist || []).map((c) => [c.key, c.status])
+  );
+  const items = analysis.items || [];
+
+  return CHECKLIST_POINTS.map((pt) => {
+    const matching = items.filter((it) => {
+      const slug = inferItemCategorySlug(it);
+      if (pt.key === 'pages') return slug === 'pages' || (slug === 'deliverable' && /\b(?:pages?|screens?|layout|sections?|modern|simple)\b/i.test(`${it.statement} ${it.quote || ''}`));
+      return slug === pt.key;
+    });
+
+    if (existingMap.has(pt.key)) {
+      return { key: pt.key, label: pt.label, status: existingMap.get(pt.key)! };
+    }
+
+    let status: Status = 'MISSING';
+    if (matching.length > 0) {
+      if (matching.some((m) => m.status === 'MANUAL_CHECK')) status = 'MANUAL_CHECK';
+      else if (matching.some((m) => m.status === 'UNCLEAR')) status = 'UNCLEAR';
+      else if (matching.some((m) => m.status === 'CONFIRMED') && matching.some((m) => m.status === 'MISSING')) status = 'UNCLEAR';
+      else if (matching.some((m) => m.status === 'CONFIRMED')) status = 'CONFIRMED';
+      else status = 'MISSING';
+    }
+    return { key: pt.key, label: pt.label, status };
+  });
+}
+
+export function deriveStructuredBrief(analysis: Analysis): StructuredBriefFields {
+  const saved = analysis.draft?.structuredBrief;
+  const items = analysis.items || [];
+
+  const collectFor = (slugs: string[]): string => {
+    const matched = items.filter(
+      (it) =>
+        it.status === 'CONFIRMED' &&
+        slugs.includes(inferItemCategorySlug(it))
+    );
+    if (!matched.length) return UNRESOLVED;
+    const parts = Array.from(
+      new Set(
+        matched.map((it) => (it.quote && it.quote_verified ? it.quote : it.statement).trim().replace(/\s+/g, ' '))
+      )
+    );
+    return parts.join('; ');
+  };
+
+  const defaults: StructuredBriefFields = {
+    deliverable: collectFor(['deliverable']),
+    pages: collectFor(['pages']),
+    features: collectFor(['features']),
+    content_assets: collectFor(['content_assets']),
+    responsibilities: collectFor(['responsibilities']),
+    deadline: collectFor(['deadline']),
+    budget: collectFor(['budget']),
+    hosting: collectFor(['hosting']),
+    definition_of_done: collectFor(['definition_of_done']),
+    additional_notes: '',
+  };
+
+  if (!saved) return defaults;
+  return { ...defaults, ...saved };
+}
 
 const UNRESOLVED = 'To be confirmed';
 
@@ -20,7 +149,13 @@ function asLabel(text: string) {
 
 export function buildDraft(analysis: Analysis): DraftState {
   if (analysis.draft && Array.isArray(analysis.draft.sections)) {
-    return analysis.draft;
+    return {
+      ...analysis.draft,
+      decisionChecklist: analysis.draft.decisionChecklist?.length
+        ? analysis.draft.decisionChecklist
+        : deriveDecisionChecklist(analysis),
+      structuredBrief: analysis.draft.structuredBrief || deriveStructuredBrief(analysis),
+    };
   }
 
   const dims = analysis.dimensions.length
@@ -57,7 +192,14 @@ export function buildDraft(analysis: Analysis): DraftState {
     .filter((i) => i.status === 'CONFIRMED' && (i.dimension === firstDimension || i.kind === 'feature'))
     .map((i) => ({ id: `check_${i.id}`, text: asLabel(i.statement), done: false }));
 
-  return { title: analysis.title, channel: analysis.channel, sections, checklist };
+  return {
+    title: analysis.title,
+    channel: analysis.channel,
+    sections,
+    checklist,
+    decisionChecklist: deriveDecisionChecklist(analysis),
+    structuredBrief: deriveStructuredBrief(analysis),
+  };
 }
 
 export function buildQuestionRows(analysis: Analysis): QuestionRow[] {
@@ -65,15 +207,23 @@ export function buildQuestionRows(analysis: Analysis): QuestionRow[] {
   if (rawQuestions.length && 'done' in rawQuestions[0]) {
     return rawQuestions as unknown as QuestionRow[];
   }
-  const rank = (itemId: string) =>
-    srsRank(analysis.items.find((item) => item.id === itemId)?.srs_section);
+  const findItem = (itemId: string) => analysis.items.find((item) => item.id === itemId);
+  const rank = (itemId: string) => srsRank(findItem(itemId)?.srs_section);
   const rows: QuestionRow[] = [];
   for (const priority of ['P1', 'P2', 'P3'] as Priority[]) {
     const group = rawQuestions
       .filter((q) => q.priority === priority)
       .sort((a, b) => rank(a.item_id) - rank(b.item_id));
     group.forEach((q, index) => {
-      rows.push({ id: `row_${rows.length}_${index}_${q.id}`, priority, text: q.text, done: false });
+      const linked = findItem(q.item_id);
+      const category = q.category || (linked ? inferItemCategorySlug(linked) : 'scope');
+      rows.push({
+        id: `row_${rows.length}_${index}_${q.id}`,
+        priority,
+        text: q.text,
+        done: false,
+        category,
+      });
     });
   }
   return rows.map((row, index) => ({ ...row, done: index < 5 }));
@@ -119,6 +269,16 @@ export function briefToMarkdown(
   lines.push(`**Readiness:** ${typeof ready === 'number' ? `${ready}% ready to quote` : 'not assessed'}`);
   lines.push('');
 
+  if (draft.structuredBrief) {
+    lines.push('## Editable Draft Brief');
+    for (const def of STRUCTURED_BRIEF_FIELDS) {
+      const val = (draft.structuredBrief[def.key] || '').trim();
+      if (def.key === 'additional_notes' && !val) continue;
+      lines.push(`- **${def.label}:** ${val || UNRESOLVED}`);
+    }
+    lines.push('');
+  }
+
   for (const section of draft.sections) {
     const confirmed = section.fields.filter((field) => field.resolved && field.value.trim());
     const open = section.fields.filter((field) => !field.resolved);
@@ -154,6 +314,16 @@ export function briefToText(
   lines.push(`Channel: ${draft.channel}`);
   lines.push(`Readiness: ${typeof ready === 'number' ? `${ready}% ready to quote` : 'not assessed'}`);
   lines.push('');
+
+  if (draft.structuredBrief) {
+    lines.push('EDITABLE DRAFT BRIEF');
+    for (const def of STRUCTURED_BRIEF_FIELDS) {
+      const val = (draft.structuredBrief[def.key] || '').trim();
+      if (def.key === 'additional_notes' && !val) continue;
+      lines.push(`  - ${def.label}: ${val || UNRESOLVED}`);
+    }
+    lines.push('');
+  }
 
   for (const section of draft.sections) {
     const confirmed = section.fields.filter((field) => field.resolved && field.value.trim());

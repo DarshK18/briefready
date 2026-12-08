@@ -448,7 +448,7 @@ def shape_snapshot(row: dict[str, Any], project: dict[str, Any] | None = None) -
 
 
 def _recompute_counts_and_ready(items: list[dict[str, Any]], weights: dict[str, float]) -> tuple[dict[str, int], int | None]:
-    counts = {"confirmed": 0, "unclear": 0, "missing": 0}
+    counts = {"confirmed": 0, "unclear": 0, "missing": 0, "manual_check": 0}
     for item in items:
         key = str(item.get("status", "")).lower()
         if key in counts:
@@ -493,6 +493,38 @@ def _merge_rules_vague_items(
             "text": f"Could you clarify '{rule_item.get('vague_term')}' ({rule_item.get('dev_note')})?",
         }
         merged.append(entry)
+    return merged
+
+
+def _merge_rules_confirmed_facts(
+    items: list[dict[str, Any]],
+    rules_data: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Supplement Gemini items with any concrete stated facts missed cleanly by Pass 1."""
+    quote_key = lambda q: " ".join(str(q or "").split()).strip().lower()
+    seen_quotes = {quote_key(i.get("quote")) for i in items if i.get("quote")}
+    merged = list(items)
+    for rule_item in rules_data.get("items", []):
+        if rule_item.get("status") != "CONFIRMED" or not rule_item.get("quote"):
+            continue
+        qk = quote_key(rule_item.get("quote"))
+        if qk in seen_quotes:
+            continue
+        # Also skip if an existing confirmed item already covers this exact span & dimension
+        rng = rule_item.get("range")
+        dim = rule_item.get("dimension")
+        if rng and any(
+            i.get("status") == "CONFIRMED"
+            and i.get("dimension") == dim
+            and i.get("range")
+            and i["range"]["start"] <= rng["start"] < i["range"]["end"]
+            for i in merged
+        ):
+            continue
+        seen_quotes.add(qk)
+        clean_entry = {k: v for k, v in rule_item.items() if k != "source_layer"}
+        clean_entry["id"] = f"rule_c_{len(merged) + 1}"
+        merged.append(clean_entry)
     return merged
 
 
@@ -722,6 +754,7 @@ async def run_analysis(
 
             kept = apply_resolutions(merged)
             kept = _merge_rules_vague_items(kept, rules_data, analyzed_text)
+            kept = _merge_rules_confirmed_facts(kept, rules_data)
             kept.extend(detect_missing_baseline_gaps(analyzed_text, kept, dims))
             covered_dims = {i.get("dimension") for i in kept if i.get("dimension")}
             for dim in dims:

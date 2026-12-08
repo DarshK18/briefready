@@ -85,6 +85,7 @@ def compute_readiness(items: list[dict[str, Any]], weights: dict[str, float] | N
         "CONFIRMED": float(w.get("confirmed", 1.0)),
         "UNCLEAR": float(w.get("unclear", 0.25)),
         "MISSING": float(w.get("missing", 0.0)),
+        "MANUAL_CHECK": float(w.get("unclear", 0.25)) * 0.5,
     }
     score = sum(table.get(item.get("status", ""), 0.0) for item in items)
     pct = round((100.0 * score) / len(items))

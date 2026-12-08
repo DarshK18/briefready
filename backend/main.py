@@ -830,8 +830,11 @@ def review_snapshot_item(snapshot_id: str, body: ReviewActionBody, request: Requ
     assert_csrf(request, sess)
     if body.action not in ("edit", "override", "reject"):
         raise HTTPException(status_code=400, detail="Action must be edit, override or reject.")
-    if body.action == "override" and body.status not in ("CONFIRMED", "UNCLEAR", "MISSING"):
-        raise HTTPException(status_code=400, detail="Status must be CONFIRMED, UNCLEAR or MISSING.")
+    if body.action == "override" and body.status not in ("CONFIRMED", "UNCLEAR", "MISSING", "MANUAL_CHECK"):
+        raise HTTPException(
+            status_code=400,
+            detail="Status must be CONFIRMED, UNCLEAR, MISSING or MANUAL_CHECK.",
+        )
 
     cfg = get_config()
     with db_tx() as conn:
@@ -887,7 +890,7 @@ def review_snapshot_item(snapshot_id: str, body: ReviewActionBody, request: Requ
 
         result["items"] = items
         result["segments"] = build_segments(snap["original_text"], items)
-        counts = {"confirmed": 0, "unclear": 0, "missing": 0}
+        counts = {"confirmed": 0, "unclear": 0, "missing": 0, "manual_check": 0}
         for it in items:
             k = str(it.get("status", "")).lower()
             if k in counts:

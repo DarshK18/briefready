@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import type { Analysis, AnalysisItem, Status } from '../../lib/types';
-import { srsRank } from '../../lib/format';
+import { inferItemCategorySlug, srsRank, STATUS_DISPLAY_LABEL } from '../../lib/format';
 
 export type Filter = 'All' | Status;
+
+function statusBadgeIcon(status: Status): string {
+  if (status === 'CONFIRMED') return '✓ Confirmed';
+  if (status === 'UNCLEAR') return '⚠ Unclear';
+  if (status === 'MANUAL_CHECK') return '⚑ Needs manual check';
+  return '? Missing';
+}
 
 function formatKindLabel(kind?: string): string {
   if (!kind) return '';
@@ -45,11 +52,16 @@ export function Triage({
   const [timelineMode, setTimelineMode] = useState(false);
 
   const counts = analysis.counts;
+  const manualCount =
+    counts.manual_check ?? analysis.items.filter((i) => i.status === 'MANUAL_CHECK').length;
   const filters: { key: Filter; label: string; count: number }[] = [
     { key: 'All', label: 'All', count: analysis.items.length },
     { key: 'CONFIRMED', label: 'Confirmed', count: counts.confirmed },
     { key: 'UNCLEAR', label: 'Unclear', count: counts.unclear },
     { key: 'MISSING', label: 'Missing', count: counts.missing },
+    ...(manualCount > 0
+      ? [{ key: 'MANUAL_CHECK' as Filter, label: 'Manual check', count: manualCount }]
+      : []),
   ];
 
   const people = Array.from(
@@ -111,6 +123,13 @@ export function Triage({
           ))}
         </div>
       ) : null}
+
+      <div className="extracted-items-head">
+        <span className="extracted-items-title">Extracted Items ({analysis.items.length})</span>
+        <span className="mono muted" style={{ fontSize: 11 }}>
+          Editable — check summaries against quotes
+        </span>
+      </div>
 
       {people.length > 0 ? (
         <div className="filters">
@@ -241,7 +260,28 @@ function fallbackItemReason(item: AnalysisItem): string {
   return `Decision omitted from request (${item.unsettled_decision || item.statement}); confirm before finalizing scope.`;
 }
 
-function TriageCard({
+function TriageCard(props: {
+  item: AnalysisItem;
+  active: boolean;
+  onSelect?: (id: string) => void;
+  onAddToGlossary?: (term: string, meaning: string, status?: 'vague' | 'clear') => void;
+  onReviewItem?: (
+    itemId: string,
+    payload: {
+      action: 'edit' | 'override' | 'reject';
+      status?: Status;
+      statement?: string;
+      dev_note?: string;
+      reason?: string;
+    }
+  ) => Promise<void>;
+}) {
+  const { item } = props;
+  const cardKey = `${item.id}:${item.status}:${item.statement}:${item.unsettled_decision || ''}`;
+  return <TriageCardInner key={cardKey} {...props} />;
+}
+
+function TriageCardInner({
   item,
   active,
   onSelect,
@@ -263,6 +303,9 @@ function TriageCard({
     }
   ) => Promise<void>;
 }) {
+  const displaySummary =
+    item.status === 'MISSING' ? item.unsettled_decision || item.statement : item.statement;
+  const [summaryDraft, setSummaryDraft] = useState(displaySummary);
   const [editing, setEditing] = useState(false);
   const [nextStatus, setNextStatus] = useState<Status>(item.status);
   const [nextStatement, setNextStatement] = useState(item.statement);
@@ -272,6 +315,49 @@ function TriageCard({
   const [busy, setBusy] = useState(false);
 
   const oneLineReason = (item.dev_note || '').replace(/\s+/g, ' ').trim() || fallbackItemReason(item);
+  const categorySlug = inferItemCategorySlug(item);
+
+  const handleQuickStatusChange = async (chosen: Status) => {
+    if (!onReviewItem || chosen === item.status || busy) return;
+    setBusy(true);
+    setEditError(null);
+    try {
+      const cleanSummary = summaryDraft.replace(/\s+/g, ' ').trim() || item.statement;
+      await onReviewItem(item.id, {
+        action: 'override',
+        status: chosen,
+        statement: cleanSummary,
+        dev_note: oneLineReason,
+        reason: `Status set to ${STATUS_DISPLAY_LABEL[chosen]}`,
+      });
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : 'Could not update status.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const commitInlineSummary = async () => {
+    if (!onReviewItem || busy) return;
+    const clean = summaryDraft.replace(/\s+/g, ' ').trim();
+    if (!clean || clean === displaySummary) {
+      if (!clean) setSummaryDraft(displaySummary);
+      return;
+    }
+    setBusy(true);
+    try {
+      await onReviewItem(item.id, {
+        action: 'edit',
+        statement: clean,
+        dev_note: oneLineReason,
+        reason: 'Edited extracted item summary',
+      });
+    } catch {
+      setSummaryDraft(displaySummary);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const saveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -325,8 +411,47 @@ function TriageCard({
       className={`card card-status-${item.status} ${active ? 'card-active' : ''}`}
       onClick={onSelect ? () => onSelect(item.id) : undefined}
     >
-      <div className="card-head">
-        <span className={`badge badge-${item.status}`}>{item.status}</span>
+      <div className="extracted-card-top" onClick={(e) => e.stopPropagation()}>
+        {onReviewItem ? (
+          <input
+            type="text"
+            className="input extracted-summary-input"
+            aria-label="Editable summary"
+            value={summaryDraft}
+            disabled={busy}
+            onChange={(e) => setSummaryDraft(e.target.value)}
+            onBlur={() => void commitInlineSummary()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                void commitInlineSummary();
+              }
+            }}
+          />
+        ) : (
+          <span className="card-statement" style={{ flex: 1 }}>
+            {displaySummary}
+          </span>
+        )}
+        <span className={`badge badge-${item.status}`}>{statusBadgeIcon(item.status)}</span>
+        {onReviewItem ? (
+          <select
+            className="input input-narrow extracted-status-select"
+            aria-label="Item review status"
+            value={item.status}
+            disabled={busy}
+            onChange={(e) => void handleQuickStatusChange(e.target.value as Status)}
+          >
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="UNCLEAR">Unclear</option>
+            <option value="MISSING">Missing</option>
+            <option value="MANUAL_CHECK">Needs manual check</option>
+          </select>
+        ) : null}
+      </div>
+
+      <div className="card-head" style={{ marginTop: 6 }}>
+        <span className="card-srs mono">{categorySlug}</span>
         <span className="card-dim mono">{item.dimension}</span>
         {item.kind ? <span className="card-srs">{formatKindLabel(item.kind)}</span> : null}
         {item.source ? (
@@ -337,27 +462,12 @@ function TriageCard({
         {item.overridden_by_human ? <span className="card-srs mono">reviewed</span> : null}
       </div>
 
-      {item.status === 'MISSING' ? (
-        <>
-          <p className="card-statement">{item.unsettled_decision || item.statement}</p>
-          <p className="card-note">{oneLineReason}</p>
-        </>
-      ) : (
-        <>
-          {!item.quote ||
-          !item.quote_verified ||
-          item.statement.trim().toLowerCase().replace(/[.:;]+$/, '') !==
-            item.quote.trim().toLowerCase().replace(/[.:;]+$/, '') ? (
-            <p className="card-statement">{item.statement}</p>
-          ) : null}
-          {item.quote && item.quote_verified ? (
-            <blockquote className="quote">
-              &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;
-            </blockquote>
-          ) : null}
-          <p className="card-note">{oneLineReason}</p>
-        </>
-      )}
+      {item.quote && item.quote_verified ? (
+        <blockquote className="quote quote-chip">
+          &#10077; &ldquo;<HighlightedQuote quote={item.quote} vagueTerm={item.vague_term} />&rdquo;
+        </blockquote>
+      ) : null}
+      <p className="card-note">{oneLineReason}</p>
 
       {onReviewItem || (item.status === 'UNCLEAR' && onAddToGlossary) ? (
         <div className="card-footer-actions" onClick={(e) => e.stopPropagation()}>
@@ -406,9 +516,10 @@ function TriageCard({
             value={nextStatus}
             onChange={(e) => setNextStatus(e.target.value as Status)}
           >
-            <option value="CONFIRMED">CONFIRMED</option>
-            <option value="UNCLEAR">UNCLEAR</option>
-            <option value="MISSING">MISSING</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="UNCLEAR">Unclear</option>
+            <option value="MISSING">Missing</option>
+            <option value="MANUAL_CHECK">Needs manual check</option>
           </select>
           <input
             className="input"

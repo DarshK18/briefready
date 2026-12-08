@@ -941,7 +941,7 @@ function WorkspaceInner() {
           onMouseDown={startDrag('a')}
         />
 
-        <div className="pane pane-b">
+        <div id="pane-b-extracted" className="pane pane-b">
           <Panel title="B · Review (Confirmed · Unclear · Missing)">
             {analysis ? (
               <div className="profile-badges">
@@ -1047,6 +1047,10 @@ function WorkspaceInner() {
                 onCopyFail={setCopyFallback}
                 onCopyAction={handleCopyAction}
                 onToggleConfirm={handleToggleBriefConfirm}
+                onFocusItems={() => {
+                  setPane('B');
+                  document.getElementById('pane-b-extracted')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
                 searchQuery={searchQuery}
               />
             ) : (

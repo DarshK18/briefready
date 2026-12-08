@@ -417,3 +417,79 @@ def test_outreach_ai_draft_from_requirements_and_delete(isolated_env, monkeypatc
         )
         assert del_contact.status_code == 200
         assert not any(c["id"] == contact_id for c in client.get("/api/contacts").json()["contacts"])
+
+
+def test_rich_clause_extraction_manual_check_and_structured_draft_persistence(isolated_env):
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+
+        bakery_prompt = (
+            "We want an insurance policy management platform for our agents and customers, launched quickly. "
+            "Out of scope: mobile app and loyalty program. "
+            "No user login or customer accounts; Cash on delivery is not required. Payment by UPI and card. "
+            "Bakery team provides product photos, designer creates banners. "
+            "Budget: maximum INR 1,50,000. Hosted on AWS with 2 revisions."
+        )
+        res = client.post(
+            "/api/analyze",
+            headers={"x-csrf-token": csrf},
+            json={"text": bakery_prompt, "channel": "WhatsApp", "consent": True},
+        )
+        assert res.status_code == 200
+        analysis = res.json()["analysis"]
+        items = analysis["items"]
+        assert len(items) >= 9
+        confirmed_quotes = " ".join(i.get("quote") or "" for i in items if i["status"] == "CONFIRMED")
+        assert "Out of scope: mobile app and loyalty program." in confirmed_quotes
+        assert "INR 1,50,000" in confirmed_quotes
+        assert "UPI" in confirmed_quotes
+        assert "AWS" in confirmed_quotes
+
+        # Item status can transition cleanly to MANUAL_CHECK ('Needs manual check') and persist
+        first_id = items[0]["id"]
+        rev = client.post(
+            f"/api/snapshots/{analysis['id']}/review",
+            headers={"x-csrf-token": csrf},
+            json={
+                "item_id": first_id,
+                "action": "override",
+                "status": "MANUAL_CHECK",
+                "reason": "Flagged for manual verification",
+            },
+        )
+        assert rev.status_code == 200
+        updated_item = next(i for i in rev.json()["analysis"]["items"] if i["id"] == first_id)
+        assert updated_item["status"] == "MANUAL_CHECK"
+        assert rev.json()["analysis"]["counts"]["manual_check"] == 1
+
+        # Structured brief (10 fields) + 8-point checklist save & persist across reload
+        put_draft = client.put(
+            f"/api/snapshots/{analysis['id']}/draft",
+            headers={"x-csrf-token": csrf},
+            json={
+                "draft": {
+                    "title": analysis["title"],
+                    "channel": analysis["channel"],
+                    "sections": [],
+                    "checklist": [],
+                    "decisionChecklist": [{"key": "pages", "label": "Pages / Screens", "status": "MANUAL_CHECK"}],
+                    "structuredBrief": {
+                        "deliverable": "Insurance platform",
+                        "pages": "To be confirmed",
+                        "features": "UPI and card payments",
+                        "content_assets": "Team provides product photos",
+                        "responsibilities": "To be confirmed",
+                        "deadline": "To be confirmed",
+                        "budget": "INR 1,50,000",
+                        "hosting": "AWS",
+                        "definition_of_done": "2 revisions",
+                        "additional_notes": "Verify UAT owner before kickoff.",
+                    },
+                }
+            },
+        )
+        assert put_draft.status_code == 200
+        fetched = client.get(f"/api/analyses?id={analysis['id']}").json()["analysis"]
+        assert fetched["draft"]["decisionChecklist"][0]["status"] == "MANUAL_CHECK"
+        assert fetched["draft"]["structuredBrief"]["additional_notes"] == "Verify UAT owner before kickoff."

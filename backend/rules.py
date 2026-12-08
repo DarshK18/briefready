@@ -139,7 +139,7 @@ def _sentence_bounds(text: str, pos: int) -> tuple[int, int]:
 def extract_rule_findings(text: str) -> dict[str, Any]:
     """Run deterministic regex extraction over the original client message."""
     items: list[dict[str, Any]] = []
-    seen_spans: set[tuple[int, int, str]] = set()
+    seen_spans: set[tuple[int, int, str, str]] = set()
     vague_terms_found: list[dict[str, Any]] = []
 
     def add_item(
@@ -154,7 +154,7 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
     ) -> None:
         s_start, s_end = _sentence_bounds(text, span_start)
         quote = text[s_start:s_end].strip() or text[span_start:span_end].strip()
-        key = (s_start, s_end, status)
+        key = (s_start, s_end, status, dimension)
         if key in seen_spans and vague_term is None:
             return
         seen_spans.add(key)
@@ -261,6 +261,127 @@ def extract_rule_findings(text: str) -> dict[str, Any]:
             reason="Concrete URL reference supplied.",
             kind="client_content",
         )
+
+    # 6. Clause-level extraction for explicit product deliverables, pages, payments, features, assets, hosting, DoD
+    clause_extractors: list[tuple[re.Pattern[str], str, str, str, str]] = [
+        (
+            re.compile(
+                r"\b(?:out\s+of\s+scope|excluded|not\s+included|no\s+mobile\s+app|not\s+required\s+in\s+(?:v1|phase\s*1))\b",
+                re.I,
+            ),
+            "Deliverables & Pages",
+            "Explicit scope exclusion stated",
+            "Explicitly excludes listed items from initial project scope.",
+            "constraint",
+        ),
+        (
+            re.compile(
+                r"\b(?:pages?|screens?|sections?|views?|modules?)\s*:\s*[^.\n]+|"
+                r"\b(?:home|about|contact|services|menu|gallery|checkout|doctors?)\b[^.\n]{0,40},\s*[^.\n]{0,40}\b(?:home|about|contact|services|menu|gallery|checkout|doctors?)\b",
+                re.I,
+            ),
+            "Deliverables & Pages",
+            "Explicit pages / screen list stated",
+            "Named pages or screen structure specified in request.",
+            "goal",
+        ),
+        (
+            re.compile(
+                r"\b(?:management\s+platform|booking\s+website|e-?commerce\s+(?:store|site|website)|"
+                r"dealer\s+portal|inventory\s+system|android\s+and\s+ios|ios\s+and\s+android|"
+                r"for\s+(?:our|the|b2b|b2c)?\s*(?:agents?|customers?|patients?|doctors?|dealers?|students?|employees?|clinic|bakery|hospital|restaurant))\b",
+                re.I,
+            ),
+            "Deliverables & Pages",
+            "Target deliverable and user group defined",
+            "Concrete product type and target users are explicitly identified.",
+            "goal",
+        ),
+        (
+            re.compile(
+                r"\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|gpay|cash\s+on\s+delivery|"
+                r"credit\s+card|debit\s+card|net\s*banking|wallets?|payment\s+(?:by|via|gateway|methods?)|no\s+online\s+payments?|no\s+user\s+login)\b",
+                re.I,
+            ),
+            "Core Features & Functionality",
+            "Payment / access requirement specified",
+            "Concrete payment method, billing, or access rule stated.",
+            "feature",
+        ),
+        (
+            re.compile(
+                r"\b(?:photo\s+upload|file\s+upload|appointment\s+booking|table\s+booking|order\s+tracking|"
+                r"admin\s+(?:panel|dashboard)|otp\s+login|role[- ]based|search\s+and\s+filter|"
+                r"whatsapp\s+(?:alerts?|notifications?)|email\s+notifications?|sms\s+alerts?|inventory\s+management|loyalty)\b",
+                re.I,
+            ),
+            "Core Features & Functionality",
+            "Core interactive feature specified",
+            "Specific functional workflow or integration named by client.",
+            "feature",
+        ),
+        (
+            re.compile(
+                r"\b(?:provide|supply|upload|create|write|handle|manage)\b.{0,35}\b(?:photos?|images?|pictures?|banners?|videos?|logo|copy|copywriting|descriptions?|catalog(?:ue)?|maintenance|updates?)\b|"
+                r"\b(?:we|client|team|bakery|designer|brother|staff)\s+will\s+(?:provide|supply|write|create|handle|manage)\b",
+                re.I,
+            ),
+            "Content & Assets Ownership",
+            "Content, assets, or task ownership stated",
+            "Clear division of asset delivery or operational responsibility.",
+            "client_content",
+        ),
+        (
+            re.compile(
+                r"\b(?:aws|gcp|google\s+cloud|azure|vercel|netlify|railway|heroku|digitalocean|cloudflare|"
+                r"shopify|wordpress|webflow|own\s+domain|already\s+own\s+(?:the\s+)?(?:domain|hosting)|hosting\s+(?:on|via|provided))\b",
+                re.I,
+            ),
+            "Technical Constraints & Hosting",
+            "Hosting or domain preference stated",
+            "Infrastructure, platform, or domain constraint specified.",
+            "non_functional",
+        ),
+        (
+            re.compile(
+                r"\b(?:\d+\s+revisions?|revision\s+rounds?|uat\s+sign[- ]off|acceptance\s+criteria|post[- ]launch\s+support|qa\s+testing|browser\s+testing)\b",
+                re.I,
+            ),
+            "Definition of Done",
+            "Acceptance, revisions, or support term stated",
+            "Explicit launch acceptance, testing, or post-launch term given.",
+            "non_functional",
+        ),
+    ]
+
+    for pat, dim, summary_prefix, reason, kind in clause_extractors:
+        for match in pat.finditer(text):
+            if HEADER_DATE_LINE_RE.match(_line_at(text, match.start())):
+                continue
+            s_start, s_end = _sentence_bounds(text, match.start())
+            sent = text[s_start:s_end].strip()
+            if not sent:
+                continue
+            # Avoid duplicating same sentence already extracted under same dimension as CONFIRMED
+            if any(
+                it["status"] == "CONFIRMED"
+                and it["dimension"] == dim
+                and it.get("range")
+                and it["range"]["start"] == s_start
+                and it["range"]["end"] == s_end
+                for it in items
+            ):
+                continue
+            snippet = sent[:90].rstrip(" .,:;")
+            add_item(
+                status="CONFIRMED",
+                dimension=dim,
+                statement=f"{summary_prefix}: {snippet}" if len(sent) > 65 else snippet,
+                span_start=match.start(),
+                span_end=match.end(),
+                reason=reason,
+                kind="client_task" if "maintenance" in sent.lower() or "manage" in sent.lower() else kind,
+            )
 
     return {"items": items, "vague_terms": vague_terms_found}
 

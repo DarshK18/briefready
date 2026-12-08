@@ -1,5 +1,5 @@
 export type Role = 'user' | 'admin';
-export type Status = 'CONFIRMED' | 'UNCLEAR' | 'MISSING';
+export type Status = 'CONFIRMED' | 'UNCLEAR' | 'MISSING' | 'MANUAL_CHECK';
 export type Channel = 'WhatsApp' | 'Slack' | 'Email';
 export type Priority = 'P1' | 'P2' | 'P3';
 
@@ -44,6 +44,7 @@ export interface Question {
   item_id: string;
   priority: Priority;
   text: string;
+  category?: string;
 }
 
 export interface Segment {
@@ -88,7 +89,7 @@ export interface Analysis {
   ai_status?: 'analysed' | 'not_analysed_yet';
   ai_error?: string | null;
   ready: number | '-';
-  counts: { confirmed: number; unclear: number; missing: number };
+  counts: { confirmed: number; unclear: number; missing: number; manual_check?: number };
   items: AnalysisItem[];
   questions: Question[];
   draft?: DraftState | null;
@@ -196,11 +197,32 @@ export interface ChecklistRow {
   done: boolean;
 }
 
+export interface DecisionChecklistItem {
+  key: string;
+  label: string;
+  status: Status;
+}
+
+export interface StructuredBriefFields {
+  deliverable: string;
+  pages: string;
+  features: string;
+  content_assets: string;
+  responsibilities: string;
+  deadline: string;
+  budget: string;
+  hosting: string;
+  definition_of_done: string;
+  additional_notes: string;
+}
+
 export interface DraftState {
   title: string;
   channel: string;
   sections: { name: string; fields: DraftField[] }[];
   checklist: ChecklistRow[];
+  decisionChecklist?: DecisionChecklistItem[];
+  structuredBrief?: StructuredBriefFields;
 }
 
 export interface QuestionRow {
@@ -208,6 +230,7 @@ export interface QuestionRow {
   priority: Priority;
   text: string;
   done: boolean;
+  category?: string;
 }
 
 export interface ConfigVersion {
