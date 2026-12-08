@@ -1,173 +1,174 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 620" width="1320" height="620" role="img" aria-label="BriefReady End-to-End Component Workflow">
   <defs>
     <linearGradient id="wfBg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#070b14"/>
-      <stop offset="100%" stop-color="#0b1120"/>
+      <stop offset="0%" stop-color="#050507"/>
+      <stop offset="100%" stop-color="#0b090d"/>
     </linearGradient>
-    <marker id="wfBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 9 5 L 0 9 z" fill="#60a5fa"/>
+    <marker id="wfPink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f386a1"/>
     </marker>
-    <marker id="wfGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-      <path d="M 0 1 L 9 5 L 0 9 z" fill="#03aa5c"/>
+    <marker id="wfGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#03aa5c"/>
     </marker>
   </defs>
+
   <rect width="1320" height="620" fill="url(#wfBg)"/>
-  <rect x="1" y="1" width="1318" height="618" fill="none" stroke="#334155" stroke-width="2"/>
-  <rect x="0" y="0" width="1320" height="60" fill="#070b14"/>
-  <line x1="0" y1="60" x2="1320" y2="60" stroke="#334155" stroke-width="1.5"/>
-  <text x="34" y="31" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="21" font-weight="800">BriefReady · End-to-End Component Workflow</text>
-  <text x="34" y="49" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">Dataflow across React Components -> FastAPI -> Guardrails -> Hybrid AI -> Brief, Outreach &amp; Support Tickets</text>
-<rect x="34" y="90" width="280" height="124" fill="#111827" stroke="#60a5fa" stroke-width="1.5"/>
-<rect x="34" y="90" width="280" height="28" fill="#070b14"/>
-<line x1="34" y1="118" x2="314" y2="118" stroke="#334155" stroke-width="1"/>
-<rect x="34" y="90" width="44" height="28" fill="#60a5fa"/>
-<text x="56" y="108" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">01</text>
-<text x="88" y="108" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Workspace.tsx + chatParser.ts</text>
-<text x="48" y="142" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Client Request Intake</text>
-<text x="48" y="162" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Paste text or chat exports</text>
-<rect x="48" y="176" width="72" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="84.0" y="191" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">WhatsApp</text>
-<rect x="128" y="176" width="62" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="159.0" y="191" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Slack</text>
-<rect x="198" y="176" width="62" height="22" fill="#1e293b" stroke="#eab308" stroke-width="1"/>
-<text x="229.0" y="191" text-anchor="middle" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Email</text>
-<rect x="358" y="90" width="286" height="124" fill="#111827" stroke="#e05246" stroke-width="1.5"/>
-<rect x="358" y="90" width="286" height="28" fill="#070b14"/>
-<line x1="358" y1="118" x2="644" y2="118" stroke="#334155" stroke-width="1"/>
-<rect x="358" y="90" width="44" height="28" fill="#e05246"/>
-<text x="380" y="108" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">02</text>
-<text x="412" y="108" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">guardrails.py + security.py</text>
-<text x="372" y="142" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Guardrails &amp; PII Masking</text>
-<text x="372" y="162" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Injection scan + mask PII</text>
-<rect x="372" y="176" width="93" height="22" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
-<text x="418.5" y="191" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">&lt;=20k chars</text>
-<rect x="473" y="176" width="86" height="22" fill="#1e293b" stroke="#f1f5f9" stroke-width="1"/>
-<text x="516.0" y="191" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">CSRF Check</text>
-<rect x="688" y="90" width="290" height="124" fill="#111827" stroke="#eab308" stroke-width="1.5"/>
-<rect x="688" y="90" width="290" height="28" fill="#070b14"/>
-<line x1="688" y1="118" x2="978" y2="118" stroke="#334155" stroke-width="1"/>
-<rect x="688" y="90" width="44" height="28" fill="#eab308"/>
-<text x="710" y="108" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">03</text>
-<text x="742" y="108" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">rules.py + embeddings.py</text>
-<text x="702" y="142" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Hybrid Rules + MiniLM</text>
-<text x="702" y="162" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Regex, Hinglish &amp; Qdrant</text>
-<rect x="702" y="176" width="86" height="22" fill="#1e293b" stroke="#fde047" stroke-width="1"/>
-<text x="745.0" y="191" text-anchor="middle" fill="#fde047" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">All 7 Dims</text>
-<rect x="796" y="176" width="86" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="839.0" y="191" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">MiniLM-L12</text>
-<rect x="1022" y="90" width="264" height="124" fill="#111827" stroke="#3b82f6" stroke-width="1.5"/>
-<rect x="1022" y="90" width="264" height="28" fill="#070b14"/>
-<line x1="1022" y1="118" x2="1286" y2="118" stroke="#334155" stroke-width="1"/>
-<rect x="1022" y="90" width="44" height="28" fill="#3b82f6"/>
-<text x="1044" y="108" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">04</text>
-<text x="1076" y="108" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">analyzer.py + gemini_client.py</text>
-<text x="1036" y="142" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Gemini 2-Pass Extract</text>
-<text x="1036" y="162" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Stated + missing SRS gaps</text>
-<rect x="1036" y="176" width="62" height="22" fill="#1e293b" stroke="#93c5fd" stroke-width="1"/>
-<text x="1067.0" y="191" text-anchor="middle" fill="#93c5fd" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Pass 1</text>
-<rect x="1106" y="176" width="62" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="1137.0" y="191" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Pass 2</text>
-<line x1="314" y1="152" x2="352" y2="152" stroke="#60a5fa" stroke-width="2" marker-end="url(#wfBlue)"/>
-<line x1="644" y1="152" x2="682" y2="152" stroke="#60a5fa" stroke-width="2" marker-end="url(#wfBlue)"/>
-<line x1="978" y1="152" x2="1016" y2="152" stroke="#60a5fa" stroke-width="2" marker-end="url(#wfBlue)"/>
-<path d="M 1154,214 L 1154,264" fill="none" stroke="#03aa5c" stroke-width="2.2" marker-end="url(#wfGreen)"/>
-<rect x="944" y="226" width="194" height="22" fill="#0b1120" stroke="#03aa5c"/>
-<text x="1041" y="241" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">restore PII + score readiness</text>
-<rect x="1022" y="270" width="264" height="124" fill="#111827" stroke="#03aa5c" stroke-width="1.5"/>
-<rect x="1022" y="270" width="264" height="28" fill="#070b14"/>
-<line x1="1022" y1="298" x2="1286" y2="298" stroke="#334155" stroke-width="1"/>
-<rect x="1022" y="270" width="44" height="28" fill="#03aa5c"/>
-<text x="1044" y="288" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">05</text>
-<text x="1076" y="288" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">quotes.py + analyzer.py</text>
-<text x="1036" y="322" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Quote &amp; Reason Guard</text>
-<text x="1036" y="342" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Exact quote + non-empty note</text>
-<rect x="1036" y="356" width="72" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="1072.0" y="371" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Verbatim</text>
-<rect x="1116" y="356" width="86" height="22" fill="#1e293b" stroke="#fde047" stroke-width="1"/>
-<text x="1159.0" y="371" text-anchor="middle" fill="#fde047" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">1-Line Why</text>
-<rect x="688" y="270" width="290" height="124" fill="#111827" stroke="#03aa5c" stroke-width="1.5"/>
-<rect x="688" y="270" width="290" height="28" fill="#070b14"/>
-<line x1="688" y1="298" x2="978" y2="298" stroke="#334155" stroke-width="1"/>
-<rect x="688" y="270" width="44" height="28" fill="#03aa5c"/>
-<text x="710" y="288" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">06</text>
-<text x="742" y="288" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">AnnotatedMessage.tsx + Triage</text>
-<text x="702" y="322" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Annotated Evidence Link</text>
-<text x="702" y="342" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Green &amp; Blue highlight sync</text>
-<rect x="702" y="356" width="79" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="741.5" y="371" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">CONFIRMED</text>
-<rect x="789" y="356" width="65" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="821.5" y="371" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">UNCLEAR</text>
-<rect x="862" y="356" width="65" height="22" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
-<text x="894.5" y="371" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">MISSING</text>
-<rect x="358" y="270" width="286" height="124" fill="#111827" stroke="#3b82f6" stroke-width="1.5"/>
-<rect x="358" y="270" width="286" height="28" fill="#070b14"/>
-<line x1="358" y1="298" x2="644" y2="298" stroke="#334155" stroke-width="1"/>
-<rect x="358" y="270" width="44" height="28" fill="#3b82f6"/>
-<text x="380" y="288" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">07</text>
-<text x="412" y="288" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">POST /snapshots/{id}/review</text>
-<text x="372" y="322" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Human Edit &amp; Override</text>
-<text x="372" y="342" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Non-empty reason required</text>
-<rect x="372" y="356" width="100" height="22" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
-<text x="422.0" y="371" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">400 if blank</text>
-<rect x="480" y="356" width="79" height="22" fill="#1e293b" stroke="#f1f5f9" stroke-width="1"/>
-<text x="519.5" y="371" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Audit Log</text>
-<rect x="34" y="270" width="280" height="124" fill="#111827" stroke="#60a5fa" stroke-width="1.5"/>
-<rect x="34" y="270" width="280" height="28" fill="#070b14"/>
-<line x1="34" y1="298" x2="314" y2="298" stroke="#334155" stroke-width="1"/>
-<rect x="34" y="270" width="44" height="28" fill="#60a5fa"/>
-<text x="56" y="288" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">08</text>
-<text x="88" y="288" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">DraftPanel.tsx + PUT /draft</text>
-<text x="48" y="322" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Brief &amp; Client Confirm</text>
-<text x="48" y="342" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Resolve To be confirmed live</text>
-<rect x="48" y="356" width="93" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="94.5" y="371" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Confirm btn</text>
-<rect x="149" y="356" width="93" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="195.5" y="371" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">P1/P2/P3 Qs</text>
-<line x1="1022" y1="332" x2="984" y2="332" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
-<line x1="688" y1="332" x2="650" y2="332" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
-<line x1="358" y1="332" x2="320" y2="332" stroke="#60a5fa" stroke-width="2" marker-end="url(#wfBlue)"/>
-<path d="M 174,394 L 174,442" fill="none" stroke="#03aa5c" stroke-width="2.2" marker-end="url(#wfGreen)"/>
-<rect x="34" y="448" width="396" height="124" fill="#111827" stroke="#03aa5c" stroke-width="1.5"/>
-<rect x="34" y="448" width="396" height="28" fill="#070b14"/>
-<line x1="34" y1="476" x2="430" y2="476" stroke="#334155" stroke-width="1"/>
-<rect x="34" y="448" width="44" height="28" fill="#03aa5c"/>
-<text x="56" y="466" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">09</text>
-<text x="88" y="466" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OutreachPanel.tsx + outreach_service</text>
-<text x="48" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Detailed Approval Outreach</text>
-<text x="48" y="520" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">AI detailed Email/WA/Slack + Delete</text>
-<rect x="48" y="534" width="100" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="98.0" y="549" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">SHA-256 Lock</text>
-<rect x="156" y="534" width="100" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="206.0" y="549" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Detailed All</text>
-<rect x="264" y="534" width="86" height="22" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
-<text x="307.0" y="549" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Delete Log</text>
-<rect x="462" y="448" width="396" height="124" fill="#111827" stroke="#3b82f6" stroke-width="1.5"/>
-<rect x="462" y="448" width="396" height="28" fill="#070b14"/>
-<line x1="462" y1="476" x2="858" y2="476" stroke="#334155" stroke-width="1"/>
-<rect x="462" y="448" width="44" height="28" fill="#3b82f6"/>
-<text x="484" y="466" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">10</text>
-<text x="516" y="466" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">HelpDeskChat.tsx + support_service</text>
-<text x="476" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Guarded Help Bot &amp; Tickets</text>
-<text x="476" y="520" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Problem-only chat + TKT-&lt;USER&gt;-SEQ</text>
-<rect x="476" y="534" width="100" height="22" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
-<text x="526.0" y="549" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">OffTopic=400</text>
-<rect x="584" y="534" width="107" height="22" fill="#1e293b" stroke="#60a5fa" stroke-width="1"/>
-<text x="637.5" y="549" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Typed Tickets</text>
-<rect x="890" y="448" width="396" height="124" fill="#111827" stroke="#60a5fa" stroke-width="1.5"/>
-<rect x="890" y="448" width="396" height="28" fill="#070b14"/>
-<line x1="890" y1="476" x2="1286" y2="476" stroke="#334155" stroke-width="1"/>
-<rect x="890" y="448" width="44" height="28" fill="#60a5fa"/>
-<text x="912" y="466" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">11</text>
-<text x="944" y="466" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Tickets.tsx + Admin/* (/admin)</text>
-<text x="904" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="15" font-weight="700">Admin / Dev Ticket Console</text>
-<text x="904" y="520" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Inspect, solve tickets, config &amp; eval</text>
-<rect x="904" y="534" width="114" height="22" fill="#1e293b" stroke="#34d399" stroke-width="1"/>
-<text x="961.0" y="549" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">/admin/tickets</text>
-<rect x="1026" y="534" width="100" height="22" fill="#1e293b" stroke="#f1f5f9" stroke-width="1"/>
-<text x="1076.0" y="549" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Config/Audit</text>
-<rect x="1134" y="534" width="86" height="22" fill="#1e293b" stroke="#eab308" stroke-width="1"/>
-<text x="1177.0" y="549" text-anchor="middle" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Eval T1/T2</text>
-<line x1="430" y1="510" x2="456" y2="510" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
-<line x1="858" y1="510" x2="884" y2="510" stroke="#60a5fa" stroke-width="2" marker-end="url(#wfBlue)"/>
-<text x="660.0" y="604" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Data invariant: original_text is immutable across every snapshot, review override, draft edit, outreach send, and export.</text>
+  <rect x="1" y="1" width="1318" height="618" fill="none" stroke="#2d2630" stroke-width="2"/>
+  <text x="660" y="42" text-anchor="middle" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="24" font-weight="800">BriefReady — End-to-End Component Workflow</text>
+  <text x="660" y="65" text-anchor="middle" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">React UI Components &lt;-&gt; FastAPI Route Services &lt;-&gt; SSE + SQLite + MiniLM</text>
+
+  <!-- ROW 1: 01 -> 02 -> 03 -> 04 -->
+  <rect x="34" y="96" width="280" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="34" y="96" width="280" height="28" fill="#18181c"/>
+  <rect x="34" y="96" width="42" height="28" fill="#f386a1"/>
+  <text x="55" y="114" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">01</text>
+  <text x="86" y="114" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">TopBar + ServerStatusPage</text>
+  <text x="48" y="148" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Guest Session &amp; Health</text>
+  <text x="48" y="168" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">brsid cookie · Pink/Light toggle</text>
+  <rect x="48" y="182" width="120" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="108" y="197" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Ready % + Logout</text>
+  <rect x="176" y="182" width="122" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="237" y="197" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">/status Recovery</text>
+
+  <rect x="358" y="96" width="286" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="358" y="96" width="286" height="28" fill="#18181c"/>
+  <rect x="358" y="96" width="42" height="28" fill="#f386a1"/>
+  <text x="379" y="114" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">02</text>
+  <text x="410" y="114" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Workspace.tsx (Pane A)</text>
+  <text x="372" y="148" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Raw Message Intake</text>
+  <text x="372" y="168" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">WhatsApp/Slack/Email + 60s timeout</text>
+  <rect x="372" y="182" width="110" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="427" y="197" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">F5 Persist</text>
+  <rect x="490" y="182" width="138" height="22" fill="#18181c" stroke="#2d2630"/>
+  <text x="559" y="197" text-anchor="middle" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Versions + Search</text>
+
+  <rect x="688" y="96" width="290" height="124" fill="#111114" stroke="#03aa5c" stroke-width="1.4"/>
+  <rect x="688" y="96" width="290" height="28" fill="#18181c"/>
+  <rect x="688" y="96" width="42" height="28" fill="#03aa5c"/>
+  <text x="709" y="114" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">03</text>
+  <text x="740" y="114" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">analyzer.py (Async Thread)</text>
+  <text x="702" y="148" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Rules + MiniLM + Gemini</text>
+  <text x="702" y="168" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">to_thread · Cache-only · 18s cap</text>
+  <rect x="702" y="182" width="120" height="22" fill="#18181c" stroke="#e05246"/>
+  <text x="762" y="197" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">PII Mask + Guard</text>
+  <rect x="830" y="182" width="134" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="897" y="197" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">2-Pass JSON</text>
+
+  <rect x="1022" y="96" width="264" height="124" fill="#111114" stroke="#03aa5c" stroke-width="1.4"/>
+  <rect x="1022" y="96" width="264" height="28" fill="#18181c"/>
+  <rect x="1022" y="96" width="42" height="28" fill="#03aa5c"/>
+  <text x="1043" y="114" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">04</text>
+  <text x="1074" y="114" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">quotes.py</text>
+  <text x="1036" y="148" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Verbatim Quote Pin</text>
+  <text x="1036" y="168" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">9 baseline gaps + Ready % score</text>
+  <rect x="1036" y="182" width="114" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="1093" y="197" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Char Offsets</text>
+  <rect x="1158" y="182" width="114" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="1215" y="197" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">1-Line Reason</text>
+
+  <line x1="314" y1="158" x2="352" y2="158" stroke="#f386a1" stroke-width="2" marker-end="url(#wfPink)"/>
+  <line x1="644" y1="158" x2="682" y2="158" stroke="#f386a1" stroke-width="2" marker-end="url(#wfPink)"/>
+  <line x1="978" y1="158" x2="1016" y2="158" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
+  <path d="M 1154,220 L 1154,264" fill="none" stroke="#03aa5c" stroke-width="2.2" marker-end="url(#wfGreen)"/>
+
+  <!-- ROW 2: 08 <- 07 <- 06 <- 05 -->
+  <rect x="34" y="272" width="280" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="34" y="272" width="280" height="28" fill="#18181c"/>
+  <rect x="34" y="272" width="42" height="28" fill="#f386a1"/>
+  <text x="55" y="290" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">08</text>
+  <text x="86" y="290" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Questions (High/Med/Low)</text>
+  <text x="48" y="324" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Prioritized Client Qs</text>
+  <text x="48" y="344" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Confirm live · Add/Delete · P1/P2/P3</text>
+  <rect x="48" y="358" width="110" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="103" y="373" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Confirm btn</text>
+  <rect x="166" y="358" width="132" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="232" y="373" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">High / Med / Low</text>
+
+  <rect x="358" y="272" width="286" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="358" y="272" width="286" height="28" fill="#18181c"/>
+  <rect x="358" y="272" width="42" height="28" fill="#f386a1"/>
+  <text x="379" y="290" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">07</text>
+  <text x="410" y="290" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">DraftPanel.tsx (Pane C)</text>
+  <text x="372" y="324" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Checklist &amp; 10-Field Brief</text>
+  <text x="372" y="344" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">8-Point Checklist + Open -> TBC</text>
+  <rect x="372" y="358" width="120" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="432" y="373" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Copy .md / .txt</text>
+  <rect x="500" y="358" width="128" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="564" y="373" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Save Draft JSON</text>
+
+  <rect x="688" y="272" width="290" height="124" fill="#111114" stroke="#03aa5c" stroke-width="1.4"/>
+  <rect x="688" y="272" width="290" height="28" fill="#18181c"/>
+  <rect x="688" y="272" width="42" height="28" fill="#03aa5c"/>
+  <text x="709" y="290" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">06</text>
+  <text x="740" y="290" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Triage.tsx (Pane B)</text>
+  <text x="702" y="324" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Extracted Items &amp; Triage</text>
+  <text x="702" y="344" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Dropdown status + Override + SSE</text>
+  <rect x="702" y="358" width="128" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="766" y="373" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">4-Status Select</text>
+  <rect x="838" y="358" width="126" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="901" y="373" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Save Glossary</text>
+
+  <rect x="1022" y="272" width="264" height="124" fill="#111114" stroke="#03aa5c" stroke-width="1.4"/>
+  <rect x="1022" y="272" width="264" height="28" fill="#18181c"/>
+  <rect x="1022" y="272" width="42" height="28" fill="#03aa5c"/>
+  <text x="1043" y="290" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">05</text>
+  <text x="1074" y="290" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">AnnotatedMessage.tsx</text>
+  <text x="1036" y="324" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Verbatim Span Highlight</text>
+  <text x="1036" y="344" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Cross-scroll links Pane A &lt;-&gt; B</text>
+  <rect x="1036" y="358" width="114" height="22" fill="#052e1c" stroke="#03aa5c"/>
+  <text x="1093" y="373" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Confirmed</text>
+  <rect x="1158" y="358" width="114" height="22" fill="#2a121d" stroke="#f386a1"/>
+  <text x="1215" y="373" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Unclear</text>
+
+  <line x1="1022" y1="334" x2="984" y2="334" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
+  <line x1="688" y1="334" x2="650" y2="334" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
+  <line x1="358" y1="334" x2="320" y2="334" stroke="#f386a1" stroke-width="2" marker-end="url(#wfPink)"/>
+  <path d="M 174,396 L 174,442" fill="none" stroke="#f386a1" stroke-width="2.2" marker-end="url(#wfPink)"/>
+
+  <!-- ROW 3: 09 -> 10 -> 11 -->
+  <rect x="34" y="448" width="396" height="124" fill="#111114" stroke="#03aa5c" stroke-width="1.4"/>
+  <rect x="34" y="448" width="396" height="28" fill="#18181c"/>
+  <rect x="34" y="448" width="44" height="28" fill="#03aa5c"/>
+  <text x="56" y="466" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">09</text>
+  <text x="88" y="466" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">OutreachPanel.tsx + outreach_service</text>
+  <text x="48" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Reply Patcher / Detailed Outreach</text>
+  <text x="48" y="520" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Email · WhatsApp · Slack (88px bottom safe pad)</text>
+  <rect x="48" y="534" width="106" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="101" y="549" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">SHA-256 Lock</text>
+  <rect x="162" y="534" width="112" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="218" y="549" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">4-Section Draft</text>
+  <rect x="282" y="534" width="100" height="22" fill="#18181c" stroke="#e05246"/>
+  <text x="332" y="549" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Delete Log</text>
+
+  <rect x="462" y="448" width="396" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="462" y="448" width="396" height="28" fill="#18181c"/>
+  <rect x="462" y="448" width="44" height="28" fill="#f386a1"/>
+  <text x="484" y="466" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">10</text>
+  <text x="516" y="466" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">HelpDeskChat.tsx + support_service</text>
+  <text x="476" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Guarded Help Bot &amp; Tickets</text>
+  <text x="476" y="520" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Per-user Saved History + TKT code + Sanitizer</text>
+  <rect x="476" y="534" width="106" height="22" fill="#18181c" stroke="#e05246"/>
+  <text x="529" y="549" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">OffTopic=400</text>
+  <rect x="590" y="534" width="122" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="651" y="549" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">No Empty History</text>
+  <rect x="720" y="534" width="120" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="780" y="549" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">SSE My Tickets</text>
+
+  <rect x="890" y="448" width="396" height="124" fill="#111114" stroke="#f386a1" stroke-width="1.4"/>
+  <rect x="890" y="448" width="396" height="28" fill="#18181c"/>
+  <rect x="890" y="448" width="44" height="28" fill="#f386a1"/>
+  <text x="912" y="466" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">11</text>
+  <text x="944" y="466" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Tickets.tsx + Admin/* (/admin)</text>
+  <text x="904" y="500" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14.5" font-weight="700">Admin Triage, Config &amp; Eval</text>
+  <text x="904" y="520" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Open/In Progress/Resolved + Admin Severity Level</text>
+  <rect x="904" y="534" width="114" height="22" fill="#18181c" stroke="#03aa5c"/>
+  <text x="961" y="549" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">/admin/tickets</text>
+  <rect x="1026" y="534" width="110" height="22" fill="#18181c" stroke="#f386a1"/>
+  <text x="1081" y="549" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Config / Audit</text>
+  <rect x="1144" y="534" width="110" height="22" fill="#18181c" stroke="#eab308"/>
+  <text x="1199" y="549" text-anchor="middle" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Eval + Logout</text>
+
+  <line x1="430" y1="510" x2="456" y2="510" stroke="#03aa5c" stroke-width="2" marker-end="url(#wfGreen)"/>
+  <line x1="858" y1="510" x2="884" y2="510" stroke="#f386a1" stroke-width="2" marker-end="url(#wfPink)"/>
+  <text x="660" y="604" text-anchor="middle" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Data invariant: original_text is immutable across every snapshot, review override, checklist toggle, brief edit, and outreach send.</text>
 </svg>

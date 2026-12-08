@@ -1,105 +1,79 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 620" width="1320" height="620" role="img" aria-label="Component Architecture: HelpDeskChat and Admin Console">
-  <rect width="1320" height="620" fill="#0b1120"/>
-  <rect x="1" y="1" width="1318" height="618" fill="none" stroke="#334155" stroke-width="2"/>
-  <rect x="0" y="0" width="1320" height="56" fill="#070b14"/>
-  <line x1="0" y1="56" x2="1320" y2="56" stroke="#334155" stroke-width="1.5"/>
-  <rect x="20" y="16" width="6" height="24" fill="#3b82f6"/>
-  <text x="36" y="30" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" font-weight="800">Component Image &amp; Architecture · HelpDeskChat + Developer/Admin Console</text>
-  <text x="36" y="47" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">src/components/HelpDeskChat.tsx · src/pages/admin/Tickets.tsx · backend/support_service.py · /admin/*</text>
-<rect x="30" y="76" width="290" height="516" fill="#111827" stroke="#3b82f6" stroke-width="1.5"/>
-<rect x="30" y="76" width="290" height="32" fill="#070b14"/>
-<text x="42" y="96" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Help Chatbot · Problems Only</text>
-<rect x="40" y="116" width="130" height="22" fill="#172554" stroke="#3b82f6"/>
-<text x="105" y="131" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Issue Chat</text>
-<rect x="176" y="116" width="134" height="22" fill="#0b1120" stroke="#334155"/>
-<text x="243" y="131" text-anchor="middle" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">My Tickets (2)</text>
-<rect x="40" y="146" width="184" height="24" fill="#1e293b" stroke="#334155"/>
-<text x="48" y="162" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Type: Outreach Error v</text>
-<rect x="230" y="146" width="80" height="24" fill="#1e293b" stroke="#334155"/>
-<text x="270" y="162" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">high v</text>
-<rect x="40" y="178" width="270" height="266" fill="#0b1120" stroke="#334155"/>
-<rect x="48" y="186" width="254" height="52" fill="#450a0a" stroke="#e05246"/>
-<text x="56" y="202" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">GUARDRAIL BLOCK (HTTP 400)</text>
-<text x="56" y="218" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">&quot;Tell me a joke&quot; -&gt; Off-topic chat is</text>
-<text x="56" y="231" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">blocked. Report app bugs/problems only.</text>
-<rect x="48" y="246" width="254" height="56" fill="#111827" stroke="#3b82f6"/>
-<text x="56" y="262" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">USER PROBLEM</text>
-<text x="56" y="278" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">Outreach returned 409 error after I</text>
-<text x="56" y="292" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">edited the drafted client message.</text>
-<rect x="48" y="310" width="254" height="68" fill="#111827" stroke="#03aa5c"/>
-<text x="56" y="326" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">HELP BOT DIAGNOSTIC</text>
-<text x="56" y="342" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10">• Re-approve text after any edit.</text>
-<text x="56" y="356" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10">• Click Raise Ticket if issue persists.</text>
-<rect x="48" y="386" width="254" height="48" fill="#1e293b" stroke="#60a5fa"/>
-<text x="56" y="404" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Ticket Created: TKT-A4F91C-0001</text>
-<text x="56" y="422" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Unique per-user ID &amp; sequence #1</text>
-<rect x="40" y="452" width="270" height="72" fill="#1e293b" stroke="#334155"/>
-<text x="48" y="472" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Describe issue or click Raise Ticket...</text>
-<rect x="40" y="534" width="128" height="28" fill="#1e293b" stroke="#334155"/>
-<text x="104" y="552" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Ask Help Bot</text>
-<rect x="176" y="534" width="134" height="28" fill="#3b82f6"/>
-<text x="243" y="552" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Raise Ticket</text>
-<rect x="334" y="76" width="286" height="516" fill="#111827" stroke="#334155" stroke-width="1.5"/>
-<rect x="334" y="76" width="286" height="32" fill="#070b14"/>
-<text x="346" y="96" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">/admin/tickets · Dev Console</text>
-<text x="346" y="128" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Open: 2 | In Progress: 1 | Resolved: 5</text>
-<rect x="344" y="138" width="266" height="24" fill="#0b1120" stroke="#334155"/>
-<text x="352" y="154" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Search TKT-..., email, or error...</text>
-<rect x="344" y="170" width="266" height="76" fill="#1e293b" stroke="#3b82f6" stroke-width="1.4"/>
-<text x="354" y="188" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">TKT-A4F91C-0001 · open · high</text>
-<text x="354" y="206" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5" font-weight="700">Outreach 409 after draft edit</text>
-<text x="354" y="224" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">guest@local · Outreach Delivery</text>
-<rect x="344" y="256" width="266" height="196" fill="#0b1120" stroke="#334155"/>
-<text x="354" y="274" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Developer Inspection &amp; Fix</text>
-<text x="354" y="294" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">+ Full Chatbot Transcript (3 msgs)</text>
-<rect x="354" y="306" width="118" height="22" fill="#1e293b" stroke="#334155"/>
-<text x="362" y="321" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Status: resolved</text>
-<rect x="480" y="306" width="120" height="22" fill="#1e293b" stroke="#334155"/>
-<text x="488" y="321" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Priority: high</text>
-<rect x="354" y="336" width="246" height="64" fill="#1e293b" stroke="#03aa5c"/>
-<text x="362" y="354" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Resolution Note (required to solve):</text>
-<text x="362" y="372" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">Fixed stale approval state reset</text>
-<text x="362" y="388" fill="#f1f5f9" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="10.5">on channel change &amp; post-send.</text>
-<rect x="354" y="410" width="90" height="26" fill="#1e293b" stroke="#334155"/>
-<text x="399" y="427" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5">Save Update</text>
-<rect x="452" y="410" width="148" height="26" fill="#3b82f6"/>
-<text x="526" y="427" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" font-weight="700">Solve &amp; Mark Resolved</text>
-<rect x="344" y="464" width="266" height="114" fill="#1e293b" stroke="#334155"/>
-<text x="354" y="484" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">Other Admin Console Screens</text>
-<text x="354" y="504" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9">• Dashboard (/admin): Metrics &amp; tickets</text>
-<text x="354" y="522" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9">• Users (/admin/users): Roles &amp; resets</text>
-<text x="354" y="540" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9">• Config (/admin/config): Prompt versions</text>
-<text x="354" y="558" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9">• Eval &amp; Audit: 30-req bench + logs</text>
-<rect x="646" y="76" width="640" height="114" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="646" y="76" width="4" height="114" fill="#3b82f6"/>
-<rect x="660" y="86" width="226" height="20" fill="#1e293b" stroke="#3b82f6"/>
-<text x="668" y="100" fill="#3b82f6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">COMPONENT 9 · HelpDeskChat.tsx</text>
-<text x="660" y="124" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Floating Issue Assistant, Category Dropdown &amp; My Tickets</text>
-<text x="660" y="144" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Accessible globally inside Workspace.tsx with Issue Chat &amp; My Tickets ({count}) tabs</text>
-<text x="660" y="161" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Typed dropdown: Analysis Bug, UI Glitch, Auth, Outreach, Export, Quota/Config, Other</text>
-<text x="660" y="178" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Shows guardrail block notices inline &amp; refreshes My Tickets with Admin resolution notes</text>
-<rect x="646" y="204" width="640" height="122" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="646" y="204" width="4" height="122" fill="#f87171"/>
-<rect x="660" y="214" width="282" height="20" fill="#1e293b" stroke="#f87171"/>
-<text x="668" y="228" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">BACKEND GUARDRAIL · support_service.py</text>
-<text x="660" y="252" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Problem-Only Filter + Unique Per-User Ticket Allocation</text>
-<text x="660" y="272" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">validate_support_chat_message() rejects casual chat, trivia, coding/poetry prompts &amp; injections</text>
-<text x="660" y="289" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Uses SHA-256(user_id)[:6] prefix + sequential user_seq -&gt; TKT-&lt;USER6&gt;-&lt;0001&gt; UNIQUE key</text>
-<text x="660" y="306" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">PII-redacted Gemini diagnostics or deterministic category playbook when offline</text>
-<rect x="646" y="340" width="640" height="114" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="646" y="340" width="4" height="114" fill="#03aa5c"/>
-<rect x="660" y="350" width="359" height="20" fill="#1e293b" stroke="#03aa5c"/>
-<text x="668" y="364" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">COMPONENT 10 · Admin/Tickets.tsx (/admin/tickets)</text>
-<text x="660" y="388" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Developer Triage Queue, Transcript Inspection &amp; Resolution</text>
-<text x="660" y="408" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Protected by RequireAdmin; shows Open / In Progress / Resolved / Closed counts</text>
-<text x="660" y="425" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Searchable by ticket_code, reporter email, or bug text; shows full chat transcript</text>
-<text x="660" y="442" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">PUT /api/admin/tickets requires non-empty resolution note before solving/closing + writes audit</text>
-<rect x="646" y="468" width="640" height="124" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="646" y="468" width="4" height="124" fill="#60a5fa"/>
-<rect x="660" y="478" width="380" height="20" fill="#1e293b" stroke="#60a5fa"/>
-<text x="668" y="492" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">ADMIN &amp; SHARED SUITE · Admin/* + Panel + AuthContext</text>
-<text x="660" y="516" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Complete Multi-Page React Component Ecosystem</text>
-<text x="660" y="536" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">AdminNav, Dashboard, Users, UserDetail, Config (versioned prompts), Evaluation (30 reqs), Audit</text>
-<text x="660" y="553" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">AuthContext (src/state/auth.tsx) manages guest/user/admin cookies &amp; CSRF tokens</text>
-<text x="660" y="570" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Shared primitives: Panel, Toast, AutoTextarea, GlossarySection, PasswordInput, ErrorLine/NoteLine</text>
+  <rect width="1320" height="620" fill="#09090b"/>
+  <rect x="1" y="1" width="1318" height="618" fill="none" stroke="#2d2630" stroke-width="2"/>
+  <rect x="0" y="0" width="1320" height="44" fill="#111114"/>
+  <line x1="0" y1="44" x2="1320" y2="44" stroke="#2d2630"/>
+  <text x="24" y="28" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="800">COMPONENT GROUP 04 · ISOLATED HELP CHATBOT, SANITIZED TICKETS &amp; ADMIN CONSOLE</text>
+  <text x="1296" y="28" text-anchor="end" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">src/components/HelpDeskChat.tsx · src/pages/admin/Tickets.tsx · backend/support_service.py</text>
+
+  <!-- Left: Help Chatbot Drawer -->
+  <rect x="24" y="64" width="590" height="532" fill="#111114" stroke="#f386a1" stroke-width="1.5"/>
+  <text x="42" y="92" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" font-weight="700">Floating Help Bot (Zero Guest Leakage · Real History Only)</text>
+
+  <rect x="42" y="108" width="114" height="28" fill="#f386a1"/>
+  <text x="99" y="126" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">Issue Chat</text>
+  <rect x="162" y="108" width="114" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="219" y="126" text-anchor="middle" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">My Tickets (1)</text>
+  <rect x="282" y="108" width="108" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="336" y="126" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">+ New Chat</text>
+  <rect x="396" y="108" width="116" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="454" y="126" text-anchor="middle" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">History (0)</text>
+
+  <!-- History Panel Note -->
+  <rect x="42" y="148" width="554" height="60" fill="#09090b" stroke="#2d2630"/>
+  <text x="56" y="170" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">SAVED CHAT HISTORY (PER USER ID ONLY)</text>
+  <text x="56" y="192" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Only real chats with messages appear · Empty "New chat (0 msgs)" stubs omitted</text>
+
+  <!-- Chat Transcript -->
+  <rect x="42" y="218" width="554" height="44" fill="#18181c" stroke="#2d2630"/>
+  <text x="56" y="244" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Problem Type: Analysis / Quote Error   (Severity assigned by Admin)</text>
+
+  <rect x="42" y="274" width="554" height="164" fill="#09090b" stroke="#2d2630"/>
+  <rect x="56" y="288" width="490" height="36" fill="#2a121d" stroke="#f386a1"/>
+  <text x="68" y="311" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">User: "Analyze button took too long on my WhatsApp prompt"</text>
+  <rect x="56" y="334" width="522" height="50" fill="#18181c" stroke="#03aa5c"/>
+  <text x="68" y="355" fill="#34d399" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Help Bot: Describes 60s timeout, checks Gemini key / MiniLM cache</text>
+  <text x="68" y="374" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">sanitize_bot_reply() strips internal template IDs before display</text>
+  <rect x="56" y="394" width="380" height="32" fill="#2c1215" stroke="#e05246"/>
+  <text x="68" y="414" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Guardrail: Off-topic / injection -&gt; HTTP 400</text>
+
+  <rect x="42" y="450" width="554" height="128" fill="#18181c" stroke="#03aa5c"/>
+  <text x="56" y="476" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">MY TICKETS · REAL-TIME SSE TRACKING</text>
+  <text x="56" y="502" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">TKT-A9F21C-0001   |   Status: In Progress   |   Level: High</text>
+  <text x="56" y="528" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Live updates synced automatically from /admin/tickets without page refresh</text>
+  <text x="56" y="554" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Initial state: priority="pending" · status="open"</text>
+
+  <!-- Right: Admin Console -->
+  <rect x="634" y="64" width="662" height="532" fill="#111114" stroke="#03aa5c" stroke-width="1.5"/>
+  <text x="654" y="92" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" font-weight="700">Developer / Admin Console (/admin/tickets · Real-Time SSE)</text>
+
+  <rect x="654" y="108" width="622" height="32" fill="#18181c" stroke="#2d2630"/>
+  <text x="668" y="128" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Dashboard | Users | Tickets (Live) | Config | Audit | Eval | Logout</text>
+
+  <rect x="654" y="152" width="622" height="202" fill="#09090b" stroke="#03aa5c"/>
+  <text x="668" y="176" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">Ticket: TKT-A9F21C-0001   (Admin Review Queue)</text>
+  <text x="668" y="200" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Status Dropdown: [Open | In Progress | Resolved | Closed]</text>
+  <text x="668" y="222" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Problem Level:   [Pending review | Low | Medium | High | Critical | Not a problem]</text>
+  <rect x="668" y="236" width="594" height="52" fill="#18181c" stroke="#2d2630"/>
+  <text x="680" y="258" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Resolution / Progress Note (required when Resolved/Closed):</text>
+  <text x="680" y="278" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">"Moved MiniLM to asyncio.to_thread and bounded Gemini timeout to 18s."</text>
+  <rect x="668" y="302" width="166" height="32" fill="#03aa5c"/>
+  <text x="751" y="322" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="800">Save Changes</text>
+  <text x="848" y="322" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Preserves dirty edits + broadcasts SSE</text>
+
+  <!-- Admin Pages Summary -->
+  <rect x="654" y="368" width="298" height="94" fill="#18181c" stroke="#f386a1"/>
+  <text x="668" y="392" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">/admin/config</text>
+  <text x="668" y="414" fill="#f5f2f4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Live Gemini key &amp; model test</text>
+  <text x="668" y="434" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">Dimensions · Weights · Quotas</text>
+
+  <rect x="978" y="368" width="298" height="94" fill="#18181c" stroke="#f386a1"/>
+  <text x="992" y="392" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700">/admin/eval &amp; /audit</text>
+  <text x="992" y="414" fill="#f5f2f4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Precision/Recall benchmark</text>
+  <text x="992" y="434" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">CSV export · Full audit_log</text>
+
+  <rect x="654" y="476" width="622" height="102" fill="#18181c" stroke="#2d2630"/>
+  <text x="668" y="502" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">Strict Per-User Isolation &amp; Visible Logout Everywhere</text>
+  <text x="668" y="524" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- Support chat sessions scoped per userId in SQLite (support_chat_sessions) &amp; localStorage</text>
+  <text x="668" y="544" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- TopBar, Profile, and AdminNav render explicit Logout buttons with Guest fallback</text>
 </svg>

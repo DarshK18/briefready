@@ -140,6 +140,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   const sessions = chatState.sessions;
   const activeChat = sessions.find((s) => s.id === chatState.activeId) || sessions[0];
 
+  const savedSessions = sessions.filter((s) => s.messages.length > 1 || s.title !== 'New chat');
   const ticketType = activeChat.ticketType;
   const subject = activeChat.subject;
   const lastProblem = activeChat.lastProblem;
@@ -248,11 +249,14 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   };
 
   const handleNewChat = () => {
-    const fresh = createFreshSession();
-    updateSessions((prev) => ({
-      sessions: [fresh, ...prev.sessions.filter((s) => s.messages.length > 1 || s.title !== 'New chat')].slice(0, 40),
-      activeId: fresh.id,
-    }));
+    const isAlreadyBlank = activeChat.messages.length <= 1 && activeChat.title === 'New chat';
+    if (!isAlreadyBlank) {
+      const fresh = createFreshSession();
+      updateSessions((prev) => ({
+        sessions: [fresh, ...prev.sessions.filter((s) => s.messages.length > 1 || s.title !== 'New chat')].slice(0, 40),
+        activeId: fresh.id,
+      }));
+    }
     setTypePickedManually(false);
     setInput('');
     setError(null);
@@ -424,7 +428,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                   setShowHistory((v) => !v);
                 }}
               >
-                History ({sessions.length})
+                History ({savedSessions.length})
               </button>
               <button type="button" className="btn btn-small" onClick={() => setOpen(false)}>
                 Close
@@ -463,31 +467,37 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
                     </button>
                   </div>
                   <div className="help-history-list">
-                    {sessions.map((s) => (
-                      <div
-                        key={s.id}
-                        className={`help-history-item ${s.id === activeChat.id ? 'help-history-active' : ''}`}
-                      >
-                        <button
-                          type="button"
-                          className="help-history-select"
-                          onClick={() => handleSelectSession(s.id)}
+                    {savedSessions.length ? (
+                      savedSessions.map((s) => (
+                        <div
+                          key={s.id}
+                          className={`help-history-item ${s.id === activeChat.id ? 'help-history-active' : ''}`}
                         >
-                          <span className="help-history-title">{s.title}</span>
-                          <span className="mono help-history-meta">
-                            {Math.max(0, s.messages.length - 1)} msgs · {s.updatedAt.slice(0, 16).replace('T', ' ')}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-small"
-                          aria-label={`Delete chat ${s.title}`}
-                          onClick={() => handleDeleteSession(s.id)}
-                        >
-                          ×
-                        </button>
-                      </div>
-                    ))}
+                          <button
+                            type="button"
+                            className="help-history-select"
+                            onClick={() => handleSelectSession(s.id)}
+                          >
+                            <span className="help-history-title">{s.title}</span>
+                            <span className="mono help-history-meta">
+                              {Math.max(0, s.messages.length - 1)} msgs · {s.updatedAt.slice(0, 16).replace('T', ' ')}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-small"
+                            aria-label={`Delete chat ${s.title}`}
+                            onClick={() => handleDeleteSession(s.id)}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="empty-note mono" style={{ padding: '6px 2px' }}>
+                        No saved chats yet. Ask a question below to start a saved thread.
+                      </p>
+                    )}
                   </div>
                 </div>
               ) : null}

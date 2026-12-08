@@ -343,8 +343,13 @@ function WorkspaceInner() {
     setAnalyzing(true);
     setElapsed(0);
     const controller = new AbortController();
+    let timedOut = false;
     abortRef.current = controller;
     timerRef.current = window.setInterval(() => setElapsed((v) => v + 1), 1000);
+    const safetyTimeout = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 60000);
     try {
       const projMeta = manualProject && projectId ? { project_id: projectId } : undefined;
       const res = await api.analyze(text, channel, true, controller.signal, undefined, undefined, projMeta);
@@ -366,11 +371,16 @@ function WorkspaceInner() {
       setPane('B');
     } catch (e) {
       if ((e as { name?: string })?.name === 'AbortError') {
-        setNotice('Canceled. The previous result is kept.');
+        if (timedOut) {
+          setError('Request timed out after 60s. Check backend logs or API key connectivity, then retry.');
+        } else {
+          setNotice('Canceled. The previous result is kept.');
+        }
       } else {
         setError(e instanceof Error ? e.message : 'Analysis failed.');
       }
     } finally {
+      window.clearTimeout(safetyTimeout);
       setAnalyzing(false);
       stopTimer();
       abortRef.current = null;

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -633,8 +634,12 @@ async def run_analysis(
 
     # Layer 2 & 3: Deterministic Rules + MiniLM term matching + Qdrant prior snapshot retrieval
     rules_data = extract_rule_findings(analyzed_text)
-    minilm_data = match_terms_with_minilm(analyzed_text, user["id"], glossary)
-    history_hits = search_project_history_vectors(user["id"], project_id, analyzed_text) if project_id else []
+    minilm_data = await asyncio.to_thread(match_terms_with_minilm, analyzed_text, user["id"], glossary)
+    history_hits = (
+        await asyncio.to_thread(search_project_history_vectors, user["id"], project_id, analyzed_text)
+        if project_id
+        else []
+    )
 
     # Layer 1 PII redaction before calling Gemini
     redaction = redact_pii(analyzed_text)
@@ -656,10 +661,11 @@ async def run_analysis(
         ai_status = "not_analysed_yet"
         ai_error = "No Gemini API key configured. Showing deterministic rules + MiniLM results (AI not analysed yet)."
     else:
-        per_call_timeout = float(min(int(cfg["gemini"]["timeout_seconds"]), 45))
+        per_call_timeout = float(min(int(cfg["gemini"]["timeout_seconds"]), 18))
         stated: list[dict[str, Any]] = []
         try:
             call1 = await generate_json_with_retry(
+                retries=1,
                 api_key=api_key,
                 model=cfg["gemini"]["model"],
                 system_instruction=cfg["analyst_instructions"],
@@ -681,6 +687,7 @@ async def run_analysis(
             discovered: list[dict[str, Any]] = []
             try:
                 call2 = await generate_json_with_retry(
+                    retries=1,
                     api_key=api_key,
                     model=cfg["gemini"]["model"],
                     system_instruction=cfg.get("discovery_instructions") or cfg["analyst_instructions"],
@@ -980,9 +987,9 @@ async def run_analysis(
             ),
         )
 
-    # Index snapshot into tenant-filtered Qdrant
+    # Index snapshot into tenant-filtered Qdrant off the main event loop
     try:
-        index_snapshot_vectors(user["id"], proj_id, snapshot_id, analyzed_text)
+        await asyncio.to_thread(index_snapshot_vectors, user["id"], proj_id, snapshot_id, analyzed_text)
     except Exception:
         pass
 

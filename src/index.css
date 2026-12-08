@@ -3193,3 +3193,8 @@ body.panel-resizing {
   padding: 6px 8px;
 }
 
+/* Ensure scrollable workspace panes keep bottom outreach controls clear of floating Help dock */
+.pane .panel-body {
+  padding-bottom: 88px;
+}
+

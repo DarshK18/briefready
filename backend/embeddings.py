@@ -114,10 +114,8 @@ def preload_embedder() -> str:
         try:
             from sentence_transformers import SentenceTransformer
 
-            try:
-                _EMBEDDER = SentenceTransformer(ENV.minilm_model, device="cpu", local_files_only=True)
-            except Exception:
-                _EMBEDDER = SentenceTransformer(ENV.minilm_model, device="cpu")
+            # Use local cached weights only on live requests so offline/first runs never block HTTP handlers downloading ~470MB.
+            _EMBEDDER = SentenceTransformer(ENV.minilm_model, device="cpu", local_files_only=True)
             _EMBEDDER_MODE = "minilm"
         except Exception:
             _EMBEDDER = "fallback"

@@ -1,84 +1,84 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 560" width="1320" height="560" role="img" aria-label="Component Architecture: Triage and TriageCard">
-  <rect width="1320" height="560" fill="#0b1120"/>
-  <rect x="1" y="1" width="1318" height="558" fill="none" stroke="#334155" stroke-width="2"/>
-  <rect x="0" y="0" width="1320" height="56" fill="#070b14"/>
-  <line x1="0" y1="56" x2="1320" y2="56" stroke="#334155" stroke-width="1.5"/>
-  <rect x="20" y="16" width="6" height="24" fill="#3b82f6"/>
-  <text x="36" y="30" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" font-weight="800">Component Image &amp; Architecture · Triage + TriageCard (Pane B)</text>
-  <text x="36" y="47" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">src/components/workspace/Triage.tsx · backend/rules.py · backend/analyzer.py · POST /api/snapshots/{id}/review</text>
-<rect x="30" y="76" width="590" height="460" fill="#111827" stroke="#334155" stroke-width="1.5"/>
-<rect x="30" y="76" width="590" height="32" fill="#1e293b"/>
-<line x1="30" y1="108" x2="620" y2="108" stroke="#334155"/>
-<text x="44" y="96" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">B · Review (Confirmed · Unclear · Missing)</text>
-<rect x="42" y="118" width="566" height="38" fill="#2a2112" stroke="#6b4e16"/>
-<text x="52" y="134" fill="#f7d58b" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Conflict flags (1): Competing budget values detected between messages</text>
-<text x="52" y="149" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">• Contradictory figures flagged cleanly for human confirmation</text>
-<rect x="42" y="164" width="76" height="24" fill="#3b82f6" stroke="#3b82f6"/>
-<text x="80" y="180" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">All · 10</text>
-<rect x="124" y="164" width="112" height="24" fill="#0b1120" stroke="#03aa5c"/>
-<text x="180" y="180" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Confirmed · 4</text>
-<rect x="242" y="164" width="96" height="24" fill="#0b1120" stroke="#3b82f6"/>
-<text x="290" y="180" text-anchor="middle" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Unclear · 2</text>
-<rect x="344" y="164" width="96" height="24" fill="#0b1120" stroke="#e05246"/>
-<text x="392" y="180" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Missing · 4</text>
-<rect x="448" y="164" width="160" height="24" fill="#1e293b" stroke="#334155"/>
-<text x="528" y="180" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Per-person timeline</text>
-<rect x="42" y="198" width="566" height="214" fill="#0b1120" stroke="#3b82f6"/>
-<rect x="42" y="198" width="4" height="214" fill="#3b82f6"/>
-<rect x="56" y="208" width="70" height="20" fill="#3b82f6"/>
-<text x="91" y="222" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">UNCLEAR</text>
-<text x="136" y="222" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Deliverables &amp; Pages · reviewed</text>
-<text x="56" y="244" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">Design style should feel modern</text>
-<text x="56" y="264" fill="#eab308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">Subjective visual style; risk of scope creep without reference URLs.</text>
-<rect x="56" y="276" width="140" height="24" fill="#1e293b" stroke="#334155"/>
-<text x="64" y="292" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Status: UNCLEAR v</text>
-<rect x="204" y="276" width="390" height="24" fill="#1e293b" stroke="#334155"/>
-<text x="212" y="292" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Statement: Design style should feel modern</text>
-<rect x="56" y="308" width="538" height="26" fill="#1e293b" stroke="#3b82f6"/>
-<text x="64" y="325" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">One-line reason (required): Client confirmed 2 reference links on call</text>
-<rect x="56" y="344" width="106" height="26" fill="#3b82f6"/>
-<text x="109" y="361" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="700">Save review</text>
-<rect x="170" y="344" width="66" height="26" fill="#1e293b" stroke="#334155"/>
-<text x="203" y="361" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Reject</text>
-<rect x="244" y="344" width="84" height="26" fill="#1e293b" stroke="#334155"/>
-<text x="286" y="361" text-anchor="middle" fill="#f1f5f9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Save term</text>
-<text x="56" y="394" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">API rejects empty reason on override (HTTP 400) &amp; logs in review_logs</text>
-<rect x="42" y="422" width="566" height="102" fill="#0b1120" stroke="#334155"/>
-<rect x="42" y="422" width="4" height="102" fill="#e05246"/>
-<rect x="56" y="432" width="70" height="20" fill="#e05246"/>
-<text x="91" y="446" text-anchor="middle" fill="#ffffff" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">MISSING</text>
-<text x="136" y="446" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Target Audience &amp; Scale</text>
-<text x="56" y="470" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="700">Target audience, user roles, languages, and traffic/scale not stated</text>
-<text x="56" y="492" fill="#eab308" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="11.5">User volume, roles, and language requirements drive UX and infra scope.</text>
-<text x="56" y="512" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10">Filtered tabs hide dimensions with 0 matching items automatically</text>
-<rect x="654" y="76" width="632" height="108" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="654" y="76" width="4" height="108" fill="#3b82f6"/>
-<rect x="668" y="86" width="303" height="20" fill="#1e293b" stroke="#3b82f6"/>
-<text x="676" y="100" fill="#3b82f6" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">COMPONENT 4 · Triage.tsx (List &amp; Filters)</text>
-<text x="668" y="124" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Dimension Grouping, Conflict Flags &amp; Timeline Mode</text>
-<text x="668" y="144" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Filters items cleanly by Status (All / Confirmed / Unclear / Missing), Sender &amp; Search</text>
-<text x="668" y="161" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">orders cards: CONFIRMED &amp; UNCLEAR first -&gt; MISSING sorted by srsRank()</text>
-<text x="668" y="178" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Hides empty dimensions cleanly when status filter or search query is active</text>
-<rect x="654" y="198" width="632" height="114" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="654" y="198" width="4" height="114" fill="#03aa5c"/>
-<rect x="668" y="208" width="317" height="20" fill="#1e293b" stroke="#03aa5c"/>
-<text x="676" y="222" fill="#03aa5c" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">COMPONENT 5 · TriageCard + HighlightedQuote</text>
-<text x="668" y="246" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Mandatory One-Line Reason &amp; Verbatim Evidence Badges</text>
-<text x="668" y="266" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Every CONFIRMED, UNCLEAR &amp; MISSING card renders non-empty oneLineReason (dev_note)</text>
-<text x="668" y="283" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">HighlightedQuote underlines vague_term verbatim inside verified blockquotes</text>
-<text x="668" y="300" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Inline Edit/Override form requires non-empty statement + reason before calling API</text>
-<rect x="654" y="326" width="632" height="104" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="654" y="326" width="4" height="104" fill="#eab308"/>
-<rect x="668" y="336" width="282" height="20" fill="#1e293b" stroke="#eab308"/>
-<text x="676" y="350" fill="#eab308" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">BACKEND AUDIT · rules.py + analyzer.py</text>
-<text x="668" y="374" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">9 Baseline Missing Checks + _ensure_one_line_reason</text>
-<text x="668" y="394" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Checks Deadline, Budget (no in-app INR), Pages, Assets, Payment, Host, DoD, Audience</text>
-<text x="668" y="411" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Both Gemini &amp; offline rules-fallback run detect_missing_baseline_gaps() + fill uncovered dims</text>
-<rect x="654" y="444" width="632" height="92" fill="#111827" stroke="#334155" stroke-width="1.3"/>
-<rect x="654" y="444" width="4" height="92" fill="#60a5fa"/>
-<rect x="668" y="454" width="394" height="20" fill="#1e293b" stroke="#60a5fa"/>
-<text x="676" y="468" fill="#60a5fa" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" font-weight="700">API CONTRACT · POST /snapshots/{id}/review &amp; /glossary</text>
-<text x="668" y="492" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="14" font-weight="700">Strict Human Review Logging &amp; Glossary Learning</text>
-<text x="668" y="512" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Server rejects blank reason on override (HTTP 400), recomputes readiness, inserts review_logs</text>
-<text x="668" y="529" fill="#94a3b8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Save term indexes vague/clear meanings in Qdrant/MiniLM for tenant-scoped future runs</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 560" width="1320" height="560" role="img" aria-label="Component Architecture: Triage, Extracted Items, and Quick-Status Review">
+  <rect width="1320" height="560" fill="#09090b"/>
+  <rect x="1" y="1" width="1318" height="558" fill="none" stroke="#2d2630" stroke-width="2"/>
+  <rect x="0" y="0" width="1320" height="44" fill="#111114"/>
+  <line x1="0" y1="44" x2="1320" y2="44" stroke="#2d2630"/>
+  <text x="24" y="28" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="800">COMPONENT GROUP 02 · PANE B EXTRACTED ITEMS, 4-STATUS DROPDOWN &amp; OVERRIDE LOGGING</text>
+  <text x="1296" y="28" text-anchor="end" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5">src/components/workspace/Triage.tsx · backend/quotes.py · backend/chat_import.py</text>
+
+  <!-- Left Visual Card -->
+  <rect x="24" y="64" width="600" height="472" fill="#111114" stroke="#03aa5c" stroke-width="1.5"/>
+  <text x="42" y="92" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" font-weight="700">Live UI Mockup: Extracted Items + Triage Cards</text>
+
+  <!-- Filter & Timeline bar -->
+  <rect x="42" y="108" width="62" height="26" fill="#f386a1"/>
+  <text x="73" y="125" text-anchor="middle" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="800">All (9)</text>
+  <rect x="110" y="108" width="90" height="26" fill="#18181c" stroke="#03aa5c"/>
+  <text x="155" y="125" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Confirmed</text>
+  <rect x="206" y="108" width="84" height="26" fill="#18181c" stroke="#f386a1"/>
+  <text x="248" y="125" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Unclear</text>
+  <rect x="296" y="108" width="84" height="26" fill="#18181c" stroke="#e05246"/>
+  <text x="338" y="125" text-anchor="middle" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11">Missing</text>
+  <rect x="386" y="108" width="220" height="26" fill="#18181c" stroke="#2d2630"/>
+  <text x="496" y="125" text-anchor="middle" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">All Senders | Timeline</text>
+
+  <!-- Extracted Item Card -->
+  <rect x="42" y="150" width="564" height="196" fill="#09090b" stroke="#f386a1" stroke-width="1.3"/>
+  <rect x="56" y="164" width="330" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="66" y="182" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12.5" font-weight="600">Need website "quickly" (inline editable)</text>
+
+  <rect x="396" y="164" width="194" height="28" fill="#2a121d" stroke="#f386a1"/>
+  <text x="493" y="182" text-anchor="middle" fill="#f6a3ba" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700">Unclear  [v Dropdown]</text>
+
+  <!-- Dropdown Preview -->
+  <rect x="396" y="194" width="194" height="90" fill="#18181c" stroke="#f386a1"/>
+  <text x="408" y="214" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Confirmed</text>
+  <rect x="398" y="220" width="190" height="20" fill="#f386a1"/>
+  <text x="408" y="234" fill="#050507" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="800">Unclear</text>
+  <text x="408" y="254" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Missing</text>
+  <text x="408" y="274" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Needs manual check</text>
+
+  <rect x="56" y="202" width="76" height="22" fill="#18181c" stroke="#2d2630"/>
+  <text x="94" y="217" text-anchor="middle" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">deadline</text>
+  <rect x="140" y="202" width="240" height="22" fill="#2a121d"/>
+  <text x="148" y="217" fill="#fbc4d2" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Quote: "Need clinic website quickly."</text>
+
+  <text x="56" y="252" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">Reason: Subjective timeframe lacks calendar target date.</text>
+  <rect x="56" y="298" width="124" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="118" y="316" text-anchor="middle" fill="#f5f2f4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Edit / override</text>
+  <rect x="188" y="298" width="76" height="28" fill="#18181c" stroke="#2d2630"/>
+  <text x="226" y="316" text-anchor="middle" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Reject</text>
+  <rect x="272" y="298" width="110" height="28" fill="#18181c" stroke="#03aa5c"/>
+  <text x="327" y="316" text-anchor="middle" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Save term</text>
+
+  <!-- 7-Dimension Omitted Card -->
+  <rect x="42" y="362" width="564" height="156" fill="#09090b" stroke="#e05246" stroke-width="1.3"/>
+  <text x="56" y="388" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">MISSING · HOSTING &amp; DOMAIN DIMENSION</text>
+  <text x="56" y="414" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="13" font-weight="600">Domain registrar, SSL &amp; cloud hosting ownership</text>
+  <text x="56" y="438" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">One-line dev_note: No hosting or domain owner appears in the client prompt.</text>
+  <rect x="56" y="458" width="330" height="34" fill="#18181c" stroke="#2d2630"/>
+  <text x="68" y="479" fill="#a199a4" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5">Override enforces non-empty 1-line reason -&gt; audit_log</text>
+
+  <!-- Right Architecture -->
+  <rect x="644" y="64" width="652" height="472" fill="#111114" stroke="#2d2630" stroke-width="1.5"/>
+  <text x="664" y="92" fill="#ffffff" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="16" font-weight="700">Internal Component &amp; Verification Rules</text>
+
+  <rect x="664" y="114" width="612" height="94" fill="#18181c" stroke="#03aa5c" stroke-width="1.2"/>
+  <text x="680" y="138" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">1. Variable Item Extraction + 4-State Review</text>
+  <text x="680" y="160" fill="#f5f2f4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12.5">- Dynamically extracts 9, 12, or N requirements based on actual client input</text>
+  <text x="680" y="180" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- Quick dropdown switches Confirmed | Unclear | Missing | Needs manual check live</text>
+
+  <rect x="664" y="222" width="612" height="94" fill="#18181c" stroke="#f386a1" stroke-width="1.2"/>
+  <text x="680" y="246" fill="#f386a1" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">2. Mandatory Evidence + Reason Alignment</text>
+  <text x="680" y="268" fill="#f5f2f4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12.5">- Editable summary saves via POST /api/snapshots/{id}/review into review_logs</text>
+  <text x="680" y="288" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- Blank summary or missing reason rejects with HTTP 400 validation feedback</text>
+
+  <rect x="664" y="330" width="612" height="94" fill="#18181c" stroke="#e05246" stroke-width="1.2"/>
+  <text x="680" y="354" fill="#f87171" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">3. Conflict Detection + 7-Dimension Floor</text>
+  <text x="680" y="376" fill="#f5f2f4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12.5">- chat_import.py surfaces timeline contradictions across senders in chronological mode</text>
+  <text x="680" y="396" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- Omitted dimensions are guaranteed an explicit MISSING item under All items</text>
+
+  <rect x="664" y="438" width="612" height="80" fill="#18181c" stroke="#03aa5c" stroke-width="1.2"/>
+  <text x="680" y="462" fill="#34d399" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="700">4. Save Custom Glossary Terms to User Qdrant</text>
+  <text x="680" y="484" fill="#a199a4" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" font-size="12">- Domain jargon/Hinglish phrases indexed per user_id via MiniLM + ./data/qdrant</text>
 </svg>
