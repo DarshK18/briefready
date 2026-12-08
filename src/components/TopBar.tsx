@@ -60,6 +60,10 @@ export function TopBar({
         </select>
       </label>
 
+      <Link to="/docs" className="theme-btn" title="Open documentation & rules guide">
+        Docs
+      </Link>
+
       <button
         type="button"
         className="theme-btn"

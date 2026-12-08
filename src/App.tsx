@@ -16,6 +16,7 @@ import AdminAudit from './pages/admin/Audit';
 import Evaluation from './pages/admin/Evaluation';
 import AdminConfig from './pages/admin/Config';
 import AdminTickets from './pages/admin/Tickets';
+import DocsPage from './pages/DocsPage';
 
 function Loading() {
   const { retryConnection } = useAuth();
@@ -97,6 +98,7 @@ export default function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/status" element={<ServerStatusPage preview onRetry={retryConnection} />} />
+      <Route path="/docs" element={<DocsPage />} />
 
       {/* Direct judge & workspace access without forcing sign-in */}
       <Route element={<RequireSession />}>

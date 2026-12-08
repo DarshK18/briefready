@@ -14,6 +14,14 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
   const [dirty, setDirty] = useState(false);
   const [drafting, setDrafting] = useState(false);
   const [draftSource, setDraftSource] = useState<'ai' | 'requirements_template' | null>('requirements_template');
+  const [callerOpen, setCallerOpen] = useState(false);
+  const [meetingDate, setMeetingDate] = useState(() => {
+    const d = new Date(Date.now() + 86400000);
+    return d.toISOString().slice(0, 10);
+  });
+  const [meetingTime, setMeetingTime] = useState('11:00');
+  const [meetingDuration, setMeetingDuration] = useState(30);
+  const [meetingLink, setMeetingLink] = useState('');
   const [approval, setApproval] = useState<{ id: string; hash: string } | null>(null);
   const [log, setLog] = useState<OutreachRecord[]>([]);
   const [search, setSearch] = useState('');
@@ -380,6 +388,173 @@ export function OutreachPanel({ analysis, rows }: { analysis: Analysis; rows: Qu
           </button>
         </div>
       ) : null}
+
+      <div className="direct-caller-card">
+          <div className="direct-caller-head">
+            <div>
+              <span className="direct-caller-badge">direct_caller</span>
+              <strong>Client Call &amp; Meeting Setup</strong>
+            </div>
+            <button
+              type="button"
+              className="ghost-btn"
+              onClick={() => setCallerOpen((prev) => !prev)}
+            >
+              {callerOpen ? 'Hide scheduler' : 'Schedule Call / Meeting'}
+            </button>
+          </div>
+          {callerOpen ? (
+            <div className="direct-caller-body">
+              <div className="direct-caller-grid">
+                <label>
+                  <span>Date</span>
+                  <input
+                    type="date"
+                    value={meetingDate}
+                    onChange={(e) => setMeetingDate(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Time</span>
+                  <input
+                    type="time"
+                    value={meetingTime}
+                    onChange={(e) => setMeetingTime(e.target.value)}
+                  />
+                </label>
+                <label>
+                  <span>Duration</span>
+                  <select
+                    value={meetingDuration}
+                    onChange={(e) => setMeetingDuration(Number(e.target.value))}
+                  >
+                    <option value={15}>15 mins</option>
+                    <option value={30}>30 mins</option>
+                    <option value={45}>45 mins</option>
+                    <option value={60}>60 mins</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Meet / Zoom Link (optional)</span>
+                  <input
+                    type="url"
+                    value={meetingLink}
+                    onChange={(e) => setMeetingLink(e.target.value)}
+                    placeholder="https://meet.google.com/..."
+                  />
+                </label>
+              </div>
+              <div className="direct-caller-actions">
+                {contact?.phone ? (
+                  <a
+                    className="ghost-btn"
+                    href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                  >
+                    Call {contact.phone}
+                  </a>
+                ) : null}
+                <a
+                  className="ghost-btn"
+                  target="_blank"
+                  rel="noreferrer"
+                  href={(() => {
+                    const start = new Date(`${meetingDate}T${meetingTime}:00`);
+                    const end = new Date(start.getTime() + meetingDuration * 60000);
+                    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+                    const agendaLines = rows
+                      .filter((r) => !r.done && (r.priority === 'P1' || r.priority === 'P2'))
+                      .slice(0, 6)
+                      .map((r, i) => `${i + 1}. [${r.priority}] ${r.text}`);
+                    const details = [
+                      `Project: ${analysis.title}`,
+                      meetingLink ? `Join Link: ${meetingLink}` : '',
+                      agendaLines.length ? `Agenda:\n${agendaLines.join('\n')}` : 'Agenda: Scope alignment & open clarifications',
+                    ]
+                      .filter(Boolean)
+                      .join('\n\n');
+                    const params = new URLSearchParams({
+                      action: 'TEMPLATE',
+                      text: `Scope Alignment Call — ${analysis.title}`,
+                      dates: `${fmt(start)}/${fmt(end)}`,
+                      details,
+                    });
+                    if (contact?.email) params.set('add', contact.email);
+                    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+                  })()}
+                >
+                  Open Google Calendar
+                </a>
+                <button
+                  type="button"
+                  className="ghost-btn"
+                  onClick={() => {
+                    const start = new Date(`${meetingDate}T${meetingTime}:00`);
+                    const end = new Date(start.getTime() + meetingDuration * 60000);
+                    const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+                    const agendaLines = rows
+                      .filter((r) => !r.done && (r.priority === 'P1' || r.priority === 'P2'))
+                      .slice(0, 6)
+                      .map((r, i) => `${i + 1}. [${r.priority}] ${r.text}`)
+                      .join('\\n');
+                    const desc = `Project: ${analysis.title}${meetingLink ? `\\nJoin: ${meetingLink}` : ''}${agendaLines ? `\\n\\nAgenda:\\n${agendaLines}` : ''}`;
+                    const ics = [
+                      'BEGIN:VCALENDAR',
+                      'VERSION:2.0',
+                      'PRODID:-//BriefReady//direct_caller//EN',
+                      'BEGIN:VEVENT',
+                      `UID:briefready-${analysis.id}-${Date.now()}@briefready.local`,
+                      `DTSTAMP:${fmt(new Date())}`,
+                      `DTSTART:${fmt(start)}`,
+                      `DTEND:${fmt(end)}`,
+                      `SUMMARY:Scope Alignment Call - ${analysis.title}`,
+                      `DESCRIPTION:${desc}`,
+                      meetingLink ? `LOCATION:${meetingLink}` : '',
+                      'END:VEVENT',
+                      'END:VCALENDAR',
+                    ]
+                      .filter(Boolean)
+                      .join('\r\n');
+                    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `scope-call-${meetingDate}.ics`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    setNote('Downloaded .ics calendar invite.');
+                  }}
+                >
+                  Download .ics Invite
+                </button>
+                <button
+                  type="button"
+                  className="ghost-btn"
+                  onClick={() => {
+                    const agendaLines = rows
+                      .filter((r) => !r.done && (r.priority === 'P1' || r.priority === 'P2'))
+                      .slice(0, 5)
+                      .map((r, i) => `${i + 1}. [${r.priority}] ${r.text}`);
+                    const block = [
+                      '',
+                      '--- Proposed Scope Alignment Call (direct_caller) ---',
+                      `Date & Time: ${meetingDate} at ${meetingTime} (${meetingDuration} mins)`,
+                      meetingLink ? `Meeting Link: ${meetingLink}` : contact?.phone ? `Direct Phone: ${contact.phone}` : '',
+                      agendaLines.length ? `Call Agenda:\n${agendaLines.join('\n')}` : '',
+                    ]
+                      .filter((line, idx) => idx === 0 || Boolean(line))
+                      .join('\n');
+                    setDraft((prev) => (prev ? `${prev.trimEnd()}\n${block}` : block.trimStart()));
+                    setDirty(true);
+                    setApproval(null);
+                    setNote('Inserted direct_caller meeting invite into draft.');
+                  }}
+                >
+                  Insert Invite into Draft
+                </button>
+              </div>
+            </div>
+          ) : null}
+      </div>
 
       <AutoTextarea
         className="outreach-draft"

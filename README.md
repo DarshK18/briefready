@@ -38,36 +38,59 @@ Everything runs **100% locally inside this repository folder** using `./.venv` (
 > [!NOTE]
 > **Runtime vs Frontend Build:** At runtime, FastAPI (`uvicorn backend.main:app`) runs and serves the compiled React frontend (`dist/`) purely in Python. Node.js (`package.json`, `vite.config.ts`) is only used to compile `src/` → `dist/` (`npm run build`) or run hot reload in dev (`npm run dev`).
 
-### 1. Install Prerequisites (One-Time Setup)
+### 1. Install Prerequisites & Run by OS (Windows, macOS, Ubuntu)
 
-1. **Python `3.12.x`** — [python.org/downloads](https://www.python.org/downloads/)
-2. **Node.js `20+` (includes `npm`)** — [nodejs.org](https://nodejs.org/)
-3. **`uv` (fast Python package &amp; `.venv` manager)**:
-   - **Windows (PowerShell):**
-     ```powershell
-     powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-     ```
-   - **macOS / Linux:**
-     ```bash
-     curl -LsSf https://astral.sh/uv/install.sh | sh
-     ```
+#### Windows 10 / 11 (PowerShell)
 
-### 2. Clone &amp; Install Dependencies
+```powershell
+# 1. Install uv (one-time)
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 
-```bash
-git clone https://github.com/DarshK18/briefready.git
-cd briefready
+# 2. Clone, install dependencies & configure .env
+git clone https://github.com/DarshK18/BriefReady.git
+cd BriefReady
+Copy-Item .env.example .env
 uv sync
 npm ci
+
+# 3. Build UI & run FastAPI locally on http://127.0.0.1:8000
+npm run build
+uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-### 3. Configure `.env`
+#### macOS (Apple Silicon / Intel)
 
-- **Windows (PowerShell):** `Copy-Item .env.example .env`
-- **macOS / Linux:** `cp .env.example .env`
+```bash
+# 1. Install uv (one-time via Homebrew or official script)
+brew install uv node python@3.12
+
+# 2. Clone, install dependencies & configure .env
+git clone https://github.com/DarshK18/BriefReady.git && cd BriefReady
+cp .env.example .env
+uv sync && npm ci
+
+# 3. Build UI & run FastAPI locally on http://127.0.0.1:8000
+npm run build && uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+#### Ubuntu / Debian Linux (22.04+ / 24.04)
+
+```bash
+# 1. Install system prerequisites & uv
+sudo apt update && sudo apt install -y git curl python3 python3-venv nodejs npm
+curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# 2. Clone, install dependencies & configure .env
+git clone https://github.com/DarshK18/BriefReady.git && cd BriefReady
+cp .env.example .env
+uv sync && npm ci
+
+# 3. Build UI & run FastAPI locally on http://127.0.0.1:8000
+npm run build && uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
 
 > [!TIP]
-> **Works even with zero API key!** Leaving `GEMINI_API_KEY=` blank in `.env` runs offline using BriefReady's Unicode rules engine (`backend/rules.py`) + local cached MiniLM embeddings (`backend/embeddings.py`). Add a key later (or via `/admin/config`) for full 2-pass Gemini extraction and outreach drafting.
+> **Works even with zero API key!** Leaving `GEMINI_API_KEY=`, `MISTRAL_API_KEY=`, and `GROQ_API_KEY=` blank in `.env` runs offline using BriefReady's Unicode rules engine (`backend/rules.py`) + local cached MiniLM embeddings (`backend/embeddings.py`). Add a key later (or via `/admin/config`) for full multi-pass AI extraction and outreach drafting.
 
 ### 4. Run Locally
 
@@ -125,6 +148,15 @@ BriefReady opens directly into an isolated **3-pane side-by-side workspace** (`h
   - Attach `.pdf` (up to 30 pages / 5 MB), `.docx`, `.txt`, or `.md` directly inside Pane A (`src/lib/extractFile.ts`), clear drafts cleanly, or test in 1 click using quick example chips (including the 12-point **Bakery ordering website** brief).
 - **Brief Readiness Card, 12 Decision-Area Coverage Chips & `3-Col Board` View (`Triage.tsx`):**
   - Interactive **Brief readiness** bar with clickable decision-area coverage chips (`Deliverable`, `Pages & scope`, `Deadline`, `Budget`, `Platform & gateway`, `Audience & scale`, `Content & assets`, `Design direction`, `Definition of done`, `Revisions`, `Hosting & domain`, `Payment terms`) and a switcher between **`By Dimension`** and a side-by-side **`3-Col Board`**, plus **10-gap deep scope auditing** (`detect_extended_scope_gaps()`).
+- **Anthropic-Style In-App Documentation Portal (`/docs` &amp; `/api/docs`):**
+  - Open **`/docs`** from the top bar (`DocsPage.tsx`) for an editorial, Anthropic-inspired documentation hub with sticky left navigation, **Windows / macOS / Ubuntu** quickstart tabs with one-click copy, API endpoint reference, and a full **How to Set Up &amp; Customize Rules** guide backed by `GET /api/docs` (Swagger UI &amp; ReDoc remain accessible at `/api/swagger` and `/api/redoc`).
+- **How to Set Up &amp; Customize Rules (4 Layers):**
+  1. **Environment &amp; Providers (`.env`):** Set `AI_PROVIDER` (`groq`, `mistral`, `gemini`), API keys, and channel credentials.
+  2. **Deterministic Rule Engine (`backend/rules.py`):** Tune the 10-gap audit detectors, ambiguity/contradiction rules, PII redaction, and `P1`/`P2`/`P3` weights.
+  3. **Quote Guardrails &amp; Checklists (`backend/quotes.py`):** Configure quote readiness scoring, status transitions, and 8-Point Decision Checklist mappings.
+  4. **Live Config &amp; Glossary (`/admin/config` &amp; `/profile`):** Update runtime thresholds and domain glossary terms without restarting the server.
+- **`direct_caller` Client Call &amp; Meeting Setup (`OutreachPanel.tsx`):**
+  - Built directly into Pane C &rarr; Outreach: launch a 1-click **Phone Call (`tel:`)**, open a pre-filled **Google Calendar** meeting invite with unresolved `P1`/`P2` agenda items, download a standard RFC 5545 **`.ics`** calendar file, or click **Insert Invite into Draft** before sending.
 - **Structured Review &amp; Editable Brief (Pane B + Pane C):**
   - **Variable Extracted Items (`Triage.tsx`):** Dynamically lists extracted clauses (e.g., 8, 9, or 12+ depending on client input) with inline summary editing and a 4-state status dropdown (`Confirmed`, `Unclear`, `Missing`, `Needs manual check`), plus full `Edit / override`, `Reject`, and `Save term` actions.
   - **8-Point Decision Checklist (`DraftPanel.tsx`):** Tracks `Pages / Screens`, `Features`, `Content &amp; Assets`, `Responsibilities`, `Deadline`, `Budget`, `Hosting &amp; Domain`, and `Definition of Done` with instant status dropdowns synchronized with your review items.

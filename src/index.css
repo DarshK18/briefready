@@ -3369,3 +3369,506 @@ body.panel-resizing {
   border-radius: 8px;
 }
 
+/* ============================================================
+   Anthropic-inspired Documentation Portal (/docs)
+   ============================================================ */
+.docs-shell {
+  min-height: 100vh;
+  background: var(--page);
+  color: var(--ink);
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.docs-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 58px;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hair);
+}
+
+.docs-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.docs-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.docs-brand-mark {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.docs-badge {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  color: var(--muted);
+}
+
+.docs-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.docs-top-link {
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.docs-top-link:hover {
+  color: var(--ink);
+}
+
+.docs-cta-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.docs-layout {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 40px;
+  padding: 36px 28px 80px;
+}
+
+.docs-sidebar {
+  position: sticky;
+  top: 84px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.docs-sidebar-group {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.docs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 1px solid var(--hair);
+  padding-left: 12px;
+}
+
+.docs-nav-link {
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.docs-nav-link:hover,
+.docs-nav-link.is-active {
+  color: var(--ink);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.docs-sidebar-card {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.docs-sidebar-card-title {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.docs-sidebar-card-copy {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+
+.docs-sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.docs-sidebar-links a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.docs-main {
+  min-width: 0;
+  max-width: 820px;
+}
+
+.docs-section {
+  padding-bottom: 40px;
+  margin-bottom: 40px;
+  border-bottom: 1px solid var(--hair);
+}
+
+.docs-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.docs-h1 {
+  font-size: 34px;
+  line-height: 1.18;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+
+.docs-h2 {
+  font-size: 24px;
+  line-height: 1.25;
+  margin: 0 0 12px;
+  letter-spacing: -0.015em;
+}
+
+.docs-lead {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 0 24px;
+}
+
+.docs-p {
+  font-size: 15px;
+  line-height: 1.68;
+  color: var(--ink);
+  margin: 0 0 16px;
+}
+
+.docs-callout {
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  margin: 18px 0;
+}
+
+.docs-callout-info {
+  border-left: 4px solid var(--accent);
+}
+
+.docs-callout-tip {
+  border-left: 4px solid var(--confirmed, #10b981);
+}
+
+.docs-callout-title {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.docs-callout p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.docs-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.docs-card {
+  padding: 16px;
+  border-radius: 10px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+}
+
+.docs-card h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.docs-card p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.docs-os-tabs {
+  display: inline-flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  margin-bottom: 12px;
+}
+
+.docs-os-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.docs-os-tab.is-active {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.docs-os-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.docs-os-meta strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.docs-codeblock {
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+  margin: 12px 0 18px;
+}
+
+.docs-codeblock-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--hair);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.docs-codeblock pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.docs-copy-btn {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 14px 0;
+  font-size: 14px;
+}
+
+.docs-table th,
+.docs-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--hair);
+  vertical-align: top;
+}
+
+.docs-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.docs-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.docs-step {
+  padding: 14px 16px;
+  border: 1px solid var(--hair);
+  border-radius: 10px;
+  background: var(--panel);
+}
+
+.docs-step-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.docs-step p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.docs-list {
+  margin: 12px 0 18px 18px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.docs-method {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--hair);
+}
+
+/* ============================================================
+   direct_caller Client Meeting & Call Setup
+   ============================================================ */
+.direct-caller-card {
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.direct-caller-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.direct-caller-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.direct-caller-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.direct-caller-body {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.direct-caller-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.direct-caller-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.direct-caller-grid input,
+.direct-caller-grid select {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--hair);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.direct-caller-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .docs-sidebar {
+    position: static;
+  }
+  .docs-grid-3,
+  .direct-caller-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+

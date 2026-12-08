@@ -595,3 +595,18 @@ def test_mistral_provider_support_and_use_ai_toggle(isolated_env, monkeypatch):
         assert bad_item["status"] == "UNCLEAR"
         assert "do not match verbatim quote" in (bad_item["dev_note"] or "")
 
+
+def test_docs_endpoint_returns_platforms_rules_and_direct_caller(isolated_env):
+    from backend.main import app
+
+    with TestClient(app) as client:
+        res = client.get("/api/docs")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["product"]["name"] == "BriefReady"
+        assert set(["windows", "macos", "ubuntu"]).issubset(body["platforms"].keys())
+        assert "regex_engine" in body["rules_setup"]
+        assert "description" in body["direct_caller"]
+        assert any(ep["path"] == "/api/docs" for ep in body["endpoints"])
+
+

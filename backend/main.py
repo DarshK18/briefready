@@ -136,7 +136,13 @@ async def lifespan(_app: FastAPI):
     _SSE_SUBSCRIBERS.clear()
 
 
-app = FastAPI(title="BriefReady API", version="2.0.0", lifespan=lifespan)
+app = FastAPI(
+    title="BriefReady API",
+    version="2.0.0",
+    lifespan=lifespan,
+    docs_url="/api/swagger",
+    redoc_url="/api/redoc",
+)
 
 app.add_middleware(
     CORSMiddleware,
@@ -286,6 +292,62 @@ class SupportChatSessionBody(BaseModel):
 
 
 # --------------------------------------------------------------------------- health & meta
+@app.get("/api/docs")
+def get_documentation() -> dict[str, Any]:
+    """Structured interactive documentation endpoint powering /docs."""
+    cfg = get_config()
+    target = resolve_ai_target(cfg)
+    return {
+        "product": {
+            "name": "BriefReady",
+            "version": "2.0.0",
+            "tagline": "Evidence-linked scope reviewer, 10-gap SRS auditor, and verified client outreach workspace.",
+            "active_provider": target["provider"],
+            "active_model": target["model"],
+        },
+        "platforms": {
+            "windows": [
+                "Install Python 3.12 (python.org), Node.js 20+ (nodejs.org), and uv (irm https://astral.sh/uv/install.ps1 | iex)",
+                "git clone https://github.com/DarshK18/briefready.git; cd briefready",
+                "uv sync; npm ci; Copy-Item .env.example .env",
+                "npm run build; uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+            ],
+            "macos": [
+                "Install Homebrew tools: brew install python@3.12 node uv",
+                "git clone https://github.com/DarshK18/briefready.git && cd briefready",
+                "uv sync && npm ci && cp .env.example .env",
+                "npm run build && uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+            ],
+            "ubuntu": [
+                "sudo apt update && sudo apt install -y python3.12 python3.12-venv nodejs npm curl libgomp1 git",
+                "curl -LsSf https://astral.sh/uv/install.sh | sh",
+                "git clone https://github.com/DarshK18/briefready.git && cd briefready",
+                "uv sync && npm ci && cp .env.example .env",
+                "npm run build && uv run --no-sync uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+            ],
+        },
+        "rules_setup": {
+            "regex_engine": "backend/rules.py — Deterministic Unicode regex rules for English & Hinglish vague terms, impossible calendar dates, outside-context cues, brand comparisons, budget ceilings, and 10+ extended gap checks.",
+            "numeric_guard": "backend/quotes.py — verify_quote() + numbers_match_quote() ensure AI statements never introduce unquoted figures or altered units.",
+            "admin_config": "/admin/config — Edit analyst_instructions, discovery_instructions, dimensions, readiness weights, daily quotas, and AI keys live with 10-version rollback.",
+            "personal_glossary": "/profile — Add custom Hinglish/domain terms indexed into per-user Qdrant vectors (MiniLM-L12-v2).",
+        },
+        "direct_caller": {
+            "description": "In Pane C (Reply Patcher / Outreach), open Setup Client Call / Meeting (direct_caller) to dial clients directly (tel:), generate Google Calendar invites, download .ics calendar files, or insert a scheduled call agenda derived from unresolved P1/P2 questions.",
+        },
+        "endpoints": [
+            {"method": "GET", "path": "/api/health", "purpose": "Liveness, MiniLM mode, Qdrant & active AI provider status"},
+            {"method": "GET", "path": "/api/docs", "purpose": "Full structured documentation & platform setup JSON"},
+            {"method": "GET", "path": "/api/session", "purpose": "Auto-provision guest httpOnly cookie + CSRF token"},
+            {"method": "POST", "path": "/api/analyze", "purpose": "Run guardrails + rules + MiniLM + 2-pass AI analysis (supports use_ai toggle)"},
+            {"method": "POST", "path": "/api/snapshots/{id}/review", "purpose": "Human item edit/override/reject with mandatory 1-line reason"},
+            {"method": "PUT", "path": "/api/snapshots/{id}/draft", "purpose": "Persist 8-Point Decision Checklist, 10-Field Brief & Prioritized Questions"},
+            {"method": "POST", "path": "/api/outreach", "purpose": "Approve exact SHA-256 hash and send via Email, WhatsApp, or Slack"},
+            {"method": "POST", "path": "/api/support/chat", "purpose": "Guarded problem-only Help Chatbot + per-user ticket allocation"},
+        ],
+    }
+
+
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     cfg = get_config()
