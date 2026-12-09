@@ -21,7 +21,7 @@ const FALLBACK_TYPES: SupportTicketType[] = [
 
 const STARTER_TURN: SupportChatTurn = {
   role: 'system',
-  text: 'BriefReady Help Assistant — describe your question or issue below. Select a problem type if you want to raise a support ticket.',
+  text: 'BriefReady Help Assistant — ask a technical question or troubleshoot an issue below. Use the Tickets tab to raise a support ticket.',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -133,6 +133,7 @@ export function HelpDeskChat() {
 function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: string }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<'chat' | 'tickets'>('chat');
+  const [ticketSubTab, setTicketSubTab] = useState<'raise' | 'list'>('raise');
   const [showHistory, setShowHistory] = useState(false);
   const [types, setTypes] = useState<SupportTicketType[]>(FALLBACK_TYPES);
   const [typePickedManually, setTypePickedManually] = useState(false);
@@ -147,6 +148,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   const messages = activeChat.messages;
 
   const [input, setInput] = useState('');
+  const [ticketDesc, setTicketDesc] = useState('');
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -365,9 +367,9 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
   };
 
   const raiseExplicitTicket = async () => {
-    const desc = (input.trim() || lastProblem || subject.trim()).trim();
+    const desc = (ticketDesc.trim() || lastProblem || subject.trim()).trim();
     if (!desc || busy) {
-      setError('Describe your problem in the chat box before raising a ticket.');
+      setError('Describe your problem before raising a ticket.');
       return;
     }
     setError(null);
@@ -382,7 +384,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
       });
       setTickets((prev) => [res.ticket, ...prev]);
       emitRealtimeLocal('ticket.created');
-      setInput('');
+      setTicketDesc('');
       patchActiveSession(
         (curr) => ({
           ...curr,
@@ -400,6 +402,7 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
         true
       );
       setTab('tickets');
+      setTicketSubTab('list');
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Could not create ticket.';
       setError(msg);
@@ -444,192 +447,247 @@ function HelpDeskChatInner({ userId, legacyKey }: { userId: string; legacyKey: s
             >
               Issue Chat
             </button>
-            <button
-              type="button"
-              className={`tab ${tab === 'tickets' ? 'tab-active' : ''}`}
-              onClick={() => {
-                setTab('tickets');
-                refreshTickets();
-              }}
-            >
-              My Tickets ({tickets.length})
-            </button>
-          </div>
+              <button
+                type="button"
+                className={`tab ${tab === 'tickets' ? 'tab-active' : ''}`}
+                onClick={() => {
+                  setTab('tickets');
+                  setError(null);
+                  refreshTickets();
+                }}
+              >
+                Tickets ({tickets.length})
+              </button>
+            </div>
 
-          {tab === 'chat' ? (
-            <div className="help-body">
-              {showHistory ? (
-                <div className="help-history-panel">
-                  <div className="help-history-head">
-                    <span className="mono help-label">Saved Chat History</span>
-                    <button type="button" className="btn btn-small" onClick={() => setShowHistory(false)}>
-                      Back to chat
-                    </button>
+            {tab === 'chat' ? (
+              <div className="help-body">
+                {showHistory ? (
+                  <div className="help-history-panel">
+                    <div className="help-history-head">
+                      <span className="mono help-label">Saved Chat History</span>
+                      <button type="button" className="btn btn-small" onClick={() => setShowHistory(false)}>
+                        Back to chat
+                      </button>
+                    </div>
+                    <div className="help-history-list">
+                      {savedSessions.length ? (
+                        savedSessions.map((s) => (
+                          <div
+                            key={s.id}
+                            className={`help-history-item ${s.id === activeChat.id ? 'help-history-active' : ''}`}
+                          >
+                            <button
+                              type="button"
+                              className="help-history-select"
+                              onClick={() => handleSelectSession(s.id)}
+                            >
+                              <span className="help-history-title">{s.title}</span>
+                              <span className="mono help-history-meta">
+                                {Math.max(0, s.messages.length - 1)} msgs · {s.updatedAt.slice(0, 16).replace('T', ' ')}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-small"
+                              aria-label={`Delete chat ${s.title}`}
+                              onClick={() => handleDeleteSession(s.id)}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="empty-note mono" style={{ padding: '6px 2px' }}>
+                          No saved chats yet. Ask a question below to start a saved thread.
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <div className="help-history-list">
-                    {savedSessions.length ? (
-                      savedSessions.map((s) => (
-                        <div
-                          key={s.id}
-                          className={`help-history-item ${s.id === activeChat.id ? 'help-history-active' : ''}`}
-                        >
-                          <button
-                            type="button"
-                            className="help-history-select"
-                            onClick={() => handleSelectSession(s.id)}
-                          >
-                            <span className="help-history-title">{s.title}</span>
-                            <span className="mono help-history-meta">
-                              {Math.max(0, s.messages.length - 1)} msgs · {s.updatedAt.slice(0, 16).replace('T', ' ')}
+                ) : null}
+
+                <div className="help-messages">
+                  {messages.map((m, idx) => (
+                    <div key={idx} className={`help-msg help-msg-${m.role}`}>
+                      <span className="mono help-msg-role">
+                        {m.role === 'user'
+                          ? 'You'
+                          : m.role === 'assistant' || m.role === 'guardrail'
+                            ? 'Help Bot'
+                            : 'Ticket System'}
+                      </span>
+                      <div className="help-msg-text">{m.text}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {error ? <p className="error-line" style={{ margin: '4px 0' }}>{error}</p> : null}
+
+                <textarea
+                  className="help-input"
+                  placeholder="Ask a BriefReady question or troubleshoot an issue (e.g. 'Why did outreach return 409?')..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage(false);
+                    }
+                  }}
+                />
+
+                <div className="outreach-actions">
+                  <button
+                    type="button"
+                    className="btn btn-small btn-accent"
+                    disabled={busy || !input.trim()}
+                    onClick={() => void sendMessage(false)}
+                  >
+                    {busy ? 'Thinking…' : 'Ask Help Bot'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-small"
+                    onClick={() => {
+                      if (input.trim() && !ticketDesc.trim()) {
+                        setTicketDesc(input.trim());
+                      }
+                      setError(null);
+                      setTab('tickets');
+                      setTicketSubTab('raise');
+                    }}
+                  >
+                    Need a Ticket?
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="help-body">
+                <div className="tabs" style={{ marginBottom: 6 }}>
+                  <button
+                    type="button"
+                    className={`tab ${ticketSubTab === 'raise' ? 'tab-active' : ''}`}
+                    onClick={() => {
+                      setTicketSubTab('raise');
+                      setError(null);
+                    }}
+                  >
+                    Raise Ticket
+                  </button>
+                  <button
+                    type="button"
+                    className={`tab ${ticketSubTab === 'list' ? 'tab-active' : ''}`}
+                    onClick={() => {
+                      setTicketSubTab('list');
+                      setError(null);
+                      refreshTickets();
+                    }}
+                  >
+                    My Tickets ({tickets.length})
+                  </button>
+                </div>
+
+                {ticketSubTab === 'raise' ? (
+                  <>
+                    <div className="help-type-row">
+                      <label className="mono help-label" htmlFor="help-ticket-type">
+                        Problem type
+                      </label>
+                      <select
+                        id="help-ticket-type"
+                        className="input"
+                        style={{ flex: 1 }}
+                        value={ticketType}
+                        onChange={(e) => onSelectType(e.target.value)}
+                      >
+                        {types.map((t) => (
+                          <option key={t.value} value={t.value}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <input
+                      className="input"
+                      placeholder="Ticket subject (optional — auto-filled if blank)"
+                      value={subject}
+                      onChange={(e) =>
+                        patchActiveSession((curr) => ({ ...curr, subject: e.target.value }))
+                      }
+                    />
+
+                    <textarea
+                      className="help-input"
+                      style={{ minHeight: 110 }}
+                      placeholder="Describe the problem you ran into (e.g. 'The UI is too messy', 'Outreach returned 409')..."
+                      value={ticketDesc}
+                      onChange={(e) => setTicketDesc(e.target.value)}
+                    />
+
+                    {error ? <p className="error-line" style={{ margin: '4px 0' }}>{error}</p> : null}
+
+                    <div className="outreach-actions">
+                      <button
+                        type="button"
+                        className="btn btn-small btn-accent"
+                        disabled={busy || !(ticketDesc.trim() || lastProblem || subject.trim())}
+                        onClick={() => void raiseExplicitTicket()}
+                      >
+                        {busy ? 'Submitting…' : 'Raise Support Ticket'}
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <div className="help-tickets-list">
+                    {tickets.length ? (
+                      tickets.map((t) => (
+                        <div key={t.id} className="help-ticket-card">
+                          <div className="card-head">
+                            <span className="mono" style={{ fontWeight: 700 }}>
+                              {t.ticket_code}
                             </span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-small"
-                            aria-label={`Delete chat ${s.title}`}
-                            onClick={() => handleDeleteSession(s.id)}
-                          >
-                            ×
-                          </button>
+                            <span
+                              className={`badge ${
+                                t.status === 'resolved' || t.status === 'closed'
+                                  ? 'badge-CONFIRMED'
+                                  : t.status === 'in_progress'
+                                    ? 'badge-UNCLEAR'
+                                    : 'badge-MISSING'
+                              }`}
+                            >
+                              {STATUS_LABELS[t.status] || t.status}
+                            </span>
+                            <span className="card-srs">{t.ticket_type_label}</span>
+                            {t.priority && t.priority !== 'pending' ? (
+                              <span className="card-srs mono">
+                                {t.priority === 'none' ? 'Admin: Not a problem' : `Admin: ${t.priority}`}
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="card-statement">{t.subject}</p>
+                          <p className="card-note" style={{ color: 'var(--muted)' }}>
+                            {t.description}
+                          </p>
+                          {t.admin_response ? (
+                            <div className="help-resolution">
+                              <span className="mono" style={{ fontSize: 10.5, fontWeight: 700 }}>
+                                Developer / Admin Response{t.resolved_by ? ` (${t.resolved_by})` : ''}:
+                              </span>
+                              <div>{t.admin_response}</div>
+                            </div>
+                          ) : null}
                         </div>
                       ))
                     ) : (
-                      <p className="empty-note mono" style={{ padding: '6px 2px' }}>
-                        No saved chats yet. Ask a question below to start a saved thread.
+                      <p className="empty-note mono">
+                        No tickets raised yet. Switch to Raise Ticket above to submit a problem.
                       </p>
                     )}
                   </div>
-                </div>
-              ) : null}
-
-              <div className="help-type-row">
-                <label className="mono help-label" htmlFor="help-ticket-type">
-                  Problem type
-                </label>
-                <select
-                  id="help-ticket-type"
-                  className="input"
-                  style={{ flex: 1 }}
-                  value={ticketType}
-                  onChange={(e) => onSelectType(e.target.value)}
-                >
-                  {types.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.label}
-                    </option>
-                  ))}
-                </select>
+                )}
               </div>
-
-              <div className="help-messages">
-                {messages.map((m, idx) => (
-                  <div key={idx} className={`help-msg help-msg-${m.role}`}>
-                    <span className="mono help-msg-role">
-                      {m.role === 'user'
-                        ? 'You'
-                        : m.role === 'assistant' || m.role === 'guardrail'
-                          ? 'Help Bot'
-                          : 'Ticket System'}
-                    </span>
-                    <div className="help-msg-text">{m.text}</div>
-                  </div>
-                ))}
-              </div>
-
-              {error ? <p className="error-line" style={{ margin: '4px 0' }}>{error}</p> : null}
-
-              <input
-                className="input"
-                placeholder="Ticket subject (optional — auto-filled if blank)"
-                value={subject}
-                onChange={(e) =>
-                  patchActiveSession((curr) => ({ ...curr, subject: e.target.value }))
-                }
-              />
-
-              <textarea
-                className="help-input"
-                placeholder="Ask a BriefReady question or describe an issue (e.g. 'Why did outreach return 409?')..."
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendMessage(false);
-                  }
-                }}
-              />
-
-              <div className="outreach-actions">
-                <button
-                  type="button"
-                  className="btn btn-small"
-                  disabled={busy || !input.trim()}
-                  onClick={() => void sendMessage(false)}
-                >
-                  {busy ? 'Thinking…' : 'Ask Help Bot'}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-small btn-accent"
-                  disabled={busy || !(input.trim() || lastProblem || subject.trim())}
-                  onClick={() => {
-                    if (input.trim()) void sendMessage(true);
-                    else void raiseExplicitTicket();
-                  }}
-                >
-                  Raise Support Ticket
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="help-body help-tickets-list">
-              {tickets.length ? (
-                tickets.map((t) => (
-                  <div key={t.id} className="help-ticket-card">
-                    <div className="card-head">
-                      <span className="mono" style={{ fontWeight: 700 }}>
-                        {t.ticket_code}
-                      </span>
-                      <span
-                        className={`badge ${
-                          t.status === 'resolved' || t.status === 'closed'
-                            ? 'badge-CONFIRMED'
-                            : t.status === 'in_progress'
-                              ? 'badge-UNCLEAR'
-                              : 'badge-MISSING'
-                        }`}
-                      >
-                        {STATUS_LABELS[t.status] || t.status}
-                      </span>
-                      <span className="card-srs">{t.ticket_type_label}</span>
-                      {t.priority && t.priority !== 'pending' ? (
-                        <span className="card-srs mono">
-                          {t.priority === 'none' ? 'Admin: Not a problem' : `Admin: ${t.priority}`}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="card-statement">{t.subject}</p>
-                    <p className="card-note" style={{ color: 'var(--muted)' }}>
-                      {t.description}
-                    </p>
-                    {t.admin_response ? (
-                      <div className="help-resolution">
-                        <span className="mono" style={{ fontSize: 10.5, fontWeight: 700 }}>
-                          Developer / Admin Response{t.resolved_by ? ` (${t.resolved_by})` : ''}:
-                        </span>
-                        <div>{t.admin_response}</div>
-                      </div>
-                    ) : null}
-                  </div>
-                ))
-              ) : (
-                <p className="empty-note mono">
-                  No tickets raised yet. Raise a ticket from Issue Chat and track live admin updates here.
-                </p>
-              )}
-            </div>
-          )}
+            )}
         </div>
       ) : null}
 

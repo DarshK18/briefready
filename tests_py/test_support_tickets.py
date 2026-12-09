@@ -306,3 +306,34 @@ def test_guest_to_registered_account_isolates_chat_history_and_logout(isolated_e
         assert after_out["user"]["id"] != reg_data["user"]["id"]
 
 
+def test_ui_messy_complaint_accepted_in_chat_and_ticket_submission(isolated_env):
+    from backend.main import app
+
+    with TestClient(app) as client:
+        sess = client.get("/api/session").json()
+        csrf = sess["csrf"]
+
+        chat_res = client.post(
+            "/api/support/chat",
+            headers={"x-csrf-token": csrf},
+            json={"message": "the ui is to much messy", "auto_raise": False},
+        )
+        assert chat_res.status_code == 200
+        assert chat_res.json()["suggested_type"] == "ui_glitch"
+
+        tkt_res = client.post(
+            "/api/support/tickets",
+            headers={"x-csrf-token": csrf},
+            json={
+                "ticket_type": "ui_glitch",
+                "subject": "Messy UI layout",
+                "description": "the ui is to much messy",
+                "chat_transcript": [],
+            },
+        )
+        assert tkt_res.status_code == 201
+        assert tkt_res.json()["ticket"]["ticket_type"] == "ui_glitch"
+        assert tkt_res.json()["ticket"]["description"] == "the ui is to much messy"
+
+
+

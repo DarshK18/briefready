@@ -92,6 +92,7 @@ from .support_service import (
     infer_ticket_type,
     shape_ticket,
     validate_support_chat_message,
+    validate_support_ticket_submission,
 )
 
 
@@ -1955,7 +1956,7 @@ def create_support_ticket(body: SupportTicketCreateBody, request: Request) -> di
     assert_csrf(request, sess)
     combined = f"{body.subject} {body.description}".strip()
     try:
-        validate_support_chat_message(combined)
+        validate_support_ticket_submission(combined)
     except GuardrailError as exc:
         write_audit(user["id"], user["email"], f"support.{exc.code}", combined[:120])
         raise HTTPException(status_code=exc.status_code, detail=str(exc))

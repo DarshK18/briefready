@@ -98,6 +98,8 @@ _PROBLEM_OR_APP_SIGNAL_RE = re.compile(
     r"analy[sz](?:e|is)|quote|confirmed|unclear|brief|checklist|question|outreach|email|whatsapp|slack|smtp|contact|"
     r"export|json|markdown|project|version|search|delete|remove|edit|override|theme|dark|light|pink|blue|upload|import|glossary|button|"
     r"screen|page|history|chat|refresh|reload|sync|real[- ]?time|status|server|down|briefready|draft|verify|verification|"
+    r"ui|ux|messy|clutter(?:ed)?|layout|confusing|ugly|overlap(?:ping)?|pane|panel|tab|dropdown|textbox|scroll(?:bar)?|"
+    r"align(?:ment)?|spacing|design|style|css|responsive|font|color|docs|direct_caller|not\s+able|"
     r"400|401|403|404|409|429|500|502|503|504)\b",
     re.I,
 )
@@ -350,11 +352,45 @@ def validate_support_chat_message(text: str) -> str:
     return cleaned
 
 
+def validate_support_ticket_submission(text: str) -> str:
+    """Validate explicit ticket submissions: block empty, injection, greeting-only, or off-topic chat, while allowing all real app/UI feedback."""
+    cleaned = " ".join(str(text or "").split()).strip()
+    if len(cleaned) < 4:
+        raise GuardrailError(
+            "Please describe the problem before raising a support ticket (minimum 4 characters).",
+            400,
+            "support_too_short",
+        )
+    if len(cleaned) > 4000:
+        raise GuardrailError(
+            "Ticket description is too long (maximum 4,000 characters).",
+            400,
+            "support_size_cap",
+        )
+    enforce_no_injection(cleaned)
+    if _GREETING_ONLY_RE.match(cleaned):
+        raise GuardrailError(
+            "Please describe the bug, UI issue, or error you ran into instead of a greeting.",
+            400,
+            "support_off_topic",
+        )
+    for pat in _OFFTOPIC_PATTERNS:
+        if pat.search(cleaned):
+            raise GuardrailError(
+                "Off-topic text cannot be submitted as a BriefReady support ticket.",
+                400,
+                "support_off_topic",
+            )
+    return cleaned
+
+
 def infer_ticket_type(text: str, requested_type: str | None = None) -> str:
     """Respect explicit valid dropdown selection or infer the closest BriefReady problem category."""
     if requested_type and requested_type in TICKET_TYPE_MAP:
         return requested_type
     low = (text or "").lower()
+    if any(k in low for k in ("ui", "messy", "layout", "clutter", "overlap", "dropdown", "panel", "tab", "css", "glitch")):
+        return "ui_glitch"
     if any(k in low for k in ("login", "password", "admin", "sign in", "session", "register", "401", "403")):
         return "account_auth"
     if any(k in low for k in ("outreach", "email", "smtp", "whatsapp", "slack", "contact", "hash", "409")):
